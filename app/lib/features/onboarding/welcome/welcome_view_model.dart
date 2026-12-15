@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:app_negozi/app/session.dart';
-import 'package:app_negozi/data/models/user_role.dart';
 import 'package:app_negozi/data/repositories/tenant_repository.dart';
 
 /// ViewModel della schermata di benvenuto.
@@ -15,10 +14,10 @@ class WelcomeViewModel extends Notifier<AsyncValue<void>> {
     if (code.trim().isEmpty) return;
     state = const AsyncLoading();
     try {
-      final tenant = await ref.read(tenantRepositoryProvider).joinByCode(code);
+      final signedIn = await ref.read(tenantRepositoryProvider).joinByCode(code);
       // Non serve navigare a mano: il router vede la nuova sessione e
       // porta l'utente nell'area cliente.
-      ref.read(sessionProvider.notifier).start(tenant, UserRole.customer);
+      ref.read(sessionProvider.notifier).start(signedIn);
       if (ref.mounted) state = const AsyncData(null);
     } catch (error, stackTrace) {
       if (ref.mounted) state = AsyncError(error, stackTrace);

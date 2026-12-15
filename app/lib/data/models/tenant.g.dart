@@ -14,6 +14,7 @@ _Tenant _$TenantFromJson(Map<String, dynamic> json) => _Tenant(
   modules:
       (json['modules'] as List<dynamic>?)?.map((e) => e as String).toList() ??
       const <String>[],
+  apiBaseUrl: json['api_base_url'] as String?,
 );
 
 Map<String, dynamic> _$TenantToJson(_Tenant instance) => <String, dynamic>{
@@ -22,4 +23,5 @@ Map<String, dynamic> _$TenantToJson(_Tenant instance) => <String, dynamic>{
   'name': instance.name,
   'primary_color': instance.primaryColor,
   'modules': instance.modules,
+  'api_base_url': instance.apiBaseUrl,
 };

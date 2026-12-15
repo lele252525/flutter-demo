@@ -17,7 +17,7 @@ Ogni cartella ha una sola responsabilità:
 
 | Cartella | Responsabilità | Tecnologia | Stato |
 |---|---|---|---|
-| [`app/`](app/) | App mobile per clienti e commercianti | Flutter 3.50 (Dart) | PoC con dati finti |
+| [`app/`](app/) | App mobile per clienti e commercianti | Flutter 3.50 (Dart) | ✅ collegata ai server (o dati finti), 29 test |
 | [`microservizio/`](microservizio/) | Autenticazione, indirizzamento verso il database del negozio e **portale di amministrazione** (`/portale`) | Java 21 + Quarkus 4 | ✅ pronto, 32 test |
 | [`backend/`](backend/) | API dei negozi: prodotti, categorie, promozioni | Java 21 + Spring Boot 4 | ✅ pronto, 11 test |
 | [`database/`](database/) | Schema SQL di tutti i database (Flyway) | PostgreSQL | ✅ |

@@ -14,7 +14,9 @@ void main() {
 
   group('FakeTenantRepository', () {
     test('trova il negozio ignorando spazi e maiuscole', () async {
-      final tenant = await FakeTenantRepository(backend).joinByCode('  otticarossi ');
+      final (:tenant, :role, accessToken: _) =
+          await FakeTenantRepository(backend).joinByCode('  otticarossi ');
+      expect(role, UserRole.customer);
       expect(tenant.name, 'Ottica Rossi');
       expect(tenant.primaryColor, '#1E5AA8');
       expect(tenant.modules, ['catalog', 'promotions']);

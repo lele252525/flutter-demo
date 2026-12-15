@@ -1,19 +1,26 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:app_negozi/data/models/tenant.dart';
-import 'package:app_negozi/data/models/user_role.dart';
+import 'package:app_negozi/core/config/app_config.dart';
+import 'package:app_negozi/data/models/signed_in.dart';
 import 'package:app_negozi/data/repositories/fake/fake_auth_repository.dart';
+import 'package:app_negozi/data/repositories/http/http_auth_repository.dart';
+import 'package:app_negozi/data/services/api_client.dart';
 import 'package:app_negozi/data/services/fake_backend.dart';
-
-/// Risultato del login di un commerciante: il negozio e il suo ruolo.
-typedef MerchantSignIn = ({Tenant tenant, UserRole role});
 
 /// Contratto per l'accesso di titolari e commessi.
 abstract interface class AuthRepository {
-  /// Lancia InvalidCredentialsException se le credenziali non sono valide.
-  Future<MerchantSignIn> signInMerchant({required String email, required String password});
+  /// Lancia InvalidCredentialsException se le credenziali non sono valide e
+  /// TenantSelectionRequiredException se l'utente lavora in più negozi e
+  /// [storeCode] non è indicato.
+  Future<SignedIn> signInMerchant({
+    required String email,
+    required String password,
+    String? storeCode,
+  });
 }
 
 final authRepositoryProvider = Provider<AuthRepository>(
-  (ref) => FakeAuthRepository(ref.watch(fakeBackendProvider)),
+  (ref) => AppConfig.useRealServers
+      ? HttpAuthRepository(ref.watch(apiClientProvider), authUrl: AppConfig.authUrl)
+      : FakeAuthRepository(ref.watch(fakeBackendProvider)),
 );

@@ -15,7 +15,7 @@
   "emailLabel": "Email",
   "passwordLabel": "Password",
   "loginButton": "Accedi",
-  "demoLoginHint": "Demo: titolare@demo.it (titolare) o staff@demo.it (commesso), password di almeno 4 caratteri",
+  "demoLoginHint": "Demo: titolare@demo.it, staff@demo.it o multi@demo.it (lavora in due negozi), password demo1234",
   "invalidCredentials": "Email o password non valide",
 
   "scanQrTitle": "Scansiona il QR code",
@@ -44,5 +44,6 @@
 
   "comingSoon": "In costruzione",
   "genericError": "Qualcosa è andato storto. Riprova.",
+  "networkError": "Impossibile contattare il server. Controlla la connessione e riprova.",
   "retry": "Riprova"
 }

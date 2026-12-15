@@ -176,7 +176,7 @@ abstract class AppLocalizations {
   /// No description provided for @demoLoginHint.
   ///
   /// In it, this message translates to:
-  /// **'Demo: titolare@demo.it (titolare) o staff@demo.it (commesso), password di almeno 4 caratteri'**
+  /// **'Demo: titolare@demo.it, staff@demo.it o multi@demo.it (lavora in due negozi), password demo1234'**
   String get demoLoginHint;
 
   /// No description provided for @invalidCredentials.
@@ -316,6 +316,12 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Qualcosa è andato storto. Riprova.'**
   String get genericError;
+
+  /// No description provided for @networkError.
+  ///
+  /// In it, this message translates to:
+  /// **'Impossibile contattare il server. Controlla la connessione e riprova.'**
+  String get networkError;
 
   /// No description provided for @retry.
   ///

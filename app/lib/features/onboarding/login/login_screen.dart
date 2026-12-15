@@ -23,9 +23,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
-  void _submit() => ref
+  void _submit({String? storeCode}) => ref
       .read(loginViewModelProvider.notifier)
-      .signIn(email: _emailController.text, password: _passwordController.text);
+      .signIn(email: _emailController.text, password: _passwordController.text, storeCode: storeCode);
 
   @override
   Widget build(BuildContext context) {
@@ -34,8 +34,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final isLoading = state.isLoading;
     final errorText = switch (state) {
       AsyncError(error: InvalidCredentialsException()) => l10n.invalidCredentials,
+      AsyncError(error: NetworkException()) => l10n.networkError,
+      AsyncError(error: TenantSelectionRequiredException()) => null,
       AsyncError() => l10n.genericError,
       _ => null,
+    };
+    // Chi lavora in più negozi sceglie qui dove entrare.
+    final stores = switch (state) {
+      AsyncError(error: TenantSelectionRequiredException(:final stores)) => stores,
+      _ => const <({String code, String name})>[],
     };
 
     return Scaffold(
@@ -84,6 +91,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           )
                         : Text(l10n.loginButton),
                   ),
+                  if (stores.isNotEmpty) ...[
+                    const SizedBox(height: 32),
+                    Text(l10n.selectTenantTitle, style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    for (final store in stores)
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.storefront),
+                          title: Text(store.name),
+                          subtitle: Text(store.code),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => _submit(storeCode: store.code),
+                        ),
+                      ),
+                  ],
                 ],
               ),
             ),

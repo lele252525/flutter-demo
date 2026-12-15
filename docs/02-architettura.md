@@ -335,15 +335,22 @@ e tema) e `routes.dart` (tutti i percorsi come costanti).
 Ogni repository è un'interfaccia (`abstract interface class`, come in Java) con
 un provider che sceglie l'implementazione:
 
-| Interfaccia | Oggi (PoC) | Con il backend Java |
+| Interfaccia | Dati finti | Server veri |
 |---|---|---|
-| `TenantRepository` | `FakeTenantRepository` | `HttpTenantRepository` (microservizio) |
-| `ProductRepository` | `FakeProductRepository` | `HttpProductRepository` (backend) |
-| `AuthRepository` | `FakeAuthRepository` | `HttpAuthRepository` (microservizio) |
+| `TenantRepository` | `FakeTenantRepository` | `HttpTenantRepository`: `POST /api/auth/guest` (microservizio) |
+| `AuthRepository` | `FakeAuthRepository` | `HttpAuthRepository`: `POST /api/auth/login` (microservizio) |
+| `ProductRepository` | `FakeProductRepository` | `HttpProductRepository`: `GET /api/products`, `/api/manage/products` (backend del negozio) |
 
-Le implementazioni finte leggono da `data/services/fake_backend.dart`, che contiene
-i due negozi demo in formato JSON snake_case, lo stesso che arriverà dal database.
-Passare alle API vere significa cambiare il provider, senza toccare ViewModel e View.
+Il provider sceglie in base a `AUTH_URL`, passato in compilazione con
+`--dart-define` (≈ `@ConditionalOnProperty`): vuoto → dati finti
+(`data/services/fake_backend.dart`), valorizzato → server veri. ViewModel e View
+non cambiano.
+
+- `data/services/api_client.dart`: client JSON comune (token `Bearer`, rete assente → `NetworkException`).
+- Il login restituisce un `SignedIn` (negozio, ruolo, token); il token resta nella `Session`, in memoria, e va in ogni richiesta al backend.
+- Il backend di ogni negozio è `api_base_url` ricevuto dal microservizio. Per le prove su telefono `BACKEND_URL` lo sostituisce (i negozi demo indicano `10.0.2.2`, l'indirizzo del PC visto dall'emulatore).
+- Chi lavora in più negozi (`multi@demo.it`) riceve l'elenco nella schermata di login, sceglie e il login si ripete con `tenant_slug`.
+- Android: `http://` è permesso solo nella versione di debug (`src/debug/AndroidManifest.xml`); la release accetta solo `https`.
 
 ### Navigazione e ruoli
 

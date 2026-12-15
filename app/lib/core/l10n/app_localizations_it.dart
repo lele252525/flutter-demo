@@ -51,7 +51,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get demoLoginHint =>
-      'Demo: titolare@demo.it (titolare) o staff@demo.it (commesso), password di almeno 4 caratteri';
+      'Demo: titolare@demo.it, staff@demo.it o multi@demo.it (lavora in due negozi), password demo1234';
 
   @override
   String get invalidCredentials => 'Email o password non valide';
@@ -121,6 +121,10 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get genericError => 'Qualcosa è andato storto. Riprova.';
+
+  @override
+  String get networkError =>
+      'Impossibile contattare il server. Controlla la connessione e riprova.';
 
   @override
   String get retry => 'Riprova';

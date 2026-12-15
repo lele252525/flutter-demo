@@ -15,7 +15,7 @@
   "emailLabel": "Email",
   "passwordLabel": "Password",
   "loginButton": "Sign in",
-  "demoLoginHint": "Demo: titolare@demo.it (owner) or staff@demo.it (staff), password of at least 4 characters",
+  "demoLoginHint": "Demo: titolare@demo.it, staff@demo.it or multi@demo.it (works in two stores), password demo1234",
   "invalidCredentials": "Invalid email or password",
 
   "scanQrTitle": "Scan the QR code",
@@ -44,5 +44,6 @@
 
   "comingSoon": "Coming soon",
   "genericError": "Something went wrong. Please try again.",
+  "networkError": "Can't reach the server. Check your connection and try again.",
   "retry": "Retry"
 }

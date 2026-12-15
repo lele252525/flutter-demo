@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Tenant {
 
- String get id; String get code; String get name; String get primaryColor; List<String> get modules;
+ String get id; String get code; String get name; String get primaryColor; List<String> get modules; String? get apiBaseUrl;
 /// Create a copy of Tenant
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $TenantCopyWith<Tenant> get copyWith => _$TenantCopyWithImpl<Tenant>(this as Ten
 @override
 bool operator ==(Object other) {
   final _this = this as Tenant;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Tenant&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.code, _this.code) || other.code == _this.code)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.primaryColor, _this.primaryColor) || other.primaryColor == _this.primaryColor)&&const DeepCollectionEquality().equals(other.modules, _this.modules));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Tenant&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.code, _this.code) || other.code == _this.code)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.primaryColor, _this.primaryColor) || other.primaryColor == _this.primaryColor)&&const DeepCollectionEquality().equals(other.modules, _this.modules)&&(identical(other.apiBaseUrl, _this.apiBaseUrl) || other.apiBaseUrl == _this.apiBaseUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Tenant;
-  return Object.hash(runtimeType,_this.id,_this.code,_this.name,_this.primaryColor,const DeepCollectionEquality().hash(_this.modules));
+  return Object.hash(runtimeType,_this.id,_this.code,_this.name,_this.primaryColor,const DeepCollectionEquality().hash(_this.modules),_this.apiBaseUrl);
 }
 
 @override
 String toString() {
   final _this = this as Tenant;
-  return 'Tenant(id: ${_this.id}, code: ${_this.code}, name: ${_this.name}, primaryColor: ${_this.primaryColor}, modules: ${_this.modules})';
+  return 'Tenant(id: ${_this.id}, code: ${_this.code}, name: ${_this.name}, primaryColor: ${_this.primaryColor}, modules: ${_this.modules}, apiBaseUrl: ${_this.apiBaseUrl})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $TenantCopyWith<$Res>  {
   factory $TenantCopyWith(Tenant value, $Res Function(Tenant) _then) = _$TenantCopyWithImpl;
 @useResult
 $Res call({
- String id, String code, String name, String primaryColor, List<String> modules
+ String id, String code, String name, String primaryColor, List<String> modules, String? apiBaseUrl
 });
 
 
@@ -71,14 +71,15 @@ class _$TenantCopyWithImpl<$Res>
 
 /// Create a copy of Tenant
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? code = null,Object? name = null,Object? primaryColor = null,Object? modules = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? code = null,Object? name = null,Object? primaryColor = null,Object? modules = null,Object? apiBaseUrl = freezed,}) {
   return _then(Tenant(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,primaryColor: null == primaryColor ? _self.primaryColor : primaryColor // ignore: cast_nullable_to_non_nullable
 as String,modules: null == modules ? _self.modules : modules // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as List<String>,apiBaseUrl: freezed == apiBaseUrl ? _self.apiBaseUrl : apiBaseUrl // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -163,10 +164,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String code,  String name,  String primaryColor,  List<String> modules)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String code,  String name,  String primaryColor,  List<String> modules,  String? apiBaseUrl)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Tenant() when $default != null:
-return $default(_that.id,_that.code,_that.name,_that.primaryColor,_that.modules);case _:
+return $default(_that.id,_that.code,_that.name,_that.primaryColor,_that.modules,_that.apiBaseUrl);case _:
   return orElse();
 
 }
@@ -184,10 +185,10 @@ return $default(_that.id,_that.code,_that.name,_that.primaryColor,_that.modules)
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String code,  String name,  String primaryColor,  List<String> modules)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String code,  String name,  String primaryColor,  List<String> modules,  String? apiBaseUrl)  $default,) {final _that = this;
 switch (_that) {
 case _Tenant():
-return $default(_that.id,_that.code,_that.name,_that.primaryColor,_that.modules);case _:
+return $default(_that.id,_that.code,_that.name,_that.primaryColor,_that.modules,_that.apiBaseUrl);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -204,10 +205,10 @@ return $default(_that.id,_that.code,_that.name,_that.primaryColor,_that.modules)
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String code,  String name,  String primaryColor,  List<String> modules)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String code,  String name,  String primaryColor,  List<String> modules,  String? apiBaseUrl)?  $default,) {final _that = this;
 switch (_that) {
 case _Tenant() when $default != null:
-return $default(_that.id,_that.code,_that.name,_that.primaryColor,_that.modules);case _:
+return $default(_that.id,_that.code,_that.name,_that.primaryColor,_that.modules,_that.apiBaseUrl);case _:
   return null;
 
 }
@@ -219,7 +220,7 @@ return $default(_that.id,_that.code,_that.name,_that.primaryColor,_that.modules)
 @JsonSerializable()
 
 class _Tenant extends Tenant {
-  const _Tenant({required this.id, required this.code, required this.name, required this.primaryColor,  List<String> modules = const <String>[]}): _modules = modules,super._();
+  const _Tenant({required this.id, required this.code, required this.name, required this.primaryColor,  List<String> modules = const <String>[], this.apiBaseUrl}): _modules = modules,super._();
   factory _Tenant.fromJson(Map<String, dynamic> json) => _$TenantFromJson(json);
 
 @override final  String id;
@@ -233,6 +234,7 @@ class _Tenant extends Tenant {
   return EqualUnmodifiableListView(_modules);
 }
 
+@override final  String? apiBaseUrl;
 
 /// Create a copy of Tenant
 /// with the given fields replaced by the non-null parameter values.
@@ -247,18 +249,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Tenant&&(identical(other.id, id) || other.id == id)&&(identical(other.code, code) || other.code == code)&&(identical(other.name, name) || other.name == name)&&(identical(other.primaryColor, primaryColor) || other.primaryColor == primaryColor)&&const DeepCollectionEquality().equals(other.modules, _modules));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Tenant&&(identical(other.id, id) || other.id == id)&&(identical(other.code, code) || other.code == code)&&(identical(other.name, name) || other.name == name)&&(identical(other.primaryColor, primaryColor) || other.primaryColor == primaryColor)&&const DeepCollectionEquality().equals(other.modules, _modules)&&(identical(other.apiBaseUrl, apiBaseUrl) || other.apiBaseUrl == apiBaseUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,code,name,primaryColor,const DeepCollectionEquality().hash(_modules));
+    return Object.hash(runtimeType,id,code,name,primaryColor,const DeepCollectionEquality().hash(_modules),apiBaseUrl);
 }
 
 @override
 String toString() {
-    return 'Tenant(id: $id, code: $code, name: $name, primaryColor: $primaryColor, modules: $modules)';
+    return 'Tenant(id: $id, code: $code, name: $name, primaryColor: $primaryColor, modules: $modules, apiBaseUrl: $apiBaseUrl)';
 }
 
 
@@ -269,7 +271,7 @@ abstract mixin class _$TenantCopyWith<$Res> implements $TenantCopyWith<$Res> {
   factory _$TenantCopyWith(_Tenant value, $Res Function(_Tenant) _then) = __$TenantCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String code, String name, String primaryColor, List<String> modules
+ String id, String code, String name, String primaryColor, List<String> modules, String? apiBaseUrl
 });
 
 
@@ -286,14 +288,15 @@ class __$TenantCopyWithImpl<$Res>
 
 /// Create a copy of Tenant
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? code = null,Object? name = null,Object? primaryColor = null,Object? modules = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? code = null,Object? name = null,Object? primaryColor = null,Object? modules = null,Object? apiBaseUrl = freezed,}) {
   return _then(_Tenant(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,code: null == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,primaryColor: null == primaryColor ? _self.primaryColor : primaryColor // ignore: cast_nullable_to_non_nullable
 as String,modules: null == modules ? _self._modules : modules // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as List<String>,apiBaseUrl: freezed == apiBaseUrl ? _self.apiBaseUrl : apiBaseUrl // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

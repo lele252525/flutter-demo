@@ -1,4 +1,5 @@
 import 'package:app_negozi/core/errors/app_exceptions.dart';
+import 'package:app_negozi/data/models/signed_in.dart';
 import 'package:app_negozi/data/models/tenant.dart';
 import 'package:app_negozi/data/models/user_role.dart';
 import 'package:app_negozi/data/repositories/auth_repository.dart';
@@ -14,7 +15,11 @@ class FakeAuthRepository implements AuthRepository {
   final FakeBackend _backend;
 
   @override
-  Future<MerchantSignIn> signInMerchant({required String email, required String password}) async {
+  Future<SignedIn> signInMerchant({
+    required String email,
+    required String password,
+    String? storeCode,
+  }) async {
     await _backend.simulateNetwork();
     final cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail.contains('@') || password.length < 4) {
@@ -22,6 +27,6 @@ class FakeAuthRepository implements AuthRepository {
     }
     final role = cleanEmail.startsWith('staff') ? UserRole.staff : UserRole.owner;
     final tenant = Tenant.fromJson(_backend.tenants.first);
-    return (tenant: tenant, role: role);
+    return (tenant: tenant, role: role, accessToken: null);
   }
 }

@@ -20,7 +20,7 @@ class CustomerCatalogScreen extends ConsumerWidget {
 
     return products.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, _) => ErrorView(onRetry: viewModel.refresh),
+      error: (error, _) => ErrorView(onRetry: viewModel.refresh, error: error),
       data: (items) {
         if (items.isEmpty) return Center(child: Text(l10n.noProducts));
         return RefreshIndicator(

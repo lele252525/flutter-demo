@@ -37,7 +37,8 @@ due negozi diversi per nome, colore, logo, menu e prodotti.
 - [x] Prova completa: codice negozio → token → prodotti del negozio giusto
 - [x] Portale di amministrazione nel microservizio: negozi (con creazione automatica del database), utenti, staff, registro attività; 13 test (32 in tutto)
 - [x] Prova completa dal portale: negozio nuovo → titolare → prodotti dal backend → visibili al cliente
-- [ ] Repository HTTP nell'app al posto di quelli finti
+- [x] Repository HTTP nell'app (microservizio + backend), scelti con `--dart-define=AUTH_URL`; 11 test con server finto (29 in tutto)
+- [x] APK di prova (`flutter build apk --debug`) che parla con i server sul PC
 
 ## Fase 2 — MVP
 

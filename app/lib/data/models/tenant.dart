@@ -23,6 +23,8 @@ abstract class Tenant with _$Tenant {
     required String name,
     required String primaryColor, // es. '#1E5AA8'
     @Default(<String>[]) List<String> modules,
+    // Il backend Spring Boot che serve questo negozio (null nei dati finti).
+    String? apiBaseUrl,
   }) = _Tenant;
 
   factory Tenant.fromJson(Map<String, dynamic> json) => _$TenantFromJson(json);

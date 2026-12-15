@@ -34,6 +34,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     final isLoading = state.isLoading;
     final errorText = switch (state) {
       AsyncError(error: TenantNotFoundException()) => l10n.tenantNotFound,
+      AsyncError(error: NetworkException()) => l10n.networkError,
       AsyncError() => l10n.genericError,
       _ => null,
     };

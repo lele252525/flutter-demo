@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- SOLO nella versione di debug: permette http:// (senza S) verso i
+         server di sviluppo sul PC. La versione di release accetta solo https. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>
