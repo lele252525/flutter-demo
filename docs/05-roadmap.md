@@ -29,10 +29,13 @@ due negozi diversi per nome, colore, logo, menu e prodotti.
 - [x] Italiano e inglese per i testi dell'app e per i contenuti
 - [x] Test: regole di accesso, repository finti, flusso cliente completo
 - [ ] Prova su emulatore o telefono Android
-- [ ] Progetto Supabase (regione UE) con le tabelle `tenants`, `memberships`, `categories`, `products`
-- [ ] Policy RLS e funzione `join_tenant`
-- [ ] Dati demo dei due negozi su Supabase, con loghi in Storage
-- [ ] Repository Supabase al posto di quelli finti; sessione ospite (`signInAnonymously`)
+- [x] Repository divisa in cartelle: `app/`, `microservizio/`, `backend/`, `database/`
+- [x] Database catalogo (`database/catalogo/`) con migrazioni Flyway
+- [x] Microservizio Quarkus: codice negozio, accesso ospite, login, token JWT, JWKS, API interna, dati demo, 19 test su Postgres in Docker
+- [ ] Database del negozio (`database/negozio/`) e creazione dei database demo
+- [ ] Backend Spring Boot 4 multi-tenant: verifica JWT, connection pool per negozio, API prodotti
+- [ ] `docker-compose` per avviare tutto in locale
+- [ ] Repository HTTP nell'app al posto di quelli finti
 
 ## Fase 2 — MVP
 
@@ -40,13 +43,13 @@ due negozi diversi per nome, colore, logo, menu e prodotti.
 - [ ] Gestione del catalogo dall'app (CRUD, foto, visibilità)
 - [ ] Import dei prodotti da CSV/Excel
 - [ ] Promozioni: creazione, elenco, validità
-- [ ] Notifiche push (Firebase + Edge Function `send-promo-push`)
+- [ ] Notifiche push (Firebase, inviate dal backend)
 - [ ] Inviti allo staff
 - [ ] Scelta del negozio per chi ne ha più di uno
 - [ ] Anteprima cliente per owner e staff
 - [ ] Registrazione facoltativa del cliente ed eliminazione dell'account
 - [ ] Contenuti in due lingue con fallback
-- [ ] Test delle policy RLS
+- [ ] Limite ai tentativi di login e di inserimento codice; refresh token
 
 ## Da decidere più avanti
 

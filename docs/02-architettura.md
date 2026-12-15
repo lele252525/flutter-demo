@@ -2,53 +2,112 @@
 
 ## Visione d'insieme
 
+La repository è divisa in **cartelle per responsabilità**:
+
+| Cartella | Responsabilità | Tecnologia |
+|---|---|---|
+| [`app/`](../app/) | App mobile per clienti e commercianti | Flutter (Dart) |
+| [`microservizio/`](../microservizio/) | **Autenticazione e indirizzamento**: chi sei, in quale negozio, dove sta il suo database | Java 21 + **Quarkus** (usato solo qui) |
+| [`backend/`](../backend/) | API di business dei negozi: prodotti, categorie, promozioni, clienti | Java 21 + **Spring Boot 4** *(da fare)* |
+| [`database/`](../database/) | Schema SQL di tutti i database (migrazioni Flyway) | PostgreSQL |
+| [`docs/`](./) | Documentazione | Markdown |
+
 ```mermaid
 flowchart LR
-  subgraph Dispositivi
-    APP["App Flutter<br/>(Android / iOS)"]
-    WEB["Pannello web React<br/>(più avanti)"]
+  APP["App Flutter<br/>(Android / iOS)"]
+  subgraph Server
+    MS["microservizio/<br/>Quarkus<br/>auth + indirizzamento"]
+    BE["backend/<br/>Spring Boot 4<br/>multi-tenant"]
   end
-  subgraph Supabase
-    AUTH["Auth<br/>(email, ospiti)"]
-    DB[("Postgres<br/>+ Row Level Security")]
-    ST["Storage<br/>(loghi, foto)"]
-    EF["Edge Functions<br/>(push, import CSV, inviti)"]
+  subgraph Postgres["Server PostgreSQL"]
+    CAT[("auth_catalog")]
+    T1[("tenant_otticarossi")]
+    T2[("tenant_boutiqueanna")]
   end
   FCM["Firebase Cloud<br/>Messaging"]
-  GES["Gestionale<br/>del negozio"]
 
-  APP --> AUTH
-  APP --> DB
-  APP --> ST
-  APP --> EF
-  WEB --> DB
-  EF --> FCM
+  APP -- "1. codice / login" --> MS
+  MS --> CAT
+  APP -- "2. chiamate con token JWT<br/>(su api_base_url)" --> BE
+  BE -- "chiave pubblica (JWKS)<br/>+ indirizzo DB (API interna)" --> MS
+  BE --> T1
+  BE --> T2
+  BE --> FCM
   FCM -.-> APP
-  GES -. "export CSV" .-> EF
 ```
 
-**Principio guida:** l'app è un'unica "carrozzeria" che si adatta. Tutto ciò che
-cambia da negozio a negozio (marchio, moduli, contenuti) sta nel **database**, non
-nel codice. Così un nuovo negozio si attiva senza pubblicare l'app.
+**Principi guida:**
+
+- L'app parla **solo** con microservizio e backend: non si collega **mai** a un database e non contiene credenziali.
+- Tutto ciò che cambia da negozio a negozio (marchio, moduli, contenuti) sta nei **dati**, non nel codice: un nuovo negozio si attiva senza pubblicare l'app.
+- Lo schema dei database sta solo in `database/`: microservizio e backend lo applicano con Flyway.
 
 ## Multitenancy
 
-### Strategia: database condiviso + `tenant_id` + Row Level Security
+### Strategia: un database per negozio, sullo stesso server
 
-- Tutti i negozi condividono le stesse tabelle.
-- Ogni riga di dati ha la colonna `tenant_id`.
-- Le **policy RLS** di Postgres fanno vedere a ogni utente solo le righe dei negozi di cui ha una membership.
+```
+Server PostgreSQL (uno solo, all'inizio)
+├── auth_catalog          ← solo il microservizio: negozi, indirizzi dei DB, utenti, ruoli
+├── tenant_otticarossi    ← dati del negozio, con un utente Postgres dedicato
+├── tenant_boutiqueanna
+└── ...
+```
 
-Il filtro è applicato **dal database**: anche un bug nell'app o una chiamata
-manomessa non possono leggere dati di un altro negozio. I dettagli sono in
-[03-modello-dati.md](03-modello-dati.md).
+| Alternativa | Isolamento | Costo e gestione | Scelta |
+|---|---|---|---|
+| Un database unico con `tenant_id` su ogni riga | Dipende dal codice (o dalla RLS): un errore mostra i dati di un altro negozio | Il più semplice | ❌ non rispetta "ogni negozio ha il suo database" |
+| **Un database per negozio sullo stesso server** | Forte: utenti Postgres diversi, un negozio non può aprire il database di un altro | Un solo server da gestire; backup ed export per negozio facili | ✅ **scelta attuale** |
+| Un server Postgres per negozio | Massimo | Costoso e pesante da gestire | Solo per un negozio molto grande, più avanti |
 
-### Come l'app sa in quale negozio si trova
+Il passaggio da "stesso server" a "server dedicato" non richiede modifiche al
+codice: si sposta il database e si aggiorna `tenant_datasource` nel catalogo.
 
-1. L'utente ha una sessione Supabase (registrato o ospite) e quindi un `user_id`.
-2. Le sue **membership** dicono a quali negozi appartiene e con quale ruolo.
-3. L'app tiene in memoria il **tenant attivo** (salvato anche sul dispositivo).
-4. Ogni query passa il `tenant_id` attivo **solo come filtro di comodo**: la sicurezza è comunque garantita dalla RLS.
+### Il catalogo: Postgres, non MariaDB
+
+Il catalogo usa **PostgreSQL** come i database dei negozi: un solo motore da
+installare, monitorare e salvare, e gli stessi strumenti per tutto. MariaDB
+funzionerebbe, ma aggiungerebbe un secondo database da gestire senza vantaggi.
+
+### Come una richiesta arriva al database giusto
+
+1. Il cliente inserisce il codice (es. `OTTICAROSSI`): l'app chiama `POST /api/auth/guest` sul microservizio.
+2. Il microservizio cerca il negozio nel catalogo e restituisce un **token JWT** firmato con `tenant_id`, `role` e la configurazione pubblica del negozio, tra cui `apiBaseUrl`.
+3. L'app chiama il backend all'indirizzo `apiBaseUrl`, con il token nell'header `Authorization: Bearer ...`.
+4. Il backend verifica la firma del token con la **chiave pubblica** del microservizio (`/.well-known/jwks.json`) e legge il `tenant_id`. Il negozio lo decide il token, **mai** un parametro inviato dall'app.
+5. Il backend chiede al microservizio (API interna) dove si trova il database di quel negozio, apre una piccola connection pool dedicata e la tiene in cache.
+
+### Backend: uno solo, multi-tenant
+
+Un solo backend Spring Boot 4 serve tutti i negozi:
+
+- **Senza stato in memoria:** sotto carico si avviano più copie dietro un bilanciatore.
+- **Una connection pool per negozio**, aperta alla prima richiesta e chiusa se il negozio resta inattivo.
+- **Un negozio molto grande** può avere una copia dedicata del backend: basta cambiare il suo `api_base_url` nel catalogo e l'app la seguirà da sola.
+
+## Il microservizio di autenticazione (Quarkus)
+
+| Endpoint | Chi lo usa | Cosa fa |
+|---|---|---|
+| `GET /api/tenants/{slug}` | App | Configurazione pubblica del negozio (nome, colore, moduli, `apiBaseUrl`) |
+| `POST /api/auth/guest` | App (cliente) | `{slug}` → token con ruolo `CUSTOMER` (validità 30 giorni) |
+| `POST /api/auth/login` | App (titolare, commesso) | `{email, password, tenantSlug?}` → token `OWNER`/`STAFF` (8 ore). Se l'utente lavora in più negozi risponde `tenantSelectionRequired: true` con l'elenco, e l'app ripete il login con `tenantSlug` |
+| `GET /.well-known/jwks.json` | Backend | Chiave pubblica per verificare i token |
+| `GET /internal/tenants/{id}/datasource` | Solo backend, header `X-Internal-Api-Key` | Indirizzo e credenziali del database del negozio |
+| `/q/health`, `/q/openapi`, `/q/swagger-ui` (solo sviluppo) | Monitoraggio, sviluppatori | Stato del servizio e documentazione delle API |
+
+Struttura del codice (`it.appnegozi.auth`), con l'equivalente in Spring:
+
+| Pacchetto | Contenuto | In Spring sarebbe |
+|---|---|---|
+| `api/` | Resource JAX-RS e DTO (`record`) | `@RestController` |
+| `service/` | Logica: `AuthService`, `TenantService` | `@Service` |
+| `repository/` | Accesso ai dati con Panache | `JpaRepository` |
+| `domain/` | Entità JPA | `@Entity` |
+| `security/` | Firma JWT, bcrypt, cifratura AES | Spring Security |
+| `error/` | Eccezioni e `ExceptionMapper` | `@ControllerAdvice` |
+| `config/` | `@ConfigMapping` | `@ConfigurationProperties` |
+| `dev/` | Dati demo, solo in sviluppo e test | `CommandLineRunner` con `@Profile("dev")` |
 
 ## Flussi principali
 
@@ -58,61 +117,61 @@ manomessa non possono leggere dati di un altro negozio. I dettagli sono in
 sequenceDiagram
   actor C as Cliente
   participant A as App
-  participant S as Supabase
+  participant M as Microservizio
+  participant B as Backend
   C->>A: Scansiona il QR / inserisce OTTICAROSSI
-  A->>S: signInAnonymously() (se non c'è sessione)
-  S-->>A: sessione ospite (user_id)
-  A->>S: rpc join_tenant('OTTICAROSSI')
-  S-->>A: tenant_id + configurazione
-  A->>A: applica tema, salva tenant attivo
-  A->>A: iscrive il dispositivo al topic push del negozio
+  A->>M: POST /api/auth/guest {slug}
+  M-->>A: token CUSTOMER + negozio (colore, moduli, apiBaseUrl)
+  A->>A: applica il tema, salva token e negozio sul dispositivo
+  A->>B: GET {apiBaseUrl}/api/products (Bearer token)
+  B-->>A: prodotti visibili del negozio
   A-->>C: Home del negozio
 ```
 
 - Il QR contiene un link del tipo `https://<dominio>/s/OTTICAROSSI`. Se l'app è installata lo apre direttamente (App Links su Android, Universal Links su iOS). Altrimenti una pagina web rimanda agli store.
-- Il cliente ospite può **registrarsi in seguito**: l'account anonimo viene convertito (stesso `user_id`) e le membership restano.
+- Il cliente ospite potrà **registrarsi in seguito**; i suoi dati staranno nel database del negozio.
 
 ### Titolare: primo accesso
 
-- **Nella PoC e nell'MVP** il negozio viene creato dal `super_admin`, cioè dallo sviluppatore. Questi genera un invito per il titolare, che si registra con email e password e diventa `owner`.
+- **Nella PoC e nell'MVP** il negozio viene creato dallo sviluppatore: inserisce il negozio nel catalogo, crea il suo database e l'utente titolare.
 - In futuro: registrazione self-service del negozio con prova gratuita.
 
-### Invito di un commesso
+### Invito di un commesso *(MVP)*
 
-1. Il titolare inserisce l'email del commesso. Viene creata una riga in `invitations` con un token e una scadenza.
-2. Una Edge Function invia l'email con il link d'invito.
-3. Il commesso si registra o accede, e la funzione `accept_invitation(token)` crea la sua membership `staff`.
+Il titolare inserisce l'email del commesso. Il microservizio crea un invito con
+scadenza e invia l'email; il commesso imposta la password e ottiene la
+membership `STAFF`.
 
-### Invio di una promozione con notifica push
+### Invio di una promozione con notifica push *(MVP)*
 
 ```mermaid
 sequenceDiagram
   actor St as Staff
   participant A as App
-  participant E as Edge Function send-promo-push
+  participant B as Backend
   participant F as Firebase Cloud Messaging
   St->>A: Crea la promo e preme "Pubblica e notifica"
-  A->>E: POST { promotion_id } + JWT
-  E->>E: verifica che l'utente sia owner/staff del negozio
-  E->>F: invia al topic tenant_<id>
+  A->>B: POST /api/promotions/{id}/notify (Bearer token)
+  B->>B: verifica il ruolo OWNER/STAFF dal token
+  B->>F: invia al topic tenant_<id>
   F-->>A: notifica sui telefoni dei clienti
 ```
 
-Le credenziali Firebase stanno **solo** nella Edge Function, mai nell'app.
+Le credenziali Firebase stanno **solo** nel backend, mai nell'app.
 
 ### Importazione del catalogo dal gestionale
 
-- **MVP:** il titolare carica un **CSV o Excel** esportato dal gestionale. La Edge Function `import-products` lo valida e aggiorna i prodotti usando il codice articolo (`sku`) come chiave: aggiorna quelli esistenti e crea i nuovi.
-- **Più avanti:** connettori dedicati per i gestionali dei clienti reali, con lo stesso schema. Ogni prodotto registra `source` (es. `manual`, `csv`, `<nome gestionale>`) ed `external_id`.
-- Se il negozio non ha un gestionale, il catalogo si gestisce dall'app e, più avanti, dal pannello web React.
+- **MVP:** il titolare carica un **CSV o Excel** esportato dal gestionale. Il backend lo valida e aggiorna i prodotti usando il codice articolo (`sku`) come chiave: aggiorna quelli esistenti e crea i nuovi.
+- **Più avanti:** connettori dedicati per i gestionali dei clienti reali. Ogni prodotto registra `source` (es. `manual`, `csv`, `<nome gestionale>`) ed `external_id`.
 
-## L'app Flutter
+## L'app Flutter (`app/`)
 
 ### Pacchetti principali
 
 | Ambito | Pacchetto |
 |---|---|
-| Backend | `supabase_flutter` |
+| Chiamate HTTP | `dio` (con il token JWT in ogni richiesta) |
+| Token sicuro | `flutter_secure_storage` |
 | Stato | `flutter_riverpod` (+ `riverpod_annotation`) |
 | Navigazione | `go_router` |
 | Modelli immutabili e JSON | `freezed`, `json_serializable` |
@@ -120,7 +179,7 @@ Le credenziali Firebase stanno **solo** nella Edge Function, mai nell'app.
 | Scansione QR | `mobile_scanner` |
 | Immagini | `cached_network_image` |
 | Dati locali | `shared_preferences` (tenant attivo, cache della configurazione) |
-| Lingue | `flutter_localizations`, `intl` (file `.arb`) |
+| Lingue | `intl` e localizzazioni di `material_ui` (file `.arb`) |
 
 ### Pattern architetturale: MVVM + Repository
 
@@ -134,7 +193,7 @@ stato della schermata e le azioni possibili.
 | **View** | `xxx_screen.dart`, `widgets/` | JSP / Thymeleaf | Disegna la UI dallo stato; nessuna logica |
 | **ViewModel** | `xxx_view_model.dart` | `@Controller` con stato | Stato della schermata (caricamento / dati / errore) e azioni |
 | **Repository** | `data/repositories/` | `@Repository` / DAO | Unico punto di accesso a un tipo di dato |
-| **Service** | `data/services/` | Client esterno (RestTemplate, Feign) | Chiamate a Supabase, Firebase, storage locale |
+| **Service** | `data/services/` | Client esterno (RestTemplate, Feign) | Chiamate HTTP a microservizio e backend, Firebase, storage locale |
 | **Model** | `data/models/` | POJO / `record` + Lombok `@Value` | Dati immutabili (`freezed`) |
 | **Provider** | accanto a ogni classe | Bean + `@Autowired` | Dependency injection con Riverpod |
 
@@ -144,12 +203,12 @@ flowchart LR
   VM -- stato --> V
   VM --> R[Repository]
   R --> S[Service]
-  S --> SB[(Supabase)]
+  S --> SB[(Microservizio<br/>e backend)]
 ```
 
 **Regole:**
 - La View parla **solo** con il proprio ViewModel. Non chiama mai repository o servizi.
-- Il ViewModel non importa widget Flutter e non conosce Supabase: usa i repository.
+- Il ViewModel non importa widget Flutter e non conosce HTTP: usa i repository.
 - I repository restituiscono **Model**, mai JSON grezzo.
 - Uno strato `domain/` (use case) si aggiungerà solo se la logica tra più repository crescerà.
 
@@ -157,17 +216,17 @@ flowchart LR
 
 Le cartelle dell'**interfaccia** sono separate per area/ruolo. Lo **strato dati**
 è invece **condiviso**: un prodotto è lo stesso per cliente e commerciante, e i
-permessi li applica il database (RLS).
+permessi li applica il backend in base al ruolo nel token.
 
 ```
-lib/
+app/lib/
 ├── main.dart
 ├── app/                      # avvio, router (go_router), tema dinamico
 ├── core/                     # errori, lingue (.arb), widget comuni, utility
 │
 ├── data/                     # STRATO DATI, condiviso da tutti i ruoli
 │   ├── models/               # Tenant, Product, Category, Promotion…
-│   ├── services/             # SupabaseService, PushService, LocalStorageService
+│   ├── services/             # ApiClient (HTTP), PushService, LocalStorageService
 │   └── repositories/         # TenantRepository, ProductRepository…
 │
 └── features/                 # STRATO UI, una cartella per area/ruolo
@@ -213,15 +272,15 @@ e tema) e `routes.dart` (tutti i percorsi come costanti).
 Ogni repository è un'interfaccia (`abstract interface class`, come in Java) con
 un provider che sceglie l'implementazione:
 
-| Interfaccia | Oggi (PoC) | Con Supabase |
+| Interfaccia | Oggi (PoC) | Con il backend Java |
 |---|---|---|
-| `TenantRepository` | `FakeTenantRepository` | `SupabaseTenantRepository` |
-| `ProductRepository` | `FakeProductRepository` | `SupabaseProductRepository` |
-| `AuthRepository` | `FakeAuthRepository` | `SupabaseAuthRepository` |
+| `TenantRepository` | `FakeTenantRepository` | `HttpTenantRepository` (microservizio) |
+| `ProductRepository` | `FakeProductRepository` | `HttpProductRepository` (backend) |
+| `AuthRepository` | `FakeAuthRepository` | `HttpAuthRepository` (microservizio) |
 
 Le implementazioni finte leggono da `data/services/fake_backend.dart`, che contiene
 i due negozi demo in formato JSON snake_case, lo stesso che arriverà dal database.
-Passare a Supabase significa cambiare il provider, senza toccare ViewModel e View.
+Passare alle API vere significa cambiare il provider, senza toccare ViewModel e View.
 
 ### Navigazione e ruoli
 
@@ -267,8 +326,10 @@ String localized(Map<String, String> value, Locale locale) =>
 
 | Ambiente | Uso |
 |---|---|
-| `dev` | Progetto Supabase di sviluppo, dati finti (i due negozi demo) |
-| `prod` | Progetto Supabase reale, negozi veri |
+| `dev` | Tutto sul PC: Postgres in Docker, microservizio e backend in modalità sviluppo, dati demo caricati in automatico |
+| `prod` | Server reale: segreti (chiavi JWT, chiave di cifratura, password del catalogo) solo in variabili d'ambiente |
 
-L'ambiente si sceglie in fase di build con i **flavors** di Flutter e
-`--dart-define`. Nell'app va solo la chiave **pubblica** (anon key) di Supabase.
+Nell'app si sceglie l'indirizzo del microservizio in fase di build con
+`--dart-define` (dall'emulatore Android il PC si raggiunge su `10.0.2.2`).
+L'indirizzo del backend invece arriva dal microservizio (`apiBaseUrl`).
+L'app non contiene **nessuna** chiave segreta.

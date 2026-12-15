@@ -4,18 +4,21 @@
 
 | Regola | Perché |
 |---|---|
-| RLS attiva su **ogni** tabella con `tenant_id` | Il filtro lo applica il database, non l'app |
-| Il `tenant_id` passato dall'app **non è mai fonte di autorizzazione** | Un client manomesso può mandare qualsiasi valore |
-| Le operazioni privilegiate (join, inviti, push, import) passano da funzioni SQL `security definer` o da Edge Functions che **ricontrollano il ruolo** | Un solo punto in cui verificare i permessi |
-| Nell'app c'è solo la **anon key** di Supabase; la service role key e le credenziali Firebase stanno solo nelle Edge Functions | Le chiavi segrete non devono mai finire in un'app che chiunque può scaricare e analizzare |
-| Test automatici delle policy: "un utente del negozio A non vede i dati del negozio B" | Un errore nelle policy è il rischio più grave di un sistema multitenant |
+| **Un database per negozio**, ognuno con il suo utente Postgres | Il backend, mentre serve il negozio A, non può nemmeno aprire il database del negozio B |
+| Il negozio lo decide il **token firmato**, mai un parametro inviato dall'app | Un client manomesso può mandare qualsiasi valore |
+| L'app **non si collega mai ai database** e non contiene chiavi segrete | Un'app si può scaricare e analizzare da chiunque |
+| Le password dei database dei negozi sono salvate **cifrate** (AES-256-GCM) nel catalogo; la chiave sta solo in una variabile d'ambiente del microservizio | Chi ruba una copia del catalogo non ottiene l'accesso ai negozi |
+| L'API interna (`/internal/...`) non è esposta su Internet ed è protetta da una chiave | Solo il backend deve conoscere gli indirizzi dei database |
+| Test automatici: "un utente non entra in un negozio dove non lavora", "negozio sospeso non accessibile" | Un errore di isolamento è il rischio più grave di un sistema multitenant |
 
 ## Autenticazione
 
-- **Staff e titolari:** email e password (Supabase Auth), con email di conferma e recupero password.
-- **Clienti:** sessione **anonima** creata al primo accesso, convertibile in account registrato.
-- Il token di sessione è salvato in modo sicuro dal pacchetto `supabase_flutter`.
-- Più avanti: limiti al numero di tentativi di join con codice (contro la ricerca a forza bruta dei codici).
+- **Titolari e commessi:** email e password. Le password sono salvate con **bcrypt**. Email inesistente e password sbagliata danno lo **stesso errore** nello stesso tempo, così non si scopre quali email sono registrate.
+- **Clienti:** accesso come **ospite** con il solo codice del negozio; registrazione facoltativa più avanti.
+- **Token JWT** firmati RS256 dal microservizio: 8 ore per i commercianti, 30 giorni per i clienti. Il backend li verifica con la chiave pubblica (`/.well-known/jwks.json`), senza chiamare il microservizio a ogni richiesta.
+- Nell'app il token va salvato con `flutter_secure_storage` (Keychain su iOS, Keystore su Android).
+- **In produzione:** chiavi RSA, chiave di cifratura, chiave interna e password del catalogo solo in variabili d'ambiente; HTTPS obbligatorio.
+- **Da fare prima della pubblicazione:** limite ai tentativi di login e di inserimento codice (contro la forza bruta), refresh token, recupero password.
 
 ## GDPR
 
@@ -29,7 +32,7 @@ negozi: il negozio è **titolare** del trattamento, la piattaforma è
 | Informativa privacy (app e store) | Obbligatoria per la pubblicazione |
 | Dati minimi | Il cliente ospite non fornisce dati personali; quello registrato solo l'email |
 | Cancellazione dell'account | Dall'app (richiesto anche da Apple) |
-| Server nell'Unione Europea | Scegliere la regione UE quando si crea il progetto Supabase |
+| Server nell'Unione Europea | Server e backup dei database in un data center nell'Unione Europea |
 | Consenso alle notifiche | Chiesto dal sistema operativo; spiegarlo prima della richiesta |
 
 ## Requisiti degli store
