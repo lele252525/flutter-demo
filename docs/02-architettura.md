@@ -122,29 +122,88 @@ Le credenziali Firebase stanno **solo** nella Edge Function, mai nell'app.
 | Dati locali | `shared_preferences` (tenant attivo, cache della configurazione) |
 | Lingue | `flutter_localizations`, `intl` (file `.arb`) |
 
-### Struttura delle cartelle (per funzionalità)
+### Pattern architetturale: MVVM + Repository
+
+È il pattern raccomandato dalla documentazione ufficiale di Flutter. Flutter è
+**reattivo**: la View si ridisegna da sola quando cambia lo stato che osserva.
+Per questo al posto del Controller di MVC c'è un **ViewModel**, che contiene lo
+stato della schermata e le azioni possibili.
+
+| Componente | File | Equivalente Java / Spring MVC | Responsabilità |
+|---|---|---|---|
+| **View** | `xxx_screen.dart`, `widgets/` | JSP / Thymeleaf | Disegna la UI dallo stato; nessuna logica |
+| **ViewModel** | `xxx_view_model.dart` | `@Controller` con stato | Stato della schermata (caricamento / dati / errore) e azioni |
+| **Repository** | `data/repositories/` | `@Repository` / DAO | Unico punto di accesso a un tipo di dato |
+| **Service** | `data/services/` | Client esterno (RestTemplate, Feign) | Chiamate a Supabase, Firebase, storage locale |
+| **Model** | `data/models/` | POJO / `record` + Lombok `@Value` | Dati immutabili (`freezed`) |
+| **Provider** | accanto a ogni classe | Bean + `@Autowired` | Dependency injection con Riverpod |
+
+```mermaid
+flowchart LR
+  V[View] -- azioni --> VM[ViewModel]
+  VM -- stato --> V
+  VM --> R[Repository]
+  R --> S[Service]
+  S --> SB[(Supabase)]
+```
+
+**Regole:**
+- La View parla **solo** con il proprio ViewModel. Non chiama mai repository o servizi.
+- Il ViewModel non importa widget Flutter e non conosce Supabase: usa i repository.
+- I repository restituiscono **Model**, mai JSON grezzo.
+- Uno strato `domain/` (use case) si aggiungerà solo se la logica tra più repository crescerà.
+
+### Struttura delle cartelle: separate per ruolo
+
+Le cartelle dell'**interfaccia** sono separate per area/ruolo. Lo **strato dati**
+è invece **condiviso**: un prodotto è lo stesso per cliente e commerciante, e i
+permessi li applica il database (RLS).
 
 ```
 lib/
-  main.dart
-  app.dart                  # MaterialApp.router + tema dinamico
-  core/
-    config/                 # ambienti (dev/prod), chiavi pubbliche
-    router/                 # go_router e regole di redirect
-    theme/                  # da TenantConfig a ThemeData
-    l10n/                   # traduzioni .arb (it, en)
-    widgets/                # componenti riusabili
-  features/
-    auth/                   # login staff, sessione ospite, registrazione
-    tenant/                 # join con codice/QR, scelta negozio, configurazione
-    catalog/
-      data/                 # repository verso Supabase
-      domain/               # modelli (freezed)
-      presentation/         # schermate e widget
-    promotions/
-    staff/                  # inviti e gestione commessi (owner)
-    settings/               # impostazioni negozio (owner)
+├── main.dart
+├── app/                      # avvio, router (go_router), tema dinamico
+├── core/                     # errori, lingue (.arb), widget comuni, utility
+│
+├── data/                     # STRATO DATI, condiviso da tutti i ruoli
+│   ├── models/               # Tenant, Product, Category, Promotion…
+│   ├── services/             # SupabaseService, PushService, LocalStorageService
+│   └── repositories/         # TenantRepository, ProductRepository…
+│
+└── features/                 # STRATO UI, una cartella per area/ruolo
+    ├── onboarding/           # COMUNE: chi non è ancora dentro un negozio
+    │   ├── welcome/
+    │   ├── login/
+    │   ├── scan_qr/
+    │   └── select_tenant/
+    │
+    ├── customer/             # AREA CLIENTE
+    │   ├── shell/            # menu in basso del cliente
+    │   ├── catalog/
+    │   ├── promotions/
+    │   └── profile/
+    │
+    └── merchant/             # AREA COMMERCIANTE (titolare + commessi)
+        ├── shell/            # menu in basso del commerciante
+        ├── catalog/
+        ├── promotions/
+        ├── profile/
+        └── owner/            # SOLO TITOLARE (bloccato dal router per lo staff)
+            ├── store_settings/
+            └── staff/
 ```
+
+Ogni cartella di schermata ha la stessa forma:
+
+```
+features/customer/catalog/
+├── catalog_screen.dart        # View
+├── catalog_view_model.dart    # ViewModel
+└── widgets/                   # widget usati solo da questa schermata
+```
+
+Titolare e commessi condividono `merchant/` perché hanno quasi tutte le schermate
+in comune; quelle riservate al titolare stanno in `merchant/owner/`.
 
 ### Navigazione e ruoli
 
