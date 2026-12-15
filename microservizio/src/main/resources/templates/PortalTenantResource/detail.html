@@ -1,0 +1,142 @@
+{#include base}
+{#title}{tenant.name}{/title}
+{#page}p-negozi{/page}
+
+<header class="page-head shop-band" style="--shop:{tenant.primaryColor};--on-shop:{tenant.primaryColor.testoSopra}">
+  <div>
+    <a class="back" href="/portale/negozi">← Tutti i negozi</a>
+    <h1>{tenant.name}</h1>
+    <p class="muted">Codice per i clienti <code class="code-big">{tenant.slug.codiceCliente}</code>
+      · creato il {tenant.createdAt.data}
+      · {#if tenant.status.name == 'ACTIVE'}<span class="badge badge-ok">attivo</span>{#else}<span class="badge badge-off">sospeso</span>{/if}</p>
+  </div>
+</header>
+
+{#if notice}<p class="alert alert-ok">{notice}</p>{/if}
+{#if !errors.isEmpty}<p class="alert alert-error">Controlla i campi evidenziati.</p>{/if}
+
+<div class="grid-2 align-start">
+  <section class="card">
+    <h2>Dati del negozio</h2>
+    <form method="post" action="/portale/negozi/{tenant.id}" class="form">
+      <input type="hidden" name="{inject:csrf.parameterName}" value="{inject:csrf.token}">
+      <label>Nome
+        <input name="name" value="{form.name ?: ''}" maxlength="120" required>
+        {#if errors.get('name')}<span class="field-error">{errors.get('name')}</span>{/if}
+      </label>
+      <label>Colore principale
+        <span class="color-field">
+          <input type="color" value="{form.primaryColor ?: '#3F51B5'}" data-color-for="primaryColor">
+          <input name="primaryColor" id="primaryColor" value="{form.primaryColor ?: ''}" maxlength="7" class="mono" required>
+        </span>
+        {#if errors.get('primaryColor')}<span class="field-error">{errors.get('primaryColor')}</span>{/if}
+      </label>
+      <fieldset>
+        <legend>Moduli attivi</legend>
+        <label class="check"><input type="checkbox" name="catalog" {#if form.catalog}checked{/if}> Catalogo</label>
+        <label class="check"><input type="checkbox" name="promotions" {#if form.promotions}checked{/if}> Promozioni</label>
+        {#if errors.get('modules')}<span class="field-error">{errors.get('modules')}</span>{/if}
+      </fieldset>
+      <label>Indirizzo del backend
+        <input name="apiBaseUrl" value="{form.apiBaseUrl ?: ''}" maxlength="255" required class="mono">
+        {#if errors.get('apiBaseUrl')}<span class="field-error">{errors.get('apiBaseUrl')}</span>{/if}
+      </label>
+      <div class="actions"><button class="btn btn-primary" type="submit">Salva</button></div>
+    </form>
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <h2>Database</h2>
+      {#if check}
+        <p class="alert {#if check.ok}alert-ok{#else}alert-error{/if}">{check.message}</p>
+      {/if}
+      <form method="post" action="/portale/negozi/{tenant.id}/database" class="form">
+        <input type="hidden" name="{inject:csrf.parameterName}" value="{inject:csrf.token}">
+        <label>Indirizzo JDBC
+          <input name="jdbcUrl" value="{datasource.jdbcUrl ?: ''}" class="mono" required>
+          {#if errors.get('jdbcUrl')}<span class="field-error">{errors.get('jdbcUrl')}</span>{/if}
+        </label>
+        <label>Utente
+          <input name="dbUsername" value="{datasource.username ?: ''}" class="mono" required autocomplete="off">
+          {#if errors.get('dbUsername')}<span class="field-error">{errors.get('dbUsername')}</span>{/if}
+        </label>
+        <label>Nuova password
+          <input type="password" name="dbPassword" placeholder="Lascia vuoto per non cambiarla" autocomplete="new-password">
+          <span class="hint">La password salvata è cifrata e non viene mai mostrata.</span>
+          {#if errors.get('dbPassword')}<span class="field-error">{errors.get('dbPassword')}</span>{/if}
+        </label>
+        <div class="actions"><button class="btn" type="submit">Salva collegamento</button></div>
+      </form>
+      <form method="post" action="/portale/negozi/{tenant.id}/database/verifica">
+        <input type="hidden" name="{inject:csrf.parameterName}" value="{inject:csrf.token}">
+        <button class="btn btn-ghost" type="submit">Verifica connessione</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Stato</h2>
+      {#if tenant.status.name == 'ACTIVE'}
+        <p class="muted">Il negozio è attivo: i clienti entrano con il codice e lo staff con le sue credenziali.</p>
+        <form method="post" action="/portale/negozi/{tenant.id}/stato"
+              data-confirm="Sospendere {tenant.name}? Clienti e staff non potranno più accedere.">
+          <input type="hidden" name="{inject:csrf.parameterName}" value="{inject:csrf.token}">
+          <input type="hidden" name="status" value="SUSPENDED">
+          <button class="btn btn-danger" type="submit">Sospendi negozio</button>
+        </form>
+      {#else}
+        <p class="muted">Il negozio è sospeso: nessuno può accedere. I dati restano nel suo database.</p>
+        <form method="post" action="/portale/negozi/{tenant.id}/stato">
+          <input type="hidden" name="{inject:csrf.parameterName}" value="{inject:csrf.token}">
+          <input type="hidden" name="status" value="ACTIVE">
+          <button class="btn btn-primary" type="submit">Riattiva negozio</button>
+        </form>
+      {/if}
+    </section>
+  </div>
+</div>
+
+<section class="card" id="staff">
+  <h2>Staff</h2>
+  {#if staff.isEmpty}
+    <p class="muted">Nessuno lavora ancora in questo negozio. Aggiungi almeno il titolare.</p>
+  {#else}
+  <table class="table">
+    <thead><tr><th>Persona</th><th>Email</th><th>Ruolo</th><th></th></tr></thead>
+    <tbody>
+    {#for m in staff}
+      <tr>
+        <td><a href="/portale/utenti/{m.user.id}">{m.user.displayName ?: '—'}</a>
+          {#if !m.user.enabled}<span class="badge badge-off">Disattivato</span>{/if}</td>
+        <td>{m.user.email}</td>
+        <td>{#if m.role.name == 'OWNER'}<span class="badge badge-owner">Titolare</span>{#else}<span class="badge">Commesso</span>{/if}</td>
+        <td class="right">
+          <form method="post" action="/portale/negozi/{tenant.id}/staff/{m.id}/rimuovi"
+                data-confirm="Togliere {m.user.email} dallo staff di {tenant.name}?">
+            <input type="hidden" name="{inject:csrf.parameterName}" value="{inject:csrf.token}">
+            <button class="btn btn-ghost btn-small" type="submit">Rimuovi</button>
+          </form>
+        </td>
+      </tr>
+    {/for}
+    </tbody>
+  </table>
+  {/if}
+
+  <form method="post" action="/portale/negozi/{tenant.id}/staff" class="form inline-form">
+    <input type="hidden" name="{inject:csrf.parameterName}" value="{inject:csrf.token}">
+    <label>Email dell'utente
+      <input type="email" name="staffEmail" required placeholder="nome@negozio.it">
+    </label>
+    <label>Ruolo
+      <select name="staffRole">
+        <option value="STAFF">Commesso</option>
+        <option value="OWNER">Titolare</option>
+      </select>
+    </label>
+    <button class="btn" type="submit">Aggiungi allo staff</button>
+  </form>
+  {#if errors.get('staffEmail')}<span class="field-error">{errors.get('staffEmail')}</span>{/if}
+  <p class="hint">L'utente deve esistere: se è nuovo, crealo prima in <a href="/portale/utenti/nuovo">Utenti</a>.</p>
+</section>
+{/include}

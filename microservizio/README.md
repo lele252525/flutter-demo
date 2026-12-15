@@ -5,6 +5,10 @@ Java 21 + **Quarkus 4**. Fa due cose sole:
 1. **Autentica:** il cliente con il codice del negozio (ospite), titolari e commessi con email e password. Restituisce un **token JWT** firmato con negozio e ruolo.
 2. **Indirizza:** sa dove sta il database di ogni negozio e lo comunica (solo) al backend.
 
+In più ha il **portale di amministrazione**: http://localhost:8081/portale
+(in sviluppo `admin@demo.it` / `demo1234`), da cui si creano negozi, database,
+titolari e commessi.
+
 Endpoint, struttura dei pacchetti e confronto con Spring sono in
 [docs/02-architettura.md](../docs/02-architettura.md#il-microservizio-di-autenticazione-quarkus).
 Lo schema del database è in [`database/catalogo/`](../database/catalogo/).
@@ -26,7 +30,7 @@ Lo schema del database è in [`database/catalogo/`](../database/catalogo/).
 ```powershell
 cd microservizio
 .\mvnw.cmd quarkus:dev    # avvio in sviluppo su http://localhost:8081 (ricarica il codice a caldo)
-.\mvnw.cmd test           # 19 test su un Postgres vero in Docker
+.\mvnw.cmd test           # 32 test su un Postgres vero in Docker (anche con quarkus:dev acceso)
 .\mvnw.cmd package        # crea target/quarkus-app/quarkus-run.jar
 ```
 
@@ -56,6 +60,10 @@ sono obbligatorie:
 | `JWT_PRIVATE_KEY_LOCATION`, `JWT_PUBLIC_KEY_LOCATION` | File PEM della coppia di chiavi RSA che firma i token |
 | `DATASOURCE_ENCRYPTION_KEY` | Chiave AES-256 in Base64 che cifra le password dei database dei negozi |
 | `INTERNAL_API_KEY` | Chiave che il backend invia nell'header `X-Internal-Api-Key` |
+| `PORTAL_SESSION_KEY` | Chiave (almeno 32 caratteri) che cifra il cookie di sessione del portale |
+| `PORTAL_ADMIN_EMAIL`, `PORTAL_ADMIN_PASSWORD` | Primo amministratore del portale, creato solo se non ce n'è nessuno. Facoltative dopo il primo avvio |
+| `DEFAULT_API_BASE_URL` | Facoltativa: backend proposto quando si crea un negozio |
+| `PROVISIONING_ENABLED`, `PROVISIONING_DB_URL`, `PROVISIONING_DB_USER`, `PROVISIONING_DB_PASSWORD` | Facoltative: per creare i database dei negozi dal portale serve un utente Postgres con `CREATEDB` e `CREATEROLE` |
 
 Le chiavi di sviluppo in `application.properties` valgono solo per i profili
 `dev` e `test` e non vanno mai usate in produzione.

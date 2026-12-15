@@ -1,0 +1,40 @@
+{#include base}
+{#title}Utenti{/title}
+{#page}p-utenti{/page}
+
+<header class="page-head">
+  <div>
+    <h1>Utenti</h1>
+    <p class="muted">Titolari e commessi: entrano nell'app con email e password.</p>
+  </div>
+  <a class="btn btn-primary" href="/portale/utenti/nuovo">+ Nuovo utente</a>
+</header>
+
+{#if notice}<p class="alert alert-ok">{notice}</p>{/if}
+
+<section class="card">
+  <form class="search" method="get" action="/portale/utenti">
+    <input type="search" name="q" value="{query}" placeholder="Cerca per nome o email">
+    <button class="btn" type="submit">Cerca</button>
+    {#if query}<a class="btn btn-ghost" href="/portale/utenti">Mostra tutti</a>{/if}
+  </form>
+
+  {#if users.isEmpty}
+    <p class="muted">Nessun utente trovato.</p>
+  {#else}
+  <table class="table">
+    <thead><tr><th>Nome</th><th>Email</th><th>Stato</th><th>Creato il</th></tr></thead>
+    <tbody>
+    {#for u in users}
+      <tr>
+        <td><a href="/portale/utenti/{u.id}">{u.displayName ?: '—'}</a></td>
+        <td>{u.email}</td>
+        <td>{#if u.enabled}<span class="badge badge-ok">Attivo</span>{#else}<span class="badge badge-off">Disattivato</span>{/if}</td>
+        <td>{u.createdAt.data}</td>
+      </tr>
+    {/for}
+    </tbody>
+  </table>
+  {/if}
+</section>
+{/include}

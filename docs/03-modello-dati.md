@@ -51,6 +51,15 @@ erDiagram
 - Lo **slug** si salva in minuscolo; il cliente può scriverlo come vuole (`OTTICAROSSI`, ` OtticaRossi `).
 - Il codice SQL completo è in [`database/catalogo/V1__catalogo.sql`](../database/catalogo/V1__catalogo.sql).
 
+Tabelle del portale di amministrazione ([`V2__portale.sql`](../database/catalogo/V2__portale.sql)):
+
+| Tabella | Contenuto |
+|---|---|
+| `platform_admin` | Chi entra nel portale: email, password bcrypt, ruolo `admin`. Separata da `app_user`: un commerciante non entra nel portale |
+| `audit_event` | Registro: quando, chi (`actor`), azione (`NEGOZIO_CREATO`, `STAFF_AGGIUNTO`…), su cosa (`target`), dettagli. Mai password |
+
+`tenant` e `app_user` hanno anche `created_at`.
+
 ## Database del negozio (`tenant_<slug>`) — implementato
 
 Ogni database contiene **un solo negozio**, quindi le tabelle **non hanno**

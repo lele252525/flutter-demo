@@ -1,0 +1,44 @@
+{#include base}
+{#title}Negozi{/title}
+{#page}p-negozi{/page}
+
+<header class="page-head">
+  <div>
+    <h1>Negozi</h1>
+    <p class="muted">Ogni negozio ha il suo database e il suo codice per i clienti.</p>
+  </div>
+  <a class="btn btn-primary" href="/portale/negozi/nuovo">+ Nuovo negozio</a>
+</header>
+
+{#if notice}<p class="alert alert-ok">{notice}</p>{/if}
+
+<section class="card">
+  <form class="search" method="get" action="/portale/negozi">
+    <input type="search" name="q" value="{query}" placeholder="Cerca per nome o codice">
+    <button class="btn" type="submit">Cerca</button>
+    {#if query}<a class="btn btn-ghost" href="/portale/negozi">Mostra tutti</a>{/if}
+  </form>
+
+  {#if tenants.isEmpty}
+    <p class="muted">Nessun negozio trovato.</p>
+  {#else}
+  <table class="table">
+    <thead>
+      <tr><th>Negozio</th><th>Codice clienti</th><th>Moduli</th><th>Stato</th><th>Creato il</th></tr>
+    </thead>
+    <tbody>
+    {#for t in tenants}
+      <tr>
+        <td><span class="swatch" style="background:{t.primaryColor}"></span>
+          <a href="/portale/negozi/{t.id}">{t.name}</a></td>
+        <td><code>{t.slug.codiceCliente}</code></td>
+        <td>{#for m in t.modules}<span class="tag">{#if m == 'catalog'}Catalogo{#else if m == 'promotions'}Promozioni{#else}{m}{/if}</span>{/for}</td>
+        <td>{#if t.status.name == 'ACTIVE'}<span class="badge badge-ok">Attivo</span>{#else}<span class="badge badge-off">Sospeso</span>{/if}</td>
+        <td>{t.createdAt.data}</td>
+      </tr>
+    {/for}
+    </tbody>
+  </table>
+  {/if}
+</section>
+{/include}

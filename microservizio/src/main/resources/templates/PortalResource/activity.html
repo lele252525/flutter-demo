@@ -1,0 +1,34 @@
+{#include base}
+{#title}Registro attività{/title}
+{#page}p-attivita{/page}
+
+<header class="page-head">
+  <div>
+    <h1>Registro attività</h1>
+    <p class="muted">Le ultime 200 operazioni fatte dal portale. Le password non vengono mai registrate.</p>
+  </div>
+</header>
+
+<section class="card">
+  {#if events.isEmpty}
+    <p class="muted">Ancora nessuna attività registrata.</p>
+  {#else}
+  <table class="table">
+    <thead>
+      <tr><th>Quando</th><th>Chi</th><th>Operazione</th><th>Su</th><th>Dettagli</th></tr>
+    </thead>
+    <tbody>
+    {#for e in events}
+      <tr>
+        <td class="nowrap">{e.occurredAt.dataOra}</td>
+        <td>{e.actor}</td>
+        <td>{e.action.azione}</td>
+        <td>{#if e.target}<code>{e.target}</code>{/if}</td>
+        <td class="muted">{e.details ?: ''}</td>
+      </tr>
+    {/for}
+    </tbody>
+  </table>
+  {/if}
+</section>
+{/include}

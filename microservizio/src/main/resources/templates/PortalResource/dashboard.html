@@ -1,0 +1,71 @@
+{#include base}
+{#title}Cruscotto{/title}
+{#page}p-cruscotto{/page}
+
+<header class="page-head">
+  <div>
+    <h1>Cruscotto</h1>
+    <p class="muted">Negozi, persone e ultime modifiche della piattaforma.</p>
+  </div>
+  <a class="btn btn-primary" href="/portale/negozi/nuovo">Nuovo negozio</a>
+</header>
+
+<section class="stats">
+  <a class="stat" href="/portale/negozi">
+    <span class="stat-value">{stats.activeTenants}</span>
+    <span class="stat-label">negozi attivi</span>
+  </a>
+  <a class="stat {#if stats.suspendedTenants > 0}stat-warn{/if}" href="/portale/negozi">
+    <span class="stat-value">{stats.suspendedTenants}</span>
+    <span class="stat-label">negozi sospesi</span>
+  </a>
+  <a class="stat" href="/portale/utenti">
+    <span class="stat-value">{stats.users}</span>
+    <span class="stat-label">titolari e commessi</span>
+  </a>
+  <a class="stat {#if stats.disabledUsers > 0}stat-warn{/if}" href="/portale/utenti">
+    <span class="stat-value">{stats.disabledUsers}</span>
+    <span class="stat-label">utenti disattivati</span>
+  </a>
+</section>
+
+<div class="grid-2 align-start">
+  <section class="card">
+    <h2>Ultimi negozi creati</h2>
+    {#if latestTenants.isEmpty}
+      <p class="muted">Nessun negozio. <a href="/portale/negozi/nuovo">Crea il primo</a>.</p>
+    {#else}
+    <div class="table-wrap">
+    <table class="table">
+      <tbody>
+      {#for t in latestTenants}
+        <tr>
+          <td><span class="swatch" style="background:{t.primaryColor}"></span><a href="/portale/negozi/{t.id}">{t.name}</a></td>
+          <td><code>{t.slug.codiceCliente}</code></td>
+          <td class="right">{#if t.status.name == 'ACTIVE'}<span class="badge badge-ok">attivo</span>{#else}<span class="badge badge-off">sospeso</span>{/if}</td>
+        </tr>
+      {/for}
+      </tbody>
+    </table>
+    </div>
+    {/if}
+  </section>
+
+  <section class="card">
+    <h2>Ultime modifiche</h2>
+    {#if latestEvents.isEmpty}
+      <p class="muted">Ancora nessuna modifica dal portale.</p>
+    {#else}
+    <ul class="timeline">
+      {#for e in latestEvents}
+        <li>
+          <span>{e.action.azione}{#if e.target} · <code>{e.target}</code>{/if}</span>
+          <span class="muted small">{e.occurredAt.dataOra} · {e.actor}</span>
+        </li>
+      {/for}
+    </ul>
+    <a class="small" href="/portale/attivita">Tutto il registro</a>
+    {/if}
+  </section>
+</div>
+{/include}

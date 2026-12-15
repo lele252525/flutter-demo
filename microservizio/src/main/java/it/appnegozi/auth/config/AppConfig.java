@@ -20,6 +20,10 @@ public interface AppConfig {
 
     Dev dev();
 
+    Portal portal();
+
+    Provisioning provisioning();
+
     interface Jwt {
         String issuer();
 
@@ -44,6 +48,28 @@ public interface AppConfig {
     interface Internal {
         /** Chiave che il backend dei negozi deve inviare nell'header X-Internal-Api-Key. */
         String apiKey();
+    }
+
+    interface Portal {
+        /** Primo amministratore, creato all'avvio solo se la tabella è vuota. */
+        Optional<String> bootstrapAdminEmail();
+
+        Optional<String> bootstrapAdminPassword();
+
+        /** Valore proposto per "indirizzo del backend" quando si crea un negozio. */
+        Optional<String> defaultApiBaseUrl();
+    }
+
+    /** Creazione automatica dei database dei nuovi negozi. */
+    interface Provisioning {
+        boolean enabled();
+
+        /** Connessione al server Postgres con un utente che può creare utenti e database. */
+        Optional<String> adminJdbcUrl();
+
+        Optional<String> adminUsername();
+
+        Optional<String> adminPassword();
     }
 
     interface Dev {

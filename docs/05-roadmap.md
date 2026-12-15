@@ -35,6 +35,8 @@ due negozi diversi per nome, colore, logo, menu e prodotti.
 - [x] Database del negozio (`database/negozio/`), dati demo e `docker-compose` con Postgres (porta 5433)
 - [x] Backend Spring Boot 4 multi-tenant: verifica JWT, connection pool per negozio, API catalogo, 11 test
 - [x] Prova completa: codice negozio → token → prodotti del negozio giusto
+- [x] Portale di amministrazione nel microservizio: negozi (con creazione automatica del database), utenti, staff, registro attività; 13 test (32 in tutto)
+- [x] Prova completa dal portale: negozio nuovo → titolare → prodotti dal backend → visibili al cliente
 - [ ] Repository HTTP nell'app al posto di quelli finti
 
 ## Fase 2 — MVP

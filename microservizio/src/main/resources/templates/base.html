@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{#insert title}Portale{/} · App Negozi</title>
+  <link rel="stylesheet" href="/portale/static/portale.css">
+  <script src="/portale/static/portale.js" defer></script>
+</head>
+<body class="{#insert page}{/}">
+<div class="shell">
+  <main class="content">
+  {#insert}{/}
+  </main>
+  <aside class="rail">
+    <a class="brand" href="/portale">App Negozi<small>Amministrazione della piattaforma</small></a>
+    <nav>
+      <a class="nav-cruscotto" href="/portale">Cruscotto</a>
+      <a class="nav-negozi" href="/portale/negozi">Negozi</a>
+      <a class="nav-utenti" href="/portale/utenti">Utenti</a>
+      <a class="nav-attivita" href="/portale/attivita">Registro attività</a>
+    </nav>
+    <div class="rail-foot">
+      <span class="who">{inject:portale.utente}</span>
+      <form method="post" action="/portale/esci">
+        <input type="hidden" name="{inject:csrf.parameterName}" value="{inject:csrf.token}">
+        <button class="btn btn-ghost btn-small" type="submit">Esci</button>
+      </form>
+    </div>
+  </aside>
+</div>
+</body>
+</html>

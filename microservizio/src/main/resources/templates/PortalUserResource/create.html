@@ -1,0 +1,37 @@
+{#include base}
+{#title}Nuovo utente{/title}
+{#page}p-utenti{/page}
+
+<header class="page-head">
+  <div>
+    <a class="back" href="/portale/utenti">← Utenti</a>
+    <h1>Nuovo utente</h1>
+    <p class="muted">Dopo averlo creato, aggiungilo allo staff di uno o più negozi.</p>
+  </div>
+</header>
+
+{#if !errors.isEmpty}<p class="alert alert-error">Controlla i campi evidenziati.</p>{/if}
+
+<form method="post" action="/portale/utenti/nuovo" class="form">
+  <input type="hidden" name="{inject:csrf.parameterName}" value="{inject:csrf.token}">
+  <section class="card narrow">
+    <label>Nome e cognome
+      <input name="displayName" value="{displayName ?: ''}" maxlength="120" placeholder="Es. Mario Rossi">
+      {#if errors.get('displayName')}<span class="field-error">{errors.get('displayName')}</span>{/if}
+    </label>
+    <label>Email
+      <input type="email" name="email" value="{email ?: ''}" required autocomplete="off">
+      {#if errors.get('email')}<span class="field-error">{errors.get('email')}</span>{/if}
+    </label>
+    <label>Password iniziale
+      <input type="password" name="password" minlength="{minPasswordLength}" required autocomplete="new-password">
+      <span class="hint">Almeno {minPasswordLength} caratteri. Comunicala all'utente in modo sicuro.</span>
+      {#if errors.get('password')}<span class="field-error">{errors.get('password')}</span>{/if}
+    </label>
+    <div class="actions">
+      <a class="btn btn-ghost" href="/portale/utenti">Annulla</a>
+      <button class="btn btn-primary" type="submit">Crea utente</button>
+    </div>
+  </section>
+</form>
+{/include}

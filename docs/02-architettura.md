@@ -107,7 +107,34 @@ Struttura del codice (`it.appnegozi.auth`), con l'equivalente in Spring:
 | `security/` | Firma JWT, bcrypt, cifratura AES | Spring Security |
 | `error/` | Eccezioni e `ExceptionMapper` | `@ControllerAdvice` |
 | `config/` | `@ConfigMapping` | `@ConfigurationProperties` |
+| `portal/` | Portale di amministrazione: controller, servizi, creazione dei database | `@Controller` + `@Service` |
 | `dev/` | Dati demo, solo in sviluppo e test | `CommandLineRunner` con `@Profile("dev")` |
+
+### Il portale di amministrazione (`/portale`)
+
+Il microservizio ha anche un **sito web** per chi gestisce la piattaforma
+(D25–D28): `http://localhost:8081/portale`, in sviluppo `admin@demo.it` / `demo1234`.
+
+| Pagina | Cosa si fa |
+|---|---|
+| Cruscotto | Numeri della piattaforma, ultimi negozi, ultime modifiche |
+| Negozi | Cerca; crea (con database creato in automatico o uno esistente); modifica nome, colore, moduli, backend; sospendi/riattiva; cambia e **verifica** il collegamento al database; aggiungi o togli titolari e commessi |
+| Utenti | Cerca; crea titolari e commessi; disattiva/riattiva; cambia password; vedi in quali negozi lavorano |
+| Registro attività | Ogni modifica con data, autore e oggetto |
+
+È un MVC classico, come Spring MVC + Thymeleaf:
+
+| Portale (Quarkus) | In Spring sarebbe |
+|---|---|
+| `portal/Portal*Resource` con `@Produces(TEXT_HTML)` | `@Controller` che restituisce una vista |
+| `@CheckedTemplate` + file in `templates/` (Qute) | Template Thymeleaf, ma controllati **in compilazione** |
+| `quarkus-security-jpa` + `PlatformAdmin` | `UserDetailsService` su una tabella |
+| `quarkus.http.auth.form.*` | `formLogin()` |
+| `quarkus-rest-csrf` | Protezione CSRF di Spring Security |
+| POST → `303 See Other` → GET | Pattern Post/Redirect/Get |
+
+Il portale e le API dell'app hanno sicurezze separate: `/portale/*` richiede
+il ruolo `admin` con il cookie di sessione; `/api/*` usa i token JWT.
 
 Tutto il JSON (microservizio e backend) è in `snake_case`, come i modelli dell'app
 (`primary_color`, `api_base_url`, `access_token`, `tenant_selection_required`).

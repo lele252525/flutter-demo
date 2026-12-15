@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accesso · App Negozi</title>
+  <link rel="stylesheet" href="/portale/static/portale.css">
+</head>
+<body class="login-page">
+<div class="shell">
+  <main class="login-card">
+    <p class="muted">App Negozi · amministrazione</p>
+    <h1>Accedi al portale</h1>
+    <p class="muted">Riservato a chi gestisce la piattaforma. Titolari e commessi entrano dall'app.</p>
+    {#if error}
+      <p class="alert alert-error">Email o password non validi.</p>
+    {/if}
+    {#if loggedOut}
+      <p class="alert alert-ok">Sei uscito dal portale.</p>
+    {/if}
+    <form method="post" action="/j_security_check" class="form">
+      <label>Email
+        <input type="email" id="j_username" name="j_username" autocomplete="username" required autofocus>
+      </label>
+      <label>Password
+        <input type="password" id="j_password" name="j_password" autocomplete="current-password" required>
+      </label>
+      <div class="actions"><button class="btn btn-primary" type="submit">Entra</button></div>
+    </form>
+  </main>
+  <aside class="login-side">
+    <p>Da qui si creano i negozi, i loro database e gli accessi di titolari e commessi.</p>
+    <p>Ogni modifica finisce nel registro delle attività.</p>
+  </aside>
+</div>
+</body>
+</html>

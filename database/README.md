@@ -5,7 +5,7 @@ modificano le tabelle.
 
 | Cartella | Database | Usato da | Stato |
 |---|---|---|---|
-| [`catalogo/`](catalogo/) | `auth_catalog`: negozi, indirizzi dei database, utenti commercianti, ruoli | `microservizio/` (Quarkus) | ✅ pronto |
+| [`catalogo/`](catalogo/) | `auth_catalog`: negozi, indirizzi dei database, utenti commercianti, ruoli; amministratori e registro del portale (`V2`) | `microservizio/` (Quarkus) | ✅ pronto |
 | [`negozio/`](negozio/) | `tenant_<slug>`: un database **per ogni negozio** con categorie, prodotti, promozioni | `backend/` (Spring Boot) | ✅ pronto |
 | [`demo/<slug>/`](demo/) | Prodotti demo di Ottica Rossi e Boutique Anna | `backend/`, **solo sviluppo e test** | ✅ |
 | [`docker-init/`](docker-init/) | Crea catalogo e database demo con i loro utenti nel Postgres di `docker-compose.yml` | Docker, solo al primo avvio | ✅ |

@@ -18,7 +18,7 @@ Ogni cartella ha una sola responsabilità:
 | Cartella | Responsabilità | Tecnologia | Stato |
 |---|---|---|---|
 | [`app/`](app/) | App mobile per clienti e commercianti | Flutter 3.50 (Dart) | PoC con dati finti |
-| [`microservizio/`](microservizio/) | Autenticazione e indirizzamento verso il database del negozio | Java 21 + Quarkus 4 | ✅ pronto, 19 test |
+| [`microservizio/`](microservizio/) | Autenticazione, indirizzamento verso il database del negozio e **portale di amministrazione** (`/portale`) | Java 21 + Quarkus 4 | ✅ pronto, 32 test |
 | [`backend/`](backend/) | API dei negozi: prodotti, categorie, promozioni | Java 21 + Spring Boot 4 | ✅ pronto, 11 test |
 | [`database/`](database/) | Schema SQL di tutti i database (Flyway) | PostgreSQL | ✅ |
 | [`docs/`](docs/) | Documentazione del progetto | Markdown | |
@@ -56,7 +56,7 @@ Requisiti: JDK 21, Docker Desktop avviato.
 
 ```powershell
 docker compose up -d                     # Postgres (porta 5433)
-cd microservizio; .\mvnw.cmd quarkus:dev  # porta 8081
+cd microservizio; .\mvnw.cmd quarkus:dev  # porta 8081, portale su http://localhost:8081/portale (admin@demo.it / demo1234)
 cd backend; .\mvnw.cmd spring-boot:run    # porta 8082 (in un altro terminale)
 ```
 

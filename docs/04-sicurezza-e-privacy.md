@@ -18,6 +18,7 @@
 - **Token JWT** firmati RS256 dal microservizio: 8 ore per i commercianti, 30 giorni per i clienti. Il backend li verifica con la chiave pubblica (`/.well-known/jwks.json`), senza chiamare il microservizio a ogni richiesta.
 - Nell'app il token va salvato con `flutter_secure_storage` (Keychain su iOS, Keystore su Android).
 - **In produzione:** chiavi RSA, chiave di cifratura, chiave interna e password del catalogo solo in variabili d'ambiente; HTTPS obbligatorio.
+- **Portale di amministrazione:** amministratori in una tabella separata; accesso con modulo e cookie di sessione cifrato, `HttpOnly`, `SameSite=Strict`, scadenza dopo 30 minuti di inattività; token CSRF in ogni modulo; le password dei database dei negozi sono cifrate e non vengono mai mostrate né scritte nel registro. In produzione servono `PORTAL_SESSION_KEY` e, per il primo accesso, `PORTAL_ADMIN_EMAIL`/`PORTAL_ADMIN_PASSWORD`.
 - **Da fare prima della pubblicazione:** limite ai tentativi di login e di inserimento codice (contro la forza bruta), refresh token, recupero password.
 
 ## GDPR

@@ -7,6 +7,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 /**
@@ -38,4 +39,7 @@ public class Tenant {
 
     @Enumerated(EnumType.STRING)
     public TenantStatus status;
+
+    @Column(name = "created_at")
+    public OffsetDateTime createdAt = OffsetDateTime.now();
 }

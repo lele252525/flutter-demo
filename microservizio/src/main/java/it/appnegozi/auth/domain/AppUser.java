@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 /** Utente commerciante (titolare o commesso). */
@@ -25,4 +26,7 @@ public class AppUser {
     public String displayName;
 
     public boolean enabled;
+
+    @Column(name = "created_at")
+    public OffsetDateTime createdAt = OffsetDateTime.now();
 }

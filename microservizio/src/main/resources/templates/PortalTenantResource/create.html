@@ -1,0 +1,84 @@
+{#include base}
+{#title}Nuovo negozio{/title}
+{#page}p-negozi{/page}
+
+<header class="page-head">
+  <div>
+    <a class="back" href="/portale/negozi">← Negozi</a>
+    <h1>Nuovo negozio</h1>
+  </div>
+</header>
+
+{#if !errors.isEmpty}<p class="alert alert-error">Controlla i campi evidenziati.</p>{/if}
+{#if errors.get('database')}<p class="alert alert-error">{errors.get('database')}</p>{/if}
+
+<form method="post" action="/portale/negozi/nuovo" class="form">
+  <input type="hidden" name="{inject:csrf.parameterName}" value="{inject:csrf.token}">
+
+  <section class="card">
+    <h2>Il negozio</h2>
+    <div class="grid-2">
+      <label>Nome del negozio
+        <input name="name" value="{form.name ?: ''}" maxlength="120" required placeholder="Es. Ottica Rossi">
+        {#if errors.get('name')}<span class="field-error">{errors.get('name')}</span>{/if}
+      </label>
+      <label>Codice per i clienti
+        <input name="slug" value="{form.slug ?: ''}" maxlength="40" required
+               placeholder="Es. otticarossi" class="mono">
+        <span class="hint">Lo inseriscono i clienti nell'app (o lo leggono dal QR). Lettere, numeri e trattino. Non si potrà cambiare.</span>
+        {#if errors.get('slug')}<span class="field-error">{errors.get('slug')}</span>{/if}
+      </label>
+      <label>Colore principale
+        <span class="color-field">
+          <input type="color" value="{form.primaryColor ?: '#3F51B5'}" data-color-for="primaryColor">
+          <input name="primaryColor" id="primaryColor" value="{form.primaryColor ?: ''}" maxlength="7" class="mono" required>
+        </span>
+        {#if errors.get('primaryColor')}<span class="field-error">{errors.get('primaryColor')}</span>{/if}
+      </label>
+      <fieldset>
+        <legend>Moduli attivi</legend>
+        <label class="check"><input type="checkbox" name="catalog" {#if form.catalog}checked{/if}> Catalogo</label>
+        <label class="check"><input type="checkbox" name="promotions" {#if form.promotions}checked{/if}> Promozioni</label>
+        {#if errors.get('modules')}<span class="field-error">{errors.get('modules')}</span>{/if}
+      </fieldset>
+    </div>
+    <label>Indirizzo del backend
+      <input name="apiBaseUrl" value="{form.apiBaseUrl ?: ''}" maxlength="255" required class="mono">
+      <span class="hint">Il backend Spring Boot che serve questo negozio. L'app lo riceve dopo il codice.</span>
+      {#if errors.get('apiBaseUrl')}<span class="field-error">{errors.get('apiBaseUrl')}</span>{/if}
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>Database del negozio</h2>
+    {#if provisioningEnabled}
+    <label class="check"><input type="radio" name="databaseMode" value="nuovo" {#if createDatabase}checked{/if} data-toggle-existing="hide">
+      <span><strong>Crea il database in automatico</strong> (consigliato)<br>
+      <span class="hint">Un database e un utente dedicati, con password casuale salvata cifrata.</span></span></label>
+    {/if}
+    <label class="check"><input type="radio" name="databaseMode" value="esistente" {#if !createDatabase}checked{/if} data-toggle-existing="show">
+      <span><strong>Collega un database esistente</strong></span></label>
+    <div id="existing-db" class="indent {#if createDatabase}hidden{/if}">
+      <label>Indirizzo JDBC
+        <input name="jdbcUrl" value="{datasource.jdbcUrl ?: ''}" class="mono" placeholder="jdbc:postgresql://server:5432/tenant_codice">
+        {#if errors.get('jdbcUrl')}<span class="field-error">{errors.get('jdbcUrl')}</span>{/if}
+      </label>
+      <div class="grid-2">
+        <label>Utente
+          <input name="dbUsername" value="{datasource.username ?: ''}" class="mono" autocomplete="off">
+          {#if errors.get('dbUsername')}<span class="field-error">{errors.get('dbUsername')}</span>{/if}
+        </label>
+        <label>Password
+          <input type="password" name="dbPassword" autocomplete="new-password">
+          {#if errors.get('dbPassword')}<span class="field-error">{errors.get('dbPassword')}</span>{/if}
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <div class="actions">
+    <a class="btn btn-ghost" href="/portale/negozi">Annulla</a>
+    <button class="btn btn-primary" type="submit">Crea negozio</button>
+  </div>
+</form>
+{/include}

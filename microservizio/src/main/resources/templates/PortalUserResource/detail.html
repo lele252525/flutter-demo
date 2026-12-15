@@ -1,0 +1,73 @@
+{#include base}
+{#title}{user.email}{/title}
+{#page}p-utenti{/page}
+
+<header class="page-head">
+  <div>
+    <a class="back" href="/portale/utenti">← Utenti</a>
+    <h1>{user.displayName ?: user.email}</h1>
+    <p class="muted">{user.email} · creato il {user.createdAt.data}
+      · {#if user.enabled}<span class="badge badge-ok">Attivo</span>{#else}<span class="badge badge-off">Disattivato</span>{/if}</p>
+  </div>
+</header>
+
+{#if notice}<p class="alert alert-ok">{notice}</p>{/if}
+{#if !errors.isEmpty}<p class="alert alert-error">Controlla i campi evidenziati.</p>{/if}
+
+<div class="grid-2 align-start">
+  <section class="card">
+    <h2>Negozi in cui lavora</h2>
+    {#if memberships.isEmpty}
+      <p class="muted">Nessuno. Aggiungilo dalla pagina di un negozio, sezione Staff.</p>
+    {#else}
+    <table class="table">
+      <tbody>
+      {#for m in memberships}
+        <tr>
+          <td><span class="swatch" style="background:{m.tenant.primaryColor}"></span>
+            <a href="/portale/negozi/{m.tenant.id}#staff">{m.tenant.name}</a></td>
+          <td>{#if m.role.name == 'OWNER'}<span class="badge badge-owner">Titolare</span>{#else}<span class="badge">Commesso</span>{/if}</td>
+          <td>{#if m.tenant.status.name != 'ACTIVE'}<span class="badge badge-off">Negozio sospeso</span>{/if}</td>
+        </tr>
+      {/for}
+      </tbody>
+    </table>
+    {/if}
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <h2>Cambia password</h2>
+      <form method="post" action="/portale/utenti/{user.id}/password" class="form">
+        <input type="hidden" name="{inject:csrf.parameterName}" value="{inject:csrf.token}">
+        <label>Nuova password
+          <input type="password" name="password" minlength="{minPasswordLength}" required autocomplete="new-password">
+          <span class="hint">Almeno {minPasswordLength} caratteri.</span>
+          {#if errors.get('password')}<span class="field-error">{errors.get('password')}</span>{/if}
+        </label>
+        <div class="actions"><button class="btn" type="submit">Imposta password</button></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Accesso</h2>
+      {#if user.enabled}
+        <p class="muted">L'utente può accedere all'app.</p>
+        <form method="post" action="/portale/utenti/{user.id}/stato"
+              data-confirm="Disattivare {user.email}? Non potrà più accedere a nessun negozio.">
+          <input type="hidden" name="{inject:csrf.parameterName}" value="{inject:csrf.token}">
+          <input type="hidden" name="enabled" value="false">
+          <button class="btn btn-danger" type="submit">Disattiva utente</button>
+        </form>
+      {#else}
+        <p class="muted">L'utente è disattivato e non può accedere.</p>
+        <form method="post" action="/portale/utenti/{user.id}/stato">
+          <input type="hidden" name="{inject:csrf.parameterName}" value="{inject:csrf.token}">
+          <input type="hidden" name="enabled" value="true">
+          <button class="btn btn-primary" type="submit">Riattiva utente</button>
+        </form>
+      {/if}
+    </section>
+  </div>
+</div>
+{/include}
