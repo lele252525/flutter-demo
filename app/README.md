@@ -16,16 +16,27 @@ I server si avviano come spiegato nel [README principale](../README.md)
 
 ## APK da installare sul telefono
 
-Il telefono deve essere sulla **stessa Wi-Fi** del PC. Al posto di
-`192.168.15.66` metti l'indirizzo del PC (`ipconfig`, voce "Indirizzo IPv4"
-della scheda Wi-Fi).
+Il telefono deve essere sulla **stessa Wi-Fi** del PC. Si compila con lo script,
+che fa tutto da solo:
 
 ```powershell
-flutter build apk --debug --dart-define=AUTH_URL=http://192.168.15.66:8081 --dart-define=BACKEND_URL=http://192.168.15.66:8082
+.\tools\build-apk.ps1
 ```
 
-Il file è `build\app\outputs\flutter-apk\app-debug.apk`: copialo sul telefono
-e aprilo (Android chiede di consentire l'installazione da quella fonte).
+1. alza la versione in `pubspec.yaml` (`0.0.1` → `0.0.2`, e il numero di build);
+2. compila l'APK con gli indirizzi dei server sul PC;
+3. lo salva come **`build\app\outputs\flutter-apk\Flutter - v.0.0.2.apk`**.
+
+| Opzione | Quando |
+|---|---|
+| nessuna | correzioni e piccole novità: sale l'ultima cifra (`0.0.2` → `0.0.3`) |
+| `-Parte minor` | funzionalità nuove (`0.0.3` → `0.1.0`) |
+| `-Parte major` | versione importante (`0.1.0` → `1.0.0`) |
+| `-Ip 192.168.1.20` | se cambia l'indirizzo del PC (`ipconfig`, "Indirizzo IPv4" della Wi-Fi) |
+
+Gli APK vecchi restano nella cartella; attenzione che `flutter clean` cancella
+tutta la cartella `build`, APK compresi. Copia l'APK sul telefono e aprilo
+(Android chiede di consentire l'installazione da quella fonte).
 
 - Il microservizio deve ascoltare su tutta la rete, non solo sul PC:
   `.\mvnw.cmd quarkus:dev "-Dquarkus.http.host=0.0.0.0"`. Il backend lo fa già.
@@ -38,7 +49,7 @@ e aprilo (Android chiede di consentire l'installazione da quella fonte).
 
 | Accesso | Credenziali |
 |---|---|
-| Cliente | codice `OTTICAROSSI` o `BOUTIQUEANNA` (o un negozio creato dal portale) |
+| Cliente | codice `OTTICAROSSI` o `BOUTIQUEANNA`; per gli altri negozi il codice è nel portale, pagina **Negozi**, colonna "Codice clienti" |
 | Titolare | `titolare@demo.it` / `demo1234` |
 | Commesso | `staff@demo.it` / `demo1234` |
 | Due negozi | `multi@demo.it` / `demo1234`: sceglie il negozio dopo il login |
