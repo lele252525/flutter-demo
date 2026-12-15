@@ -17,3 +17,5 @@ Se una decisione cambia, non si cancella: se ne aggiunge una nuova che la sostit
 | D10 | 2026-12-15 | Cliente **ospite**, registrazione facoltativa, join con **QR** o **codice negozio** | Registrazione obbligatoria; ricerca dei negozi | Meno attrito al primo accesso; niente effetto "marketplace" |
 | D11 | 2026-12-15 | Piattaforme **Android + iOS** da subito | Solo Android all'inizio | I clienti dei negozi usano entrambe |
 | D12 | 2026-12-15 | Lingue **italiano + inglese**, anche per i contenuti, con fallback sull'italiano | Solo italiano | Utile nelle zone turistiche; l'inglese resta facoltativo per non appesantire il commerciante |
+| D13 | 2026-12-15 | **Mappa delle schermate e navigazione** come in [07-schermate-e-navigazione.md](07-schermate-e-navigazione.md): Benvenuto, Area cliente, Area commerciante con anteprima cliente | — | Rispecchia i ruoli e i moduli decisi; un'unica app con due aree |
+| D14 | 2026-12-15 | **Niente percorso di studio separato**: si impara costruendo l'app, con il codice scritto insieme e spiegato | Esercizi Dart in `studio_dart/` | Preferenza dello sviluppatore: imparare su un caso concreto |

@@ -24,6 +24,7 @@ base al negozio.
 4. [Sicurezza e privacy](docs/04-sicurezza-e-privacy.md): isolamento dei negozi, GDPR, requisiti degli store
 5. [Roadmap](docs/05-roadmap.md): fasi di lavoro e checklist della proof of concept
 6. [Registro delle decisioni](docs/06-decisioni.md): cosa è stato deciso, quando e perché
+7. [Schermate e navigazione](docs/07-schermate-e-navigazione.md): mappa delle schermate, flusso all'avvio, percorsi
 
 ## Stack in breve
 
