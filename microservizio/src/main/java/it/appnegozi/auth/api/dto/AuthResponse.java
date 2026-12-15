@@ -8,9 +8,9 @@ import java.util.List;
 /**
  * Risposta di login e accesso ospite. Due casi:
  * <ul>
- *   <li>accesso riuscito: accessToken, expiresIn, role, tenant</li>
- *   <li>l'utente lavora in più negozi: tenantSelectionRequired = true e la
- *       lista "tenants"; l'app ripete il login indicando tenantSlug</li>
+ *   <li>accesso riuscito: access_token, expires_in, role, tenant</li>
+ *   <li>l'utente lavora in più negozi: tenant_selection_required = true e la
+ *       lista "tenants"; l'app ripete il login indicando tenant_slug</li>
  * </ul>
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)

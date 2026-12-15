@@ -35,8 +35,8 @@ class AuthResourceTest {
                 .then().statusCode(200)
                 .body("role", equalTo("CUSTOMER"))
                 .body("tenant.slug", equalTo("boutiqueanna"))
-                .body("tokenType", equalTo("Bearer"))
-                .extract().path("accessToken");
+                .body("token_type", equalTo("Bearer"))
+                .extract().path("access_token");
 
         Map<String, Object> claims = verifyAndRead(token);
         assertEquals("CUSTOMER", claims.get("role"));
@@ -56,11 +56,11 @@ class AuthResourceTest {
     void titolareFaLoginNelSuoNegozio() {
         String token = login("Titolare@Demo.it", DEMO_PASSWORD, null)
                 .then().statusCode(200)
-                .body("tenantSelectionRequired", equalTo(false))
+                .body("tenant_selection_required", equalTo(false))
                 .body("role", equalTo("OWNER"))
                 .body("tenant.slug", equalTo("otticarossi"))
-                .body("expiresIn", equalTo(8 * 3600))
-                .extract().path("accessToken");
+                .body("expires_in", equalTo(8 * 3600))
+                .extract().path("access_token");
 
         Map<String, Object> claims = verifyAndRead(token);
         assertEquals("OWNER", claims.get("role"));
@@ -89,8 +89,8 @@ class AuthResourceTest {
     void utenteConPiuNegoziDeveScegliere() {
         login("multi@demo.it", DEMO_PASSWORD, null)
                 .then().statusCode(200)
-                .body("tenantSelectionRequired", equalTo(true))
-                .body("accessToken", nullValue())
+                .body("tenant_selection_required", equalTo(true))
+                .body("access_token", nullValue())
                 .body("tenants", hasSize(2))
                 .body("tenants.slug", containsInAnyOrder("otticarossi", "boutiqueanna"));
 
@@ -98,7 +98,7 @@ class AuthResourceTest {
                 .then().statusCode(200)
                 .body("role", equalTo("OWNER"))
                 .body("tenant.slug", equalTo("boutiqueanna"))
-                .body("accessToken", notNullValue());
+                .body("access_token", notNullValue());
     }
 
     @Test
@@ -127,7 +127,7 @@ class AuthResourceTest {
         body.put("email", email);
         body.put("password", password);
         if (tenantSlug != null) {
-            body.put("tenantSlug", tenantSlug);
+            body.put("tenant_slug", tenantSlug);
         }
         return given().contentType(ContentType.JSON).body(body).when().post("/api/auth/login");
     }

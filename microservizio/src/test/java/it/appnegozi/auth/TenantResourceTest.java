@@ -19,11 +19,11 @@ class TenantResourceTest {
                 .then().statusCode(200)
                 .body("slug", equalTo("otticarossi"))
                 .body("name", equalTo("Ottica Rossi"))
-                .body("primaryColor", equalTo("#1E5AA8"))
+                .body("primary_color", equalTo("#1E5AA8"))
                 .body("modules", contains("catalog", "promotions"))
-                .body("apiBaseUrl", equalTo("http://10.0.2.2:8080"))
+                .body("api_base_url", equalTo("http://10.0.2.2:8082"))
                 // mai dati del database verso l'app
-                .body("$", not(hasKey("jdbcUrl")));
+                .body("$", not(hasKey("jdbc_url")));
     }
 
     @Test

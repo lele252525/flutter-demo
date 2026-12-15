@@ -17,7 +17,9 @@ Lo schema del database è in [`database/catalogo/`](../database/catalogo/).
   $env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-21.0.11.10-hotspot'; $env:Path = "$env:JAVA_HOME\bin;$env:Path"
   ```
 
-- **Docker Desktop avviato.** In sviluppo e nei test Quarkus avvia da solo un Postgres in un container (*Dev Services*): non serve installare né configurare il database.
+- **Docker Desktop avviato.**
+  - In sviluppo usa il Postgres di `docker-compose.yml` (database `auth_catalog`, porta 5433): prima esegui `docker compose up -d` dalla cartella principale.
+  - Nei test Quarkus avvia da solo un Postgres usa e getta (*Dev Services*).
 
 ## Comandi
 
@@ -33,6 +35,7 @@ In modalità sviluppo:
 - documentazione delle API: http://localhost:8081/q/swagger-ui
 - stato del servizio: http://localhost:8081/q/health
 - pannello Quarkus: http://localhost:8081/q/dev-ui
+- JSON in `snake_case` (`primary_color`, `access_token`, `tenant_slug`)
 - dati demo caricati in automatico (vedi [docs/03-modello-dati.md](../docs/03-modello-dati.md#dati-demo)), password `demo1234`
 
 Prova veloce da PowerShell:

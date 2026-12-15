@@ -8,7 +8,7 @@ La repository è divisa in **cartelle per responsabilità**:
 |---|---|---|
 | [`app/`](../app/) | App mobile per clienti e commercianti | Flutter (Dart) |
 | [`microservizio/`](../microservizio/) | **Autenticazione e indirizzamento**: chi sei, in quale negozio, dove sta il suo database | Java 21 + **Quarkus** (usato solo qui) |
-| [`backend/`](../backend/) | API di business dei negozi: prodotti, categorie, promozioni, clienti | Java 21 + **Spring Boot 4** *(da fare)* |
+| [`backend/`](../backend/) | API di business dei negozi: prodotti, categorie, promozioni | Java 21 + **Spring Boot 4** |
 | [`database/`](../database/) | Schema SQL di tutti i database (migrazioni Flyway) | PostgreSQL |
 | [`docs/`](./) | Documentazione | Markdown |
 
@@ -108,6 +108,42 @@ Struttura del codice (`it.appnegozi.auth`), con l'equivalente in Spring:
 | `error/` | Eccezioni e `ExceptionMapper` | `@ControllerAdvice` |
 | `config/` | `@ConfigMapping` | `@ConfigurationProperties` |
 | `dev/` | Dati demo, solo in sviluppo e test | `CommandLineRunner` con `@Profile("dev")` |
+
+Tutto il JSON (microservizio e backend) è in `snake_case`, come i modelli dell'app
+(`primary_color`, `api_base_url`, `access_token`, `tenant_selection_required`).
+
+## Il backend dei negozi (Spring Boot 4)
+
+| Componente | Ruolo | Analogia |
+|---|---|---|
+| `SecurityConfig` | Verifica il token (firma con la chiave JWKS, scadenza, emittente, destinatario, `tenant_id`) e trasforma `groups` in ruoli `ROLE_OWNER`… | Spring Security classico, ma senza sessioni |
+| `TenantContextFilter` | Legge il negozio dal token e lo mette nel `TenantContext` (un `ThreadLocal`) per la durata della richiesta | Come un filtro che imposta l'utente corrente |
+| `TenantDataSources` | Una pool HikariCP per negozio, creata alla prima richiesta; applica Flyway al database del negozio | Una mappa di DataSource |
+| `TenantRoutingDataSource` | L'unico `DataSource` visto da Spring: passa la connessione del database del negozio corrente | `AbstractRoutingDataSource` |
+| `CatalogRepository` | SQL esplicito con `JdbcClient`, senza filtri per negozio | `JdbcTemplate` |
+
+Si usa `JdbcClient` e non JPA: Hibernate all'avvio vuole collegarsi a **un**
+database, mentre qui il database si sceglie a ogni richiesta.
+
+| Endpoint | Ruoli |
+|---|---|
+| `GET /api/products`, `/api/categories`, `/api/promotions` | tutti (cliente compreso) |
+| `GET /api/manage/products` (anche nascosti), `POST /api/manage/products` | OWNER, STAFF |
+
+## Avvio in sviluppo
+
+```powershell
+docker compose up -d                            # Postgres su 5433, con catalogo e database demo
+cd microservizio; .\mvnw.cmd quarkus:dev        # porta 8081
+cd backend; .\mvnw.cmd spring-boot:run          # porta 8082
+```
+
+Porte scelte per non entrare in conflitto con altri programmi del PC (5432 e 8080
+sono già occupate). Dall'emulatore Android il PC è `10.0.2.2`: per questo nel
+catalogo di sviluppo `api_base_url` è `http://10.0.2.2:8082`.
+
+> In sviluppo il microservizio genera nuove chiavi a ogni riavvio: i token emessi
+> prima non sono più validi e l'app deve rifare l'accesso.
 
 ## Flussi principali
 

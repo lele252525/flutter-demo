@@ -1,0 +1,27 @@
+# Ambiente di SVILUPPO locale.
+#   docker compose up -d     avvia Postgres (porta 5433 del PC)
+#   docker compose down      lo ferma (i dati restano nel volume)
+#   docker compose down -v   lo ferma e CANCELLA i dati (al riavvio si ricrea tutto)
+#
+# La porta 5433 evita il conflitto con un eventuale Postgres già installato sul PC (5432).
+name: app-negozi
+
+services:
+  postgres:
+    image: postgres:18
+    container_name: app-negozi-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: dev-postgres   # solo sviluppo
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./database/docker-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  pgdata:

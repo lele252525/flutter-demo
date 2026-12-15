@@ -30,7 +30,7 @@ class InternalResourceTest {
                 .when().get("/internal/tenants/" + id + "/datasource")
                 .then().statusCode(200)
                 .body("slug", equalTo("otticarossi"))
-                .body("jdbcUrl", equalTo("jdbc:postgresql://localhost:5432/tenant_otticarossi"))
+                .body("jdbc_url", equalTo("jdbc:postgresql://localhost:5433/tenant_otticarossi"))
                 .body("username", equalTo("tenant_otticarossi"))
                 .body("password", equalTo("dev-otticarossi"));
     }

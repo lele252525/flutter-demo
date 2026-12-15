@@ -7,8 +7,9 @@ base al negozio.
 - Il **commerciante** e il suo **staff** gestiscono catalogo e promozioni.
 - I **clienti** del negozio consultano la vetrina e ricevono le promozioni via notifica push.
 
-> Stato: **proof of concept in corso.** App Flutter con dati demo in memoria;
-> microservizio di autenticazione pronto e testato; backend dei negozi da fare.
+> Stato: **proof of concept in corso.** Microservizio, backend e database pronti e
+> testati insieme; l'app Flutter usa ancora dati demo in memoria (prossimo passo:
+> collegarla alle API vere).
 
 ## Struttura della repository
 
@@ -18,8 +19,8 @@ Ogni cartella ha una sola responsabilità:
 |---|---|---|---|
 | [`app/`](app/) | App mobile per clienti e commercianti | Flutter 3.50 (Dart) | PoC con dati finti |
 | [`microservizio/`](microservizio/) | Autenticazione e indirizzamento verso il database del negozio | Java 21 + Quarkus 4 | ✅ pronto, 19 test |
-| [`backend/`](backend/) | API dei negozi: prodotti, categorie, promozioni, clienti | Java 21 + Spring Boot 4 | da fare |
-| [`database/`](database/) | Schema SQL di tutti i database (Flyway) | PostgreSQL | catalogo ✅, negozio da fare |
+| [`backend/`](backend/) | API dei negozi: prodotti, categorie, promozioni | Java 21 + Spring Boot 4 | ✅ pronto, 11 test |
+| [`database/`](database/) | Schema SQL di tutti i database (Flyway) | PostgreSQL | ✅ |
 | [`docs/`](docs/) | Documentazione del progetto | Markdown | |
 | [`studio_dart/`](studio_dart/) | Esercizi Dart iniziali (facoltativi, non più usati) | Dart | |
 
@@ -49,10 +50,18 @@ flutter test
 | Area commerciante (titolare) | "Sono un commerciante" → `titolare@demo.it`, password di almeno 4 caratteri |
 | Area commerciante (commesso) | `staff@demo.it`, password di almeno 4 caratteri |
 
-### Microservizio
+### Server (microservizio, backend, database)
 
-Requisiti: JDK 21, Maven, Docker Desktop avviato. Istruzioni in
-[microservizio/README.md](microservizio/README.md).
+Requisiti: JDK 21, Docker Desktop avviato.
+
+```powershell
+docker compose up -d                     # Postgres (porta 5433)
+cd microservizio; .\mvnw.cmd quarkus:dev  # porta 8081
+cd backend; .\mvnw.cmd spring-boot:run    # porta 8082 (in un altro terminale)
+```
+
+Dettagli in [microservizio/README.md](microservizio/README.md),
+[backend/README.md](backend/README.md) e [database/README.md](database/README.md).
 
 ## Documentazione
 

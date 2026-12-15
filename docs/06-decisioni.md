@@ -26,3 +26,6 @@ Se una decisione cambia, non si cancella: se ne aggiunge una nuova che la sostit
 | D19 | 2026-12-15 | **Un database per negozio sullo stesso server Postgres**, più il database `auth_catalog`; server dedicato solo per negozi molto grandi | Database unico con `tenant_id`; un server per negozio | Isolamento forte con utenti Postgres separati, backup per negozio, costi contenuti |
 | D20 | 2026-12-15 | Catalogo su **PostgreSQL** | MariaDB | Un solo motore di database da gestire per tutto il sistema |
 | D21 | 2026-12-15 | Repository divisa in **cartelle per responsabilità**: `app/`, `microservizio/`, `backend/`, `database/`, `docs/` | Progetti in repository separate | Tutto il sistema in un posto solo, ogni parte con un compito chiaro |
+| D22 | 2026-12-15 | Backend con **JdbcClient** (SQL esplicito) e un `DataSource` che smista verso il database del negozio | JPA/Hibernate con multi-tenancy | Hibernate all'avvio richiede un database; SQL esplicito più semplice da seguire |
+| D23 | 2026-12-15 | JSON in **snake_case** in microservizio e backend | camelCase | È il formato già usato dai modelli Flutter (`field_rename: snake`) |
+| D24 | 2026-12-15 | Sviluppo locale con **docker-compose**: Postgres sulla porta **5433**; microservizio **8081**, backend **8082** | Porte standard 5432/8080 | Sul PC di sviluppo 5432 e 8080 sono già occupate |

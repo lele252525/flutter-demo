@@ -1,13 +1,70 @@
-# backend/
+# backend/ — API dei negozi
 
-API dei negozi in **Java 21 + Spring Boot 4**: prodotti, categorie,
-promozioni, clienti. *(Prossimo passo, non ancora sviluppato.)*
+Java 21 + **Spring Boot 4**. **Un solo backend per tutti i negozi**
+(multi-tenant), senza stato in memoria: sotto carico si avviano più copie
+dietro un bilanciatore.
 
-- **Un solo backend multi-tenant**, senza stato in memoria: sotto carico si
-  avviano più copie dietro un bilanciatore.
-- Per ogni richiesta legge il token JWT emesso da `microservizio/` (verificato
-  con la chiave pubblica su `/.well-known/jwks.json`) e da lì ricava il negozio.
-- Chiede a `microservizio/` (API interna) dove si trova il database del negozio e
-  apre una piccola connection pool dedicata, solo quando serve.
-- Un negozio molto grande potrà avere una copia dedicata: basta cambiare il suo
-  `api_base_url` nel catalogo, e l'app la seguirà da sola.
+## Come funziona una richiesta
+
+```
+App ──GET /api/products + token──► Spring Security: verifica firma, scadenza, emittente, destinatario
+                                       │  (chiave pubblica dal microservizio: /.well-known/jwks.json)
+                                       ▼
+                               TenantContextFilter: legge tenant_id dal token
+                                       │  prima volta? chiede al microservizio dove sta il DB,
+                                       │  crea la connection pool e aggiorna lo schema (Flyway)
+                                       ▼
+                               TenantContext = negozio della richiesta (solo per questo thread)
+                                       ▼
+                               Controller → CatalogRepository (JdbcClient)
+                                       ▼
+                               TenantRoutingDataSource → connessione al DB di QUEL negozio
+```
+
+Il negozio lo decide **solo il token firmato**: l'app non può chiedere i dati di
+un altro negozio, e le query non hanno bisogno di filtri per negozio.
+
+| Pacchetto (`it.appnegozi.shop`) | Contenuto |
+|---|---|
+| `config/` | `SecurityConfig` (token e ruoli), `DataConfig` (DataSource che smista), `AppProperties` |
+| `tenancy/` | Tutto il multi-tenant: contesto, filtro, registro delle pool, client del microservizio |
+| `catalog/` | Prodotti, categorie, promozioni: controller, repository, record |
+| `web/` | Formato degli errori |
+
+## API
+
+| Endpoint | Ruoli | Cosa fa |
+|---|---|---|
+| `GET /api/products` | tutti | Prodotti visibili |
+| `GET /api/categories` | tutti | Categorie |
+| `GET /api/promotions` | tutti | Promozioni valide adesso |
+| `GET /api/manage/products` | OWNER, STAFF | Tutti i prodotti, anche nascosti |
+| `POST /api/manage/products` | OWNER, STAFF | Crea un prodotto |
+| `GET /actuator/health` | pubblico | Stato del servizio |
+
+JSON in `snake_case` (`tenant_id`, `category_id`), come i modelli dell'app.
+Errori: `{"code": "...", "message": "...", "fields": {...}}`.
+
+## Comandi
+
+Requisiti: JDK 21, Docker Desktop avviato.
+
+```powershell
+docker compose up -d            # dalla cartella principale: Postgres sulla porta 5433
+cd backend
+.\mvnw.cmd spring-boot:run      # profilo dev, porta 8082 (serve il microservizio su 8081)
+.\mvnw.cmd test                 # 11 test con tre database di negozio in Docker
+```
+
+## Produzione
+
+| Variabile | Contenuto |
+|---|---|
+| `AUTH_SERVICE_URL` | Indirizzo del microservizio (JWKS e API interna) |
+| `INTERNAL_API_KEY` | Stessa chiave configurata nel microservizio |
+
+## Da fare
+
+- Rileggere periodicamente l'indirizzo del database (oggi resta in memoria fino al riavvio).
+- Chiudere del tutto le pool dei negozi inattivi da molto tempo (oggi restano senza connessioni aperte).
+- Modifica ed eliminazione dei prodotti, promozioni, immagini, notifiche push.

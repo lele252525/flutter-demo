@@ -32,9 +32,9 @@ due negozi diversi per nome, colore, logo, menu e prodotti.
 - [x] Repository divisa in cartelle: `app/`, `microservizio/`, `backend/`, `database/`
 - [x] Database catalogo (`database/catalogo/`) con migrazioni Flyway
 - [x] Microservizio Quarkus: codice negozio, accesso ospite, login, token JWT, JWKS, API interna, dati demo, 19 test su Postgres in Docker
-- [ ] Database del negozio (`database/negozio/`) e creazione dei database demo
-- [ ] Backend Spring Boot 4 multi-tenant: verifica JWT, connection pool per negozio, API prodotti
-- [ ] `docker-compose` per avviare tutto in locale
+- [x] Database del negozio (`database/negozio/`), dati demo e `docker-compose` con Postgres (porta 5433)
+- [x] Backend Spring Boot 4 multi-tenant: verifica JWT, connection pool per negozio, API catalogo, 11 test
+- [x] Prova completa: codice negozio → token → prodotti del negozio giusto
 - [ ] Repository HTTP nell'app al posto di quelli finti
 
 ## Fase 2 — MVP

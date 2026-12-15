@@ -5,7 +5,7 @@ Database: **PostgreSQL**, organizzato così (vedi [02-architettura.md](02-archit
 | Database | Contenuto | Proprietario | Schema |
 |---|---|---|---|
 | `auth_catalog` | Negozi, indirizzi dei loro database, utenti commercianti, ruoli | `microservizio/` | [`database/catalogo/`](../database/catalogo/) ✅ |
-| `tenant_<slug>` | Dati di **un solo** negozio: categorie, prodotti, promozioni, clienti | `backend/` | `database/negozio/` *(bozza qui sotto)* |
+| `tenant_<slug>` | Dati di **un solo** negozio: categorie, prodotti, promozioni | `backend/` | [`database/negozio/`](../database/negozio/) ✅ |
 
 Lo schema si modifica solo con nuove migrazioni Flyway in `database/`.
 
@@ -51,7 +51,7 @@ erDiagram
 - Lo **slug** si salva in minuscolo; il cliente può scriverlo come vuole (`OTTICAROSSI`, ` OtticaRossi `).
 - Il codice SQL completo è in [`database/catalogo/V1__catalogo.sql`](../database/catalogo/V1__catalogo.sql).
 
-## Database del negozio (`tenant_<slug>`) — bozza
+## Database del negozio (`tenant_<slug>`) — implementato
 
 Ogni database contiene **un solo negozio**, quindi le tabelle **non hanno**
 `tenant_id` e non servono filtri o policy per separare i negozi: l'isolamento
@@ -128,7 +128,7 @@ create table promotion (
 );
 ```
 
-Questa bozza diventerà `database/negozio/V1__negozio.sql` insieme al backend.
+Il codice SQL completo è in [`database/negozio/V1__negozio.sql`](../database/negozio/V1__negozio.sql). La tabella `customer` (clienti registrati) arriverà con la registrazione facoltativa. I prodotti demo sono in [`database/demo/`](../database/demo/).
 
 ## File e immagini
 
