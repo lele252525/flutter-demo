@@ -1,0 +1,48 @@
+{
+  "@@locale": "en",
+  "appTitle": "Shops App",
+
+  "welcomeTitle": "Welcome",
+  "welcomeSubtitle": "Enter the store code or scan the QR code you find at the checkout.",
+  "storeCodeLabel": "Store code",
+  "demoCodesHint": "Demo: OTTICAROSSI or BOUTIQUEANNA",
+  "enterButton": "Enter",
+  "scanQrButton": "Scan QR code",
+  "merchantLoginButton": "I'm a merchant",
+  "tenantNotFound": "No store found with this code",
+
+  "loginTitle": "Merchant sign in",
+  "emailLabel": "Email",
+  "passwordLabel": "Password",
+  "loginButton": "Sign in",
+  "demoLoginHint": "Demo: titolare@demo.it (owner) or staff@demo.it (staff), password of at least 4 characters",
+  "invalidCredentials": "Invalid email or password",
+
+  "scanQrTitle": "Scan the QR code",
+  "selectTenantTitle": "Choose the store",
+
+  "navShop": "Shop",
+  "navCatalog": "Catalog",
+  "navPromotions": "Promotions",
+  "navStore": "Store",
+  "navProfile": "Profile",
+
+  "customerPreview": "Customer preview",
+  "exitPreview": "Back to management",
+  "currentStore": "Current store",
+  "changeStore": "Change store",
+  "logout": "Sign out",
+  "roleOwner": "Owner",
+  "roleStaff": "Staff",
+  "roleCustomer": "Customer",
+
+  "noProducts": "No products available",
+  "hiddenProduct": "Hidden from customers",
+  "addProduct": "Add product",
+  "storeSettingsTitle": "Store settings",
+  "staffTitle": "Staff",
+
+  "comingSoon": "Coming soon",
+  "genericError": "Something went wrong. Please try again.",
+  "retry": "Retry"
+}

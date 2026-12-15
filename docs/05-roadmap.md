@@ -9,28 +9,30 @@
 | **4. Pubblicazione** | App negli store | Prima versione pubblica |
 | **5. Crescita** | Fedeltà, info negozio, pannello web, connettori gestionali | Piani di abbonamento a livelli |
 
-## Fase 0 — Studio
+## Fase 0 — Preparazione
 
-- [ ] Lezioni `studio_dart/01` → `06` completate e corrette
-- [ ] Flutter installato, `flutter doctor` senza errori
-- [ ] Codelab ufficiale "Your first Flutter app"
-- [ ] Basi dei widget: `StatelessWidget` / `StatefulWidget`, layout (`Row`, `Column`, `Expanded`), liste
+- [x] Flutter 3.50.3 installato (`C:\Users\utente\develop\flutter`)
+- [ ] `flutter doctor` senza errori per Android: Command-line Tools, licenze, emulatore
+- ~~Esercizi `studio_dart/`~~: sostituiti dall'imparare costruendo l'app (D14)
 
 ## Fase 1 — Proof of concept
 
 **Obiettivo:** un'app che, con il codice `OTTICAROSSI` o `BOUTIQUEANNA`, mostra
 due negozi diversi per nome, colore, logo, menu e prodotti.
 
-- [ ] Progetto Flutter creato con la struttura delle cartelle di [02-architettura.md](02-architettura.md)
+- [x] Progetto Flutter creato con la struttura MVVM per ruolo di [02-architettura.md](02-architettura.md)
+- [x] Navigazione per ruolo con go_router (benvenuto, area cliente, area commerciante, solo titolare)
+- [x] Schermata di benvenuto con inserimento del codice negozio *(dati finti)*
+- [x] Tema dinamico dalla configurazione del tenant
+- [x] Vetrina in sola lettura *(lista prodotti; categorie da fare)*
+- [x] Login commerciante e catalogo di gestione minimo *(dati finti)*
+- [x] Italiano e inglese per i testi dell'app e per i contenuti
+- [x] Test: regole di accesso, repository finti, flusso cliente completo
+- [ ] Prova su emulatore o telefono Android
 - [ ] Progetto Supabase (regione UE) con le tabelle `tenants`, `memberships`, `categories`, `products`
 - [ ] Policy RLS e funzione `join_tenant`
-- [ ] Dati demo dei due negozi, con loghi in Storage
-- [ ] Schermata di benvenuto con inserimento del codice negozio
-- [ ] Sessione ospite e join del negozio
-- [ ] Tema dinamico dalla configurazione del tenant
-- [ ] Vetrina in sola lettura (categorie e prodotti)
-- [ ] Login staff con email e password, area di gestione minima
-- [ ] Italiano e inglese per i testi dell'app
+- [ ] Dati demo dei due negozi su Supabase, con loghi in Storage
+- [ ] Repository Supabase al posto di quelli finti; sessione ospite (`signInAnonymously`)
 
 ## Fase 2 — MVP
 
@@ -49,6 +51,7 @@ due negozi diversi per nome, colore, logo, menu e prodotti.
 ## Da decidere più avanti
 
 - Nome dell'app e dominio, necessari per QR e deep link
+- Identificativo definitivo dell'app negli store (oggi provvisorio: `it.appnegozi.app_negozi`)
 - Prezzi e piani di abbonamento
 - Ordine dei moduli successivi (fedeltà, info negozio)
 - Primi gestionali da integrare, in base ai commercianti del pilota

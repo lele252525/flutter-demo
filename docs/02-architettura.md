@@ -205,6 +205,24 @@ features/customer/catalog/
 Titolare e commessi condividono `merchant/` perché hanno quasi tutte le schermate
 in comune; quelle riservate al titolare stanno in `merchant/owner/`.
 
+`app/` contiene anche `session.dart` (negozio attivo e ruolo, osservati da router
+e tema) e `routes.dart` (tutti i percorsi come costanti).
+
+### Repository: interfaccia + implementazione
+
+Ogni repository è un'interfaccia (`abstract interface class`, come in Java) con
+un provider che sceglie l'implementazione:
+
+| Interfaccia | Oggi (PoC) | Con Supabase |
+|---|---|---|
+| `TenantRepository` | `FakeTenantRepository` | `SupabaseTenantRepository` |
+| `ProductRepository` | `FakeProductRepository` | `SupabaseProductRepository` |
+| `AuthRepository` | `FakeAuthRepository` | `SupabaseAuthRepository` |
+
+Le implementazioni finte leggono da `data/services/fake_backend.dart`, che contiene
+i due negozi demo in formato JSON snake_case, lo stesso che arriverà dal database.
+Passare a Supabase significa cambiare il provider, senza toccare ViewModel e View.
+
 ### Navigazione e ruoli
 
 `go_router` decide la schermata con una funzione `redirect`:

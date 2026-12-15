@@ -1,0 +1,106 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:app_negozi/app/routes.dart';
+import 'package:app_negozi/app/session.dart';
+import 'package:app_negozi/data/models/user_role.dart';
+import 'package:app_negozi/features/customer/catalog/catalog_screen.dart';
+import 'package:app_negozi/features/customer/profile/profile_screen.dart';
+import 'package:app_negozi/features/customer/promotions/promotions_screen.dart';
+import 'package:app_negozi/features/customer/shell/customer_shell.dart';
+import 'package:app_negozi/features/merchant/catalog/catalog_screen.dart';
+import 'package:app_negozi/features/merchant/owner/staff/staff_screen.dart';
+import 'package:app_negozi/features/merchant/owner/store_settings/store_settings_screen.dart';
+import 'package:app_negozi/features/merchant/profile/profile_screen.dart';
+import 'package:app_negozi/features/merchant/promotions/promotions_screen.dart';
+import 'package:app_negozi/features/merchant/shell/merchant_shell.dart';
+import 'package:app_negozi/features/onboarding/login/login_screen.dart';
+import 'package:app_negozi/features/onboarding/scan_qr/scan_qr_screen.dart';
+import 'package:app_negozi/features/onboarding/select_tenant/select_tenant_screen.dart';
+import 'package:app_negozi/features/onboarding/welcome/welcome_screen.dart';
+
+/// Decide dove può stare l'utente in base alla sessione e al ruolo
+/// (≈ un filtro di sicurezza / interceptor in Spring).
+/// Restituisce il percorso verso cui reindirizzare, oppure null per restare.
+String? appRedirect(Session? session, String location) {
+  final isOnboarding = location.startsWith(Routes.welcome) || location == Routes.login;
+
+  // Nessuno è entrato: si può stare solo nell'onboarding.
+  if (session == null) return isOnboarding ? null : Routes.welcome;
+
+  final home = session.role.isMerchant ? Routes.manageCatalog : Routes.shopCatalog;
+
+  // Già entrato: niente onboarding, si va alla propria area.
+  if (isOnboarding || location == Routes.selectTenant) return home;
+
+  // I clienti non possono aprire l'area commerciante.
+  if (location.startsWith('/manage') && !session.role.isMerchant) return Routes.shopCatalog;
+
+  // Le impostazioni del negozio e lo staff sono solo per il titolare.
+  if (location.startsWith(Routes.manageStore) && session.role != UserRole.owner) {
+    return Routes.manageCatalog;
+  }
+
+  // Titolare e staff possono aprire l'area cliente: è l'"anteprima cliente".
+  return null;
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  // Avvisa il router quando la sessione cambia, così riesegue appRedirect.
+  final sessionChanges = ValueNotifier<int>(0);
+  ref.listen(sessionProvider, (_, _) => sessionChanges.value++);
+  ref.onDispose(sessionChanges.dispose);
+
+  return GoRouter(
+    initialLocation: Routes.welcome,
+    refreshListenable: sessionChanges,
+    redirect: (context, state) => appRedirect(ref.read(sessionProvider), state.matchedLocation),
+    routes: [
+      // ---------- Onboarding (comune) ----------
+      GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
+      GoRoute(path: Routes.scanQr, builder: (_, _) => const ScanQrScreen()),
+      GoRoute(path: Routes.login, builder: (_, _) => const LoginScreen()),
+      GoRoute(path: Routes.selectTenant, builder: (_, _) => const SelectTenantScreen()),
+
+      // ---------- Area cliente: un ramo per ogni voce del menu in basso ----------
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, navigationShell) => CustomerShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(path: Routes.shopCatalog, builder: (_, _) => const CustomerCatalogScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: Routes.shopPromotions, builder: (_, _) => const CustomerPromotionsScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: Routes.shopProfile, builder: (_, _) => const CustomerProfileScreen()),
+          ]),
+        ],
+      ),
+
+      // ---------- Area commerciante ----------
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, navigationShell) => MerchantShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(path: Routes.manageCatalog, builder: (_, _) => const MerchantCatalogScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: Routes.managePromotions, builder: (_, _) => const MerchantPromotionsScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: Routes.manageStore,
+              builder: (_, _) => const StoreSettingsScreen(),
+              routes: [GoRoute(path: 'staff', builder: (_, _) => const StaffScreen())],
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: Routes.manageProfile, builder: (_, _) => const MerchantProfileScreen()),
+          ]),
+        ],
+      ),
+    ],
+  );
+});

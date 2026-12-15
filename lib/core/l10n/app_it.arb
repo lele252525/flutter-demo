@@ -1,0 +1,48 @@
+{
+  "@@locale": "it",
+  "appTitle": "App Negozi",
+
+  "welcomeTitle": "Benvenuto",
+  "welcomeSubtitle": "Inserisci il codice del negozio oppure scansiona il QR code che trovi in cassa.",
+  "storeCodeLabel": "Codice negozio",
+  "demoCodesHint": "Demo: OTTICAROSSI oppure BOUTIQUEANNA",
+  "enterButton": "Entra",
+  "scanQrButton": "Scansiona QR code",
+  "merchantLoginButton": "Sono un commerciante",
+  "tenantNotFound": "Nessun negozio trovato con questo codice",
+
+  "loginTitle": "Accesso commercianti",
+  "emailLabel": "Email",
+  "passwordLabel": "Password",
+  "loginButton": "Accedi",
+  "demoLoginHint": "Demo: titolare@demo.it (titolare) o staff@demo.it (commesso), password di almeno 4 caratteri",
+  "invalidCredentials": "Email o password non valide",
+
+  "scanQrTitle": "Scansiona il QR code",
+  "selectTenantTitle": "Scegli il negozio",
+
+  "navShop": "Vetrina",
+  "navCatalog": "Catalogo",
+  "navPromotions": "Promozioni",
+  "navStore": "Negozio",
+  "navProfile": "Profilo",
+
+  "customerPreview": "Anteprima cliente",
+  "exitPreview": "Torna alla gestione",
+  "currentStore": "Negozio attuale",
+  "changeStore": "Cambia negozio",
+  "logout": "Esci",
+  "roleOwner": "Titolare",
+  "roleStaff": "Commesso",
+  "roleCustomer": "Cliente",
+
+  "noProducts": "Nessun prodotto disponibile",
+  "hiddenProduct": "Nascosto ai clienti",
+  "addProduct": "Aggiungi prodotto",
+  "storeSettingsTitle": "Impostazioni negozio",
+  "staffTitle": "Staff",
+
+  "comingSoon": "In costruzione",
+  "genericError": "Qualcosa è andato storto. Riprova.",
+  "retry": "Riprova"
+}

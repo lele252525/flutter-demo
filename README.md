@@ -7,14 +7,36 @@ base al negozio.
 - Il **commerciante** e il suo **staff** gestiscono catalogo e promozioni.
 - I **clienti** del negozio consultano la vetrina e ricevono le promozioni via notifica push.
 
-> Stato: **analisi completata, fase di studio Dart in corso.** Il codice dell'app non è ancora iniziato.
+> Stato: **proof of concept in corso.** Struttura MVVM per ruolo pronta, dati demo
+> in memoria (Supabase non ancora collegato).
+
+## Avviare l'app
+
+Requisiti: Flutter 3.50 o superiore (`flutter doctor` senza errori per Android).
+
+```powershell
+flutter pub get
+dart run build_runner build   # genera i file *.freezed.dart e *.g.dart
+flutter run                   # su emulatore o telefono collegato
+flutter test                  # esegue i test
+```
+
+### Dati demo
+
+| Per provare | Cosa inserire |
+|---|---|
+| Area cliente | Codice negozio `OTTICAROSSI` (blu, catalogo + promozioni) oppure `BOUTIQUEANNA` (rosa, solo catalogo) |
+| Area commerciante (titolare) | "Sono un commerciante" → `titolare@demo.it`, password di almeno 4 caratteri |
+| Area commerciante (commesso) | `staff@demo.it`, password di almeno 4 caratteri |
 
 ## Contenuto della repository
 
 | Percorso | Cosa contiene |
 |---|---|
+| [`lib/`](lib/) | Codice dell'app (struttura spiegata in [docs/02-architettura.md](docs/02-architettura.md)) |
+| [`test/`](test/) | Test automatici |
 | [`docs/`](docs/) | Documentazione del progetto: requisiti, architettura, dati, sicurezza, roadmap, decisioni |
-| [`studio_dart/`](studio_dart/) | Percorso di studio Dart con esercizi e controlli automatici |
+| [`studio_dart/`](studio_dart/) | Esercizi Dart iniziali (facoltativi, non più usati) |
 
 ## Documentazione
 

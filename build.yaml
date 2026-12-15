@@ -1,0 +1,8 @@
+# Il database usa nomi snake_case (primary_color), Dart usa camelCase (primaryColor):
+# json_serializable converte automaticamente.
+targets:
+  $default:
+    builders:
+      json_serializable:
+        options:
+          field_rename: snake
