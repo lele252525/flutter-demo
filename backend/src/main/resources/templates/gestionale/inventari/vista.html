@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${doc.name()})}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="@{/gestionale/inventari}">← Inventari</a></p>
+        <h1 th:text="${@fmt.purpose(doc.purpose())} + ' ' + ${doc.name()}">Inventario</h1>
+        <p><span th:class="${@fmt.statusClass(doc.docstatus())}" th:text="${@fmt.status(doc.docstatus())}">Bozza</span></p>
+      </div>
+      <div class="doc-actions">
+        <th:block th:if="${doc.docstatus() == 0}">
+          <a class="btn" th:href="@{/gestionale/inventari/{n}/modifica(n=${doc.name()})}">Modifica</a>
+          <form th:action="@{/gestionale/inventari/{n}/conferma(n=${doc.name()})}" method="post">
+            <button class="btn btn-primary" type="submit">Conferma</button>
+          </form>
+          <form th:action="@{/gestionale/inventari/{n}/elimina(n=${doc.name()})}" method="post" data-confirm="Eliminare la bozza?">
+            <button class="btn btn-danger" type="submit">Elimina</button>
+          </form>
+        </th:block>
+        <form th:if="${doc.docstatus() == 1 and user.isOwner()}" th:action="@{/gestionale/inventari/{n}/annulla(n=${doc.name()})}"
+              method="post" data-confirm="Annullare l'inventario? Le giacenze tornano a prima del conteggio.">
+          <button class="btn btn-danger" type="submit">Annulla inventario</button>
+        </form>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+    <p class="alert" th:if="${doc.docstatus() == 0}">È una bozza: le giacenze non sono ancora cambiate.</p>
+
+    <dl class="facts">
+      <div><dt>Data</dt><dd th:text="${@fmt.date(doc.postingDate())} + ' ' + ${@fmt.time(doc.postingTime())}">data</dd></div>
+      <div><dt>Magazzino</dt><dd th:text="${doc.setWarehouse()} ?: '—'">Negozio</dd></div>
+      <div><dt>Righe</dt><dd th:text="${doc.items().size()}">0</dd></div>
+      <div><dt>Differenza di valore</dt><dd th:classappend="${doc.differenceAmount() < 0} ? 'minus'" th:text="${@fmt.money(doc.differenceAmount())}">0</dd></div>
+    </dl>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Articolo</th><th>Magazzino</th><th class="num">Prima</th><th class="num">Contata</th><th class="num">Differenza</th>
+          <th class="num">Costo unitario</th><th class="num">Differenza di valore</th></tr></thead>
+        <tbody>
+        <tr th:each="d : ${doc.items()}">
+          <td><a th:href="@{/gestionale/articoli/{c}(c=${d.itemCode()})}" th:text="${d.itemName()}">articolo</a></td>
+          <td th:text="${d.warehouse()}">Negozio</td>
+          <td class="num" th:text="${@fmt.qty(d.currentQty())}">0</td>
+          <td class="num" th:text="${d.qty()} != null ? ${@fmt.qty(d.qty())} : 'invariata'">0</td>
+          <td class="num" th:classappend="${d.quantityDifference() > 0} ? 'plus' : (${d.quantityDifference() < 0} ? 'minus' : '')"
+              th:text="${@fmt.signedQty(d.quantityDifference())}">0</td>
+          <td class="num" th:text="${d.valuationRate()} != null ? ${@fmt.rate(d.valuationRate())} : 'invariato'">0</td>
+          <td class="num" th:text="${@fmt.money(d.amountDifference())}">0</td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small" th:if="${doc.docstatus() == 0}">“Prima” è la giacenza al momento del salvataggio: alla conferma si ricalcola.</p>
+    <p th:if="${doc.remarks()}"><strong>Note:</strong> <span th:text="${doc.remarks()}"></span></p>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('inventari')}"></aside>
+</div>
+</body>
+</html>

@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import it.appnegozi.shop.erp.web.WebUser;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
@@ -38,15 +39,34 @@ public class TenantContextFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (!(SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken auth)) {
-            chain.doFilter(request, response); // richiesta pubblica (es. /actuator/health)
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        UUID tenantId;
+        String slug;
+        boolean web = false;
+        if (authentication instanceof JwtAuthenticationToken auth) {
+            // API: il negozio è scritto nel token
+            tenantId = UUID.fromString(auth.getToken().getClaimAsString(CLAIM_TENANT_ID));
+            slug = auth.getToken().getClaimAsString(CLAIM_TENANT_SLUG);
+        } else if (authentication != null && authentication.getPrincipal() instanceof WebUser user) {
+            // gestionale web: il negozio è nella sessione
+            tenantId = user.tenantId();
+            slug = user.tenantSlug();
+            web = true;
+        } else {
+            chain.doFilter(request, response); // richiesta pubblica (es. /actuator/health, login)
             return;
         }
 
-        UUID tenantId = UUID.fromString(auth.getToken().getClaimAsString(CLAIM_TENANT_ID));
         try {
             dataSources.dataSourceFor(tenantId); // la prima volta crea la pool e aggiorna lo schema
         } catch (TenantUnavailableException e) {
+            if (web) {
+                // negozio sospeso mentre si lavorava: si esce dal gestionale
+                var session = request.getSession(false);
+                if (session != null) session.invalidate();
+                response.sendRedirect(request.getContextPath() + "/gestionale/accesso?sospeso");
+                return;
+            }
             writeError(response, HttpStatus.FORBIDDEN, "TENANT_UNAVAILABLE", "Il negozio non è disponibile");
             return;
         } catch (DirectoryUnavailableException e) {
@@ -56,7 +76,7 @@ public class TenantContextFilter extends OncePerRequestFilter {
             return;
         }
 
-        TenantContext.set(new CurrentTenant(tenantId, auth.getToken().getClaimAsString(CLAIM_TENANT_SLUG)));
+        TenantContext.set(new CurrentTenant(tenantId, slug));
         try {
             chain.doFilter(request, response);
         } finally {

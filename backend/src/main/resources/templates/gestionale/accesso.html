@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Accesso')}"></head>
+<body class="login-page">
+<div class="shell">
+  <main class="login-card">
+    <p class="muted">Gestionale del negozio</p>
+    <h1>Accedi</h1>
+    <p class="muted">Con le stesse credenziali dell'app per titolari e commessi.</p>
+
+    <p class="alert alert-ok" th:if="${param.uscito}" role="status">Sei uscito dal gestionale.</p>
+    <p class="alert alert-error" th:if="${param.sospeso}" role="alert">Il negozio non è disponibile: è stato sospeso.</p>
+    <p class="alert alert-error" th:if="${error}" th:text="${error}" role="alert">Errore</p>
+
+    <form class="form" th:action="@{/gestionale/accesso}" method="post">
+      <label>Email
+        <input type="email" name="email" th:value="${email}" required autocomplete="username" autofocus>
+      </label>
+      <label>Password
+        <input type="password" name="password" required autocomplete="current-password">
+      </label>
+      <label th:if="${shops}">Negozio
+        <select name="negozio" required>
+          <option th:each="s : ${shops}" th:value="${s.slug}" th:text="${s.name}">Negozio</option>
+        </select>
+        <span class="hint">Lavori in più negozi: scegli quale gestire e scrivi di nuovo la password.</span>
+      </label>
+      <button class="btn btn-primary btn-block" type="submit">Entra</button>
+    </form>
+  </main>
+  <aside class="login-side" aria-hidden="true">
+    <p>Articoli, carichi, scarichi e inventari del tuo negozio.</p>
+    <p class="small">I costi seguono la merce: FIFO, LIFO o costo medio.</p>
+  </aside>
+</div>
+</body>
+</html>

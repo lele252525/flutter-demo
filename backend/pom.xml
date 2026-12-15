@@ -27,6 +27,11 @@
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
         <!-- Chiamate HTTP al microservizio (RestClient) -->
+        <!-- Gestionale web: pagine HTML generate sul server (come JSP, ma con Thymeleaf) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-restclient</artifactId>

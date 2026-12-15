@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Impostazioni')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Impostazioni</h1>
+        <p class="muted">Solo il titolare può cambiarle.</p>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <section class="card narrow" id="magazzino">
+      <h2>Magazzino</h2>
+      <form class="form" th:action="@{/gestionale/impostazioni/magazzino}" method="post">
+        <label>Calcolo del costo della merce
+          <select name="valuationMethod" th:disabled="${methodLocked}">
+            <option value="FIFO" th:selected="${settings.valuationMethod() == 'FIFO'}">FIFO — esce prima la merce entrata prima</option>
+            <option value="Moving Average" th:selected="${settings.valuationMethod() == 'Moving Average'}">Costo medio ponderato</option>
+            <option value="LIFO" th:selected="${settings.valuationMethod() == 'LIFO'}">LIFO — esce prima la merce entrata per ultima</option>
+          </select>
+          <input type="hidden" name="valuationMethod" th:if="${methodLocked}" th:value="${settings.valuationMethod()}">
+          <span class="hint" th:if="${methodLocked}">Ci sono già movimenti: non si può più cambiare.</span>
+        </label>
+        <label>Magazzino predefinito
+          <select name="defaultWarehouse">
+            <option th:each="w : ${warehouses}" th:unless="${w.isGroup() or w.disabled()}" th:value="${w.name()}" th:text="${w.name()}"
+                    th:selected="${w.name() == settings.defaultWarehouse()}">Negozio</option>
+          </select>
+        </label>
+        <label>Gruppo predefinito dei nuovi articoli
+          <select name="itemGroup">
+            <option th:each="g : ${groups}" th:value="${g.name()}" th:text="${g.name()}" th:selected="${g.name() == settings.itemGroup()}">Prodotti</option>
+          </select>
+        </label>
+        <label>Unità predefinita dei nuovi articoli
+          <select name="stockUom">
+            <option th:each="u : ${uoms}" th:if="${u.enabled()}" th:value="${u.name()}" th:text="${u.name()}" th:selected="${u.name() == settings.stockUom()}">Pz</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" name="allowNegativeStock" value="true" th:checked="${settings.allowNegativeStock()}">
+          Si può scaricare merce anche se risulta esaurita</label>
+        <div class="actions"><button class="btn btn-primary" type="submit">Salva</button></div>
+      </form>
+    </section>
+
+    <div class="grid-2 align-start">
+      <section class="card" id="magazzini">
+        <h2>Magazzini</h2>
+        <ul class="list-inline">
+          <li th:each="w : ${warehouses}">
+            <span>
+              <span th:text="${w.name()}" th:classappend="${w.isGroup()} ? 'muted'">Negozio</span>
+              <span class="muted small" th:if="${w.isGroup()}">(raggruppa)</span>
+              <span class="badge badge-off" th:if="${w.disabled()}">disattivato</span>
+            </span>
+            <span class="doc-actions" th:if="${w.parentWarehouse() != null}">
+              <form th:unless="${w.isGroup()}" th:action="@{/gestionale/impostazioni/magazzini/{n}/attivo(n=${w.name()})}" method="post">
+                <input type="hidden" name="attivo" th:value="${w.disabled()}">
+                <button class="btn btn-ghost btn-small" type="submit" th:text="${w.disabled()} ? 'Riattiva' : 'Disattiva'">Disattiva</button>
+              </form>
+              <form th:action="@{/gestionale/impostazioni/magazzini/{n}/elimina(n=${w.name()})}" method="post" data-confirm="Eliminare il magazzino?">
+                <button class="btn btn-ghost btn-small" type="submit">Elimina</button>
+              </form>
+            </span>
+          </li>
+        </ul>
+        <form class="form" th:action="@{/gestionale/impostazioni/magazzini}" method="post">
+          <label>Nuovo magazzino <input name="nome" required maxlength="140" placeholder="Es. Retro"></label>
+          <label>Dentro a
+            <select name="padre">
+              <option th:each="w : ${warehouses}" th:if="${w.isGroup()}" th:value="${w.name()}" th:text="${w.name()}">Tutti i magazzini</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" name="gruppo" value="true"> Serve solo a raggruppare altri magazzini</label>
+          <button class="btn" type="submit">Aggiungi</button>
+        </form>
+      </section>
+
+      <section class="card" id="gruppi">
+        <h2>Gruppi di articoli</h2>
+        <ul class="list-inline">
+          <li th:each="g : ${groups}">
+            <span><span th:text="${g.name()}">Prodotti</span>
+              <span class="muted small" th:if="${g.parentItemGroup()}" th:text="'in ' + ${g.parentItemGroup()}"></span></span>
+            <form th:if="${g.parentItemGroup() != null}" th:action="@{/gestionale/impostazioni/gruppi/{n}/elimina(n=${g.name()})}" method="post"
+                  data-confirm="Eliminare il gruppo?">
+              <button class="btn btn-ghost btn-small" type="submit">Elimina</button>
+            </form>
+          </li>
+        </ul>
+        <form class="form" th:action="@{/gestionale/impostazioni/gruppi}" method="post">
+          <label>Nuovo gruppo <input name="nome" required maxlength="140" placeholder="Es. Bevande"></label>
+          <label>Dentro a
+            <select name="padre">
+              <option th:each="g : ${groups}" th:if="${g.isGroup()}" th:value="${g.name()}" th:text="${g.name()}">Tutti i gruppi</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" name="gruppo" value="true"> Conterrà altri gruppi</label>
+          <button class="btn" type="submit">Aggiungi</button>
+        </form>
+      </section>
+
+      <section class="card" id="marchi">
+        <h2>Marchi</h2>
+        <p class="muted" th:if="${brands.isEmpty()}">Nessun marchio.</p>
+        <ul class="list-inline">
+          <li th:each="b : ${brands}">
+            <span th:text="${b.name()}">Marchio</span>
+            <form th:action="@{/gestionale/impostazioni/marchi/{n}/elimina(n=${b.name()})}" method="post" data-confirm="Eliminare il marchio?">
+              <button class="btn btn-ghost btn-small" type="submit">Elimina</button>
+            </form>
+          </li>
+        </ul>
+        <form class="inline-form" th:action="@{/gestionale/impostazioni/marchi}" method="post">
+          <label class="form">Nuovo marchio <input name="nome" required maxlength="140"></label>
+          <button class="btn" type="submit">Aggiungi</button>
+        </form>
+      </section>
+
+      <section class="card" id="unita">
+        <h2>Unità di misura</h2>
+        <ul class="list-inline">
+          <li th:each="u : ${uoms}">
+            <span><span th:text="${u.name()}">Pz</span>
+              <span class="muted small" th:if="${u.mustBeWholeNumber()}">solo numeri interi</span>
+              <span class="badge badge-off" th:unless="${u.enabled()}">disattivata</span></span>
+            <form th:action="@{/gestionale/impostazioni/unita/{n}/attiva(n=${u.name()})}" method="post">
+              <input type="hidden" name="attiva" th:value="${!u.enabled()}">
+              <button class="btn btn-ghost btn-small" type="submit" th:text="${u.enabled()} ? 'Disattiva' : 'Riattiva'">Disattiva</button>
+            </form>
+          </li>
+        </ul>
+        <form class="form" th:action="@{/gestionale/impostazioni/unita}" method="post">
+          <label>Nuova unità <input name="nome" required maxlength="140" placeholder="Es. Cartone"></label>
+          <label class="check"><input type="checkbox" name="intera" value="true"> Si conta solo a numeri interi</label>
+          <button class="btn" type="submit">Aggiungi</button>
+        </form>
+      </section>
+
+      <section class="card" id="listini">
+        <h2>Listini</h2>
+        <ul class="list-inline">
+          <li th:each="l : ${priceLists}">
+            <span><span th:text="${l.name()}">Listino</span>
+              <span class="muted small" th:text="${l.selling()} ? 'vendita' : 'acquisto'"></span>
+              <span class="badge badge-off" th:unless="${l.enabled()}">disattivato</span></span>
+            <form th:action="@{/gestionale/impostazioni/listini/{n}/attivo(n=${l.name()})}" method="post">
+              <input type="hidden" name="attivo" th:value="${!l.enabled()}">
+              <button class="btn btn-ghost btn-small" type="submit" th:text="${l.enabled()} ? 'Disattiva' : 'Riattiva'">Disattiva</button>
+            </form>
+          </li>
+        </ul>
+        <form class="form" th:action="@{/gestionale/impostazioni/listini}" method="post">
+          <label>Nuovo listino <input name="nome" required maxlength="140" placeholder="Es. Listino ingrosso"></label>
+          <label class="check"><input type="checkbox" name="vendita" value="true" checked> Di vendita</label>
+          <label class="check"><input type="checkbox" name="acquisto" value="true"> Di acquisto</label>
+          <button class="btn" type="submit">Aggiungi</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('impostazioni')}"></aside>
+</div>
+</body>
+</html>

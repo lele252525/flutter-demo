@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${item} ? ${item.itemName()} : 'Nuovo articolo')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="@{/gestionale/articoli}">← Articoli</a></p>
+        <h1 th:text="${item} ? ${item.itemName()} : 'Nuovo articolo'">Articolo</h1>
+        <p class="muted" th:if="${item}">
+          <code th:text="${item.itemCode()}">codice</code> ·
+          <span th:class="${item.disabled()} ? 'badge badge-off' : 'badge badge-ok'" th:text="${item.disabled()} ? 'Disattivato' : 'Attivo'">Attivo</span>
+        </p>
+      </div>
+      <div class="doc-actions" th:if="${item}">
+        <form th:action="@{/gestionale/articoli/{c}/attivo(c=${item.itemCode()})}" method="post">
+          <input type="hidden" name="attivo" th:value="${item.disabled()}">
+          <button class="btn" type="submit" th:text="${item.disabled()} ? 'Riattiva' : 'Disattiva'">Disattiva</button>
+        </form>
+        <form th:if="${user.isOwner()}" th:action="@{/gestionale/articoli/{c}/elimina(c=${item.itemCode()})}" method="post"
+              data-confirm="Eliminare l'articolo? Si può solo se non ha mai avuto movimenti.">
+          <button class="btn btn-danger" type="submit">Elimina</button>
+        </form>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <section class="card" th:if="${item != null and item.stockItem()}">
+      <h2>Giacenza</h2>
+      <p class="muted" th:if="${stock.isEmpty()}">Nessuna merce in magazzino.</p>
+      <table class="table" th:unless="${stock.isEmpty()}">
+        <thead><tr><th>Magazzino</th><th class="num">Quantità</th><th class="num">Costo unitario</th><th class="num">Valore</th></tr></thead>
+        <tbody><tr th:each="s : ${stock}">
+          <td th:text="${s.warehouse()}">Negozio</td>
+          <td class="num" th:text="${@fmt.qty(s.balQty())} + ' ' + ${s.stockUom()}">0</td>
+          <td class="num" th:text="${@fmt.rate(s.valRate())}">0</td>
+          <td class="num" th:text="${@fmt.money(s.balVal())}">0</td>
+        </tr></tbody>
+      </table>
+      <p class="actions">
+        <a class="btn btn-small" th:href="@{/gestionale/movimenti/nuovo(tipo='carico')}">Carica merce</a>
+        <a class="btn btn-small" th:href="@{/gestionale/registro(articolo=${item.itemCode()})}">Tutti i movimenti</a>
+      </p>
+    </section>
+
+    <form class="form card" method="post" th:object="${form}"
+          th:action="${item} ? @{/gestionale/articoli/{c}(c=${item.itemCode()})} : @{/gestionale/articoli/nuovo}">
+      <h2>Dati dell'articolo</h2>
+      <div class="grid-2">
+        <label th:unless="${item}">Codice articolo
+          <input th:field="*{itemCode}" required maxlength="140" placeholder="Es. CAFFE-250">
+          <span class="hint">Tuo o del fornitore: non si potrà più cambiare.</span>
+        </label>
+        <label>Nome <input th:field="*{itemName}" required maxlength="140"></label>
+        <label>Gruppo
+          <select th:field="*{itemGroup}">
+            <option value="">Come da impostazioni</option>
+            <option th:each="g : ${groups}" th:unless="${g.isGroup() and g.parentItemGroup() == null}"
+                    th:value="${g.name()}" th:text="${g.name()}">Prodotti</option>
+          </select>
+        </label>
+        <label th:unless="${item}">Unità di magazzino
+          <select th:field="*{stockUom}">
+            <option value="">Come da impostazioni</option>
+            <option th:each="u : ${uoms}" th:value="${u.name()}" th:text="${u.name()}">Pz</option>
+          </select>
+          <span class="hint">Non si potrà cambiare dopo la creazione.</span>
+        </label>
+        <div th:if="${item}" class="form-static">
+          <p><strong>Unità di magazzino</strong><br><span th:text="*{stockUom}">Pz</span></p>
+          <input type="hidden" th:field="*{stockUom}">
+        </div>
+        <label>Marchio
+          <select th:field="*{brand}">
+            <option value="">Nessuno</option>
+            <option th:each="b : ${brands}" th:value="${b.name()}" th:text="${b.name()}">Marchio</option>
+          </select>
+        </label>
+        <label>Prezzo di vendita (€)
+          <input type="number" step="0.01" min="0" th:field="*{standardRate}">
+          <span class="hint">Finisce nel “Listino vendita”.</span>
+        </label>
+      </div>
+      <label>Descrizione <textarea th:field="*{description}" rows="3"></textarea></label>
+
+      <fieldset>
+        <legend>Magazzino</legend>
+        <label class="check"><input type="checkbox" th:field="*{stockItem}"> Si tiene a magazzino (togli la spunta per i servizi)</label>
+        <label class="check"><input type="checkbox" th:field="*{allowNegativeStock}"> Si può vendere anche se risulta esaurito</label>
+      </fieldset>
+      <div class="grid-3">
+        <label>Costo d'acquisto (€)
+          <input type="number" step="any" min="0" th:field="*{valuationRate}">
+          <span class="hint">Usato quando un carico non ha il costo.</span>
+        </label>
+        <label>Magazzino predefinito
+          <select th:field="*{defaultWarehouse}">
+            <option value="">Come da impostazioni</option>
+            <option th:each="w : ${warehouses}" th:value="${w.name()}" th:text="${w.name()}">Negozio</option>
+          </select>
+        </label>
+        <label>Calcolo del costo
+          <select th:field="*{valuationMethod}">
+            <option value="">Come da impostazioni</option>
+            <option value="FIFO">FIFO</option>
+            <option value="Moving Average">Costo medio</option>
+            <option value="LIFO">LIFO</option>
+          </select>
+        </label>
+        <label th:unless="${item}">Giacenza iniziale
+          <input type="number" step="any" min="0" th:field="*{openingStock}">
+          <span class="hint">Serve anche il costo d'acquisto.</span>
+        </label>
+      </div>
+
+      <h2>Codici a barre</h2>
+      <table class="rows">
+        <thead><tr><th class="w-item">Codice</th><th>Tipo</th><th>Confezione</th><th class="w-x"></th></tr></thead>
+        <tbody id="barcodes">
+        <tr th:each="b, i : *{barcodes}">
+          <td class="w-item"><input class="scan" th:field="*{barcodes[__${i.index}__].barcode}" aria-label="Codice a barre" inputmode="numeric"></td>
+          <td><select th:field="*{barcodes[__${i.index}__].barcodeType}" aria-label="Tipo">
+            <option value="">Qualsiasi</option>
+            <option th:each="t : ${barcodeTypes}" th:value="${t}" th:text="${t}">EAN</option>
+          </select></td>
+          <td><select th:field="*{barcodes[__${i.index}__].uom}" aria-label="Confezione">
+            <option value="">Unità di magazzino</option>
+            <option th:each="u : ${uoms}" th:value="${u.name()}" th:text="${u.name()}">Conf</option>
+          </select></td>
+          <td class="w-x"><button class="row-x" type="button" aria-label="Togli la riga">×</button></td>
+        </tr>
+        </tbody>
+      </table>
+      <p><button class="btn btn-ghost" type="button" data-add-row="barcodes">+ Aggiungi un codice</button></p>
+
+      <h2>Confezioni</h2>
+      <p class="muted small">Es. “Conf” = 6 vuol dire che una confezione contiene 6 unità di magazzino.</p>
+      <table class="rows">
+        <thead><tr><th class="w-item">Unità</th><th class="w-num">Contiene</th><th class="w-x"></th></tr></thead>
+        <tbody id="uoms">
+        <tr th:each="u, i : *{uoms}">
+          <td class="w-item"><select th:field="*{uoms[__${i.index}__].uom}" aria-label="Unità">
+            <option value="">—</option>
+            <option th:each="o : ${uoms}" th:value="${o.name()}" th:text="${o.name()}">Conf</option>
+          </select></td>
+          <td class="w-num"><input type="number" step="any" min="0" th:field="*{uoms[__${i.index}__].conversionFactor}" aria-label="Quantità contenuta"></td>
+          <td class="w-x"><button class="row-x" type="button" aria-label="Togli la riga">×</button></td>
+        </tr>
+        </tbody>
+      </table>
+      <p><button class="btn btn-ghost" type="button" data-add-row="uoms">+ Aggiungi una confezione</button></p>
+
+      <div class="form-foot">
+        <button class="btn btn-primary" type="submit" th:text="${item} ? 'Salva le modifiche' : 'Crea l\'articolo'">Salva</button>
+        <a class="btn btn-ghost" th:href="@{/gestionale/articoli}">Annulla</a>
+      </div>
+    </form>
+
+    <section class="card" id="prezzi" th:if="${item}">
+      <h2>Prezzi</h2>
+      <p class="muted" th:if="${prices.isEmpty()}">Nessun prezzo nei listini.</p>
+      <table class="table" th:unless="${prices.isEmpty()}">
+        <thead><tr><th>Listino</th><th>Unità</th><th class="num">Prezzo</th><th>Validità</th><th></th></tr></thead>
+        <tbody><tr th:each="p : ${prices}">
+          <td th:text="${p.priceList()}">Listino vendita</td>
+          <td th:text="${p.uom()} ?: ${item.stockUom()}">Pz</td>
+          <td class="num" th:text="${@fmt.rate(p.priceListRate())}">0</td>
+          <td class="small">
+            <span th:if="${p.validFrom() == null and p.validUpto() == null}" class="muted">sempre</span>
+            <span th:if="${p.validFrom()}" th:text="'dal ' + ${@fmt.date(p.validFrom())}"></span>
+            <span th:if="${p.validUpto()}" th:text="'al ' + ${@fmt.date(p.validUpto())}"></span>
+          </td>
+          <td class="right">
+            <form th:if="${user.isOwner()}" th:action="@{/gestionale/articoli/{c}/prezzi/{id}/elimina(c=${item.itemCode()},id=${p.name()})}"
+                  method="post" data-confirm="Eliminare questo prezzo?">
+              <button class="btn btn-ghost btn-small" type="submit">Elimina</button>
+            </form>
+          </td>
+        </tr></tbody>
+      </table>
+      <form class="filters" th:if="${user.isOwner()}" th:action="@{/gestionale/articoli/{c}/prezzi(c=${item.itemCode()})}" method="post">
+        <label>Listino
+          <select name="listino" required>
+            <option th:each="l : ${priceLists}" th:if="${l.enabled()}" th:value="${l.name()}" th:text="${l.name()}">Listino</option>
+          </select>
+        </label>
+        <label>Unità
+          <select name="unita">
+            <option value="">Unità di magazzino</option>
+            <option th:each="u : ${form.uoms}" th:if="${u.uom}" th:value="${u.uom}" th:text="${u.uom}">Conf</option>
+          </select>
+        </label>
+        <label>Prezzo (€) <input type="number" name="prezzo" step="any" min="0" required></label>
+        <label>Dal <input type="date" name="dal"></label>
+        <label>Al <input type="date" name="al"></label>
+        <button class="btn" type="submit">Aggiungi prezzo</button>
+      </form>
+    </section>
+
+    <section class="card" th:if="${item != null and !ledger.isEmpty()}">
+      <h2>Ultimi movimenti</h2>
+      <table class="table">
+        <thead><tr><th>Data</th><th>Magazzino</th><th class="num">Movimento</th><th class="num">Saldo</th><th class="num">Costo medio</th><th>Documento</th></tr></thead>
+        <tbody><tr th:each="r : ${ledger}">
+          <td class="nowrap" th:text="${@fmt.date(r.postingDate())} + ' ' + ${@fmt.time(r.postingTime())}">data</td>
+          <td th:text="${r.warehouse()}">Negozio</td>
+          <td class="num" th:classappend="${r.actualQty() > 0} ? 'plus' : (${r.actualQty() < 0} ? 'minus' : '')"
+              th:text="${r.actualQty() == 0} ? 'inventario' : ${@fmt.signedQty(r.actualQty())}">+1</td>
+          <td class="num" th:text="${@fmt.qty(r.qtyAfterTransaction())}">0</td>
+          <td class="num" th:text="${@fmt.rate(r.valuationRate())}">0</td>
+          <td><a th:href="${r.voucherType() == 'Stock Reconciliation'} ? @{/gestionale/inventari/{n}(n=${r.voucherNo()})} : @{/gestionale/movimenti/{n}(n=${r.voucherNo()})}" th:text="${r.voucherNo()}">doc</a></td>
+        </tr></tbody>
+      </table>
+    </section>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('articoli')}"></aside>
+</div>
+</body>
+</html>

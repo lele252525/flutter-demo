@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Scrivania')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p class="muted" th:text="${user.tenantName}">Negozio</p>
+        <h1>Scrivania</h1>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <div class="stats">
+      <a class="stat" th:href="@{/gestionale/articoli}">
+        <span class="stat-value" th:text="${numbers.activeItems()}">0</span>
+        <span class="stat-label">Articoli attivi</span>
+      </a>
+      <a class="stat" th:href="@{/gestionale/giacenze}">
+        <span class="stat-value money" th:text="${@fmt.money(numbers.stockValue())}">0</span>
+        <span class="stat-label">Valore del magazzino</span>
+      </a>
+      <a class="stat" th:classappend="${numbers.outOfStock() > 0} ? 'stat-warn'" th:href="@{/gestionale/giacenze(zero=true)}">
+        <span class="stat-value" th:text="${numbers.outOfStock()}">0</span>
+        <span class="stat-label">Articoli esauriti</span>
+      </a>
+      <a class="stat" th:href="@{/gestionale/movimenti(stato=0)}">
+        <span class="stat-value" th:text="${numbers.drafts()}">0</span>
+        <span class="stat-label">Bozze da confermare</span>
+      </a>
+    </div>
+
+    <div class="quick">
+      <a class="btn btn-primary" th:href="@{/gestionale/movimenti/nuovo(tipo='carico')}">Carica merce</a>
+      <a class="btn" th:href="@{/gestionale/movimenti/nuovo(tipo='scarico')}">Scarica merce</a>
+      <a class="btn" th:href="@{/gestionale/movimenti/nuovo(tipo='trasferimento')}">Sposta tra magazzini</a>
+      <a class="btn" th:href="@{/gestionale/inventari/nuovo}">Fai l'inventario</a>
+      <a class="btn" th:href="@{/gestionale/articoli/nuovo}">Nuovo articolo</a>
+    </div>
+
+    <section class="card">
+      <h2>Ultimi movimenti</h2>
+      <p class="muted" th:if="${recent.isEmpty()}">Ancora nessun movimento. Comincia caricando la merce che hai in negozio.</p>
+      <table class="table" th:unless="${recent.isEmpty()}">
+        <thead><tr><th>Numero</th><th>Tipo</th><th>Data</th><th>Articoli</th><th class="num">Valore</th><th>Stato</th></tr></thead>
+        <tbody>
+        <tr th:each="m : ${recent}">
+          <td><a th:href="@{/gestionale/movimenti/{n}(n=${m.name()})}" th:text="${m.name()}">MAT-STE</a></td>
+          <td th:text="${@fmt.purpose(m.purpose())}">Carico</td>
+          <td class="nowrap" th:text="${@fmt.date(m.postingDate())}">data</td>
+          <td><span th:text="${m.firstItem()}">articolo</span><span class="muted" th:if="${m.rows() > 1}" th:text="' e altri ' + ${m.rows() - 1}"></span></td>
+          <td class="num" th:text="${@fmt.money(m.totalAmount())}">0</td>
+          <td><span th:class="${@fmt.statusClass(m.docstatus())}" th:text="${@fmt.status(m.docstatus())}">Bozza</span></td>
+        </tr>
+        </tbody>
+      </table>
+      <p><a th:href="@{/gestionale/movimenti}">Tutti i movimenti</a></p>
+    </section>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('scrivania')}"></aside>
+</div>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Giacenze')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Giacenze</h1>
+        <p class="muted">Quanta merce c'è, dove, e quanto vale al costo.</p>
+      </div>
+      <a class="btn" th:href="@{/gestionale/giacenze.csv(data=${data},magazzino=${magazzino},gruppo=${gruppo})}">Scarica per Excel</a>
+    </header>
+
+    <form class="filters" method="get" th:action="@{/gestionale/giacenze}">
+      <label>Alla data <input type="date" name="data" th:value="${data}"></label>
+      <label>Magazzino
+        <select name="magazzino">
+          <option value="">Tutti</option>
+          <option th:each="w : ${warehouseTree}" th:value="${w.name()}" th:text="${w.name()}" th:selected="${w.name() == magazzino}">Negozio</option>
+        </select>
+      </label>
+      <label>Gruppo
+        <select name="gruppo">
+          <option value="">Tutti</option>
+          <option th:each="g : ${groups}" th:value="${g.name()}" th:text="${g.name()}" th:selected="${g.name() == gruppo}">Prodotti</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="zero" value="true" th:checked="${zero}"> Anche a zero</label>
+      <button class="btn" type="submit">Mostra</button>
+    </form>
+
+    <p class="muted" th:if="${rows.isEmpty()}">Nessuna merce con questi filtri.</p>
+    <div class="table-wrap" th:unless="${rows.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Articolo</th><th>Gruppo</th><th>Magazzino</th><th class="num">Quantità</th><th class="num">Costo unitario</th><th class="num">Valore</th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${rows}">
+          <td><a th:href="@{/gestionale/articoli/{c}(c=${r.itemCode()})}" th:text="${r.itemName()}">articolo</a>
+            <span class="muted small" th:text="${r.itemCode()}">codice</span></td>
+          <td th:text="${r.itemGroup()}">gruppo</td>
+          <td th:text="${r.warehouse()}">Negozio</td>
+          <td class="num" th:classappend="${r.balQty() < 0} ? 'minus'" th:text="${@fmt.qty(r.balQty())} + ' ' + ${r.stockUom()}">0</td>
+          <td class="num" th:text="${@fmt.rate(r.valRate())}">0</td>
+          <td class="num" th:text="${@fmt.money(r.balVal())}">0</td>
+        </tr>
+        </tbody>
+        <tfoot><tr><td colspan="5">Totale</td><td class="num" th:text="${@fmt.money(totalValue)}">0</td></tr></tfoot>
+      </table>
+    </div>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('giacenze')}"></aside>
+</div>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Movimenti')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Movimenti</h1>
+        <p class="muted">Carichi, scarichi e trasferimenti tra magazzini.</p>
+      </div>
+      <div class="doc-actions">
+        <a class="btn btn-primary" th:href="@{/gestionale/movimenti/nuovo(tipo='carico')}">Carico</a>
+        <a class="btn" th:href="@{/gestionale/movimenti/nuovo(tipo='scarico')}">Scarico</a>
+        <a class="btn" th:href="@{/gestionale/movimenti/nuovo(tipo='trasferimento')}">Trasferimento</a>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <form class="filters" method="get" th:action="@{/gestionale/movimenti}">
+      <label>Tipo
+        <select name="tipo" data-autosubmit>
+          <option value="">Tutti</option>
+          <option value="carico" th:selected="${tipo == 'carico'}">Carichi</option>
+          <option value="scarico" th:selected="${tipo == 'scarico'}">Scarichi</option>
+          <option value="trasferimento" th:selected="${tipo == 'trasferimento'}">Trasferimenti</option>
+        </select>
+      </label>
+      <label>Stato
+        <select name="stato" data-autosubmit>
+          <option value="">Tutti</option>
+          <option value="0" th:selected="${stato == 0}">Bozze</option>
+          <option value="1" th:selected="${stato == 1}">Confermati</option>
+          <option value="2" th:selected="${stato == 2}">Annullati</option>
+        </select>
+      </label>
+      <noscript><button class="btn" type="submit">Filtra</button></noscript>
+    </form>
+
+    <p class="muted" th:if="${rows.isEmpty()}">Nessun movimento.</p>
+    <div class="table-wrap" th:unless="${rows.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Numero</th><th>Tipo</th><th>Data</th><th>Da → A</th><th>Articoli</th><th class="num">Valore</th><th>Stato</th></tr></thead>
+        <tbody>
+        <tr th:each="m : ${rows}">
+          <td><a th:href="@{/gestionale/movimenti/{n}(n=${m.name()})}" th:text="${m.name()}">MAT-STE</a></td>
+          <td th:text="${@fmt.purpose(m.purpose())}">Carico</td>
+          <td class="nowrap" th:text="${@fmt.date(m.postingDate())}">data</td>
+          <td class="small"><span th:text="${m.fromWarehouse()} ?: '—'"></span> → <span th:text="${m.toWarehouse()} ?: '—'"></span></td>
+          <td><span th:text="${m.firstItem()}">articolo</span><span class="muted" th:if="${m.rows() > 1}" th:text="' e altri ' + ${m.rows() - 1}"></span></td>
+          <td class="num" th:text="${@fmt.money(m.totalAmount())}">0</td>
+          <td><span th:class="${@fmt.statusClass(m.docstatus())}" th:text="${@fmt.status(m.docstatus())}">Bozza</span></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('movimenti')}"></aside>
+</div>
+</body>
+</html>

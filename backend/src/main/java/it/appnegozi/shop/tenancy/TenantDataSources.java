@@ -75,6 +75,9 @@ public class TenantDataSources {
         Flyway.configure()
                 .dataSource(dataSource)
                 .locations(locations.toArray(String[]::new))
+                // I dati demo sono V100: ogni nuova migrazione dello schema (V2, V3, ...) arriva
+                // "dopo" e Flyway la rifiuterebbe. Solo per i negozi demo la lasciamo passare.
+                .outOfOrder(settings.demoData())
                 .load()
                 .migrate();
     }

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${doc.name()})}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="@{/gestionale/movimenti}">← Movimenti</a></p>
+        <h1 th:text="${@fmt.purpose(doc.purpose())} + ' ' + ${doc.name()}">Carico</h1>
+        <p><span th:class="${@fmt.statusClass(doc.docstatus())}" th:text="${@fmt.status(doc.docstatus())}">Bozza</span></p>
+      </div>
+      <div class="doc-actions">
+        <th:block th:if="${doc.docstatus() == 0}">
+          <a class="btn" th:href="@{/gestionale/movimenti/{n}/modifica(n=${doc.name()})}">Modifica</a>
+          <form th:action="@{/gestionale/movimenti/{n}/conferma(n=${doc.name()})}" method="post">
+            <button class="btn btn-primary" type="submit">Conferma</button>
+          </form>
+          <form th:action="@{/gestionale/movimenti/{n}/elimina(n=${doc.name()})}" method="post" data-confirm="Eliminare la bozza?">
+            <button class="btn btn-danger" type="submit">Elimina</button>
+          </form>
+        </th:block>
+        <form th:if="${doc.docstatus() == 1 and user.isOwner()}" th:action="@{/gestionale/movimenti/{n}/annulla(n=${doc.name()})}"
+              method="post" data-confirm="Annullare il movimento? Il magazzino torna com'era e i costi dei movimenti successivi vengono ricalcolati.">
+          <button class="btn btn-danger" type="submit">Annulla movimento</button>
+        </form>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+    <p class="alert" th:if="${doc.docstatus() == 0}">È una bozza: il magazzino non è ancora cambiato.</p>
+
+    <dl class="facts">
+      <div><dt>Data</dt><dd th:text="${@fmt.date(doc.postingDate())} + ' ' + ${@fmt.time(doc.postingTime())}">data</dd></div>
+      <div th:if="${doc.fromWarehouse()}"><dt>Da</dt><dd th:text="${doc.fromWarehouse()}">Negozio</dd></div>
+      <div th:if="${doc.toWarehouse()}"><dt>A</dt><dd th:text="${doc.toWarehouse()}">Negozio</dd></div>
+      <div><dt>Valore</dt><dd th:text="${@fmt.money(doc.totalAmount())}">0</dd></div>
+    </dl>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Articolo</th><th class="num">Quantità</th><th>Da → A</th><th class="num">Costo unitario</th><th class="num">Importo</th></tr></thead>
+        <tbody>
+        <tr th:each="d : ${doc.items()}">
+          <td><a th:href="@{/gestionale/articoli/{c}(c=${d.itemCode()})}" th:text="${d.itemName()}">articolo</a>
+            <span class="muted small" th:text="${d.itemCode()}">codice</span></td>
+          <td class="num">
+            <span th:text="${@fmt.qty(d.qty())} + ' ' + ${d.uom()}">1 Pz</span>
+            <span class="muted small" th:if="${d.uom() != d.stockUom()}" th:text="'= ' + ${@fmt.qty(d.transferQty())} + ' ' + ${d.stockUom()}"></span>
+          </td>
+          <td class="small"><span th:text="${d.sWarehouse()} ?: '—'"></span> → <span th:text="${d.tWarehouse()} ?: '—'"></span></td>
+          <td class="num" th:text="${@fmt.rate(d.basicRate())}">0</td>
+          <td class="num" th:text="${@fmt.money(d.amount())}">0</td>
+        </tr>
+        </tbody>
+        <tfoot><tr><td colspan="4">Totale</td><td class="num" th:text="${@fmt.money(doc.totalAmount())}">0</td></tr></tfoot>
+      </table>
+    </div>
+    <p class="muted small" th:if="${doc.purpose() != 'Material Receipt' and doc.docstatus() == 0}">
+      Il costo delle uscite si calcola quando confermi, secondo il metodo dell'articolo.</p>
+    <p th:if="${doc.remarks()}"><strong>Note:</strong> <span th:text="${doc.remarks()}"></span></p>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('movimenti')}"></aside>
+</div>
+</body>
+</html>

@@ -3,6 +3,8 @@ package it.appnegozi.shop.config;
 import it.appnegozi.shop.tenancy.TenantContextFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
@@ -24,6 +26,7 @@ import java.util.UUID;
  * Le rotte /api/manage/** sono solo per titolari e commessi.
  */
 @Configuration(proxyBeanMethods = false)
+@EnableMethodSecurity // @PreAuthorize sui metodi: alcune operazioni del gestionale sono solo del titolare
 public class SecurityConfig {
 
     public static final String OWNER = "OWNER";
@@ -31,12 +34,15 @@ public class SecurityConfig {
     public static final String CUSTOMER = "CUSTOMER";
 
     @Bean
+    @Order(2) // dopo quella del gestionale web (/gestionale/**, WebSecurityConfig)
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())                       // API senza cookie: CSRF non serve
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health/**").permitAll()
+                        // la pagina d'errore di Spring Boot: senza, ogni errore 500 diventerebbe un 401 vuoto
+                        .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/manage/**").hasAnyRole(OWNER, STAFF)
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())

@@ -42,6 +42,29 @@ un altro negozio, e le query non hanno bisogno di filtri per negozio.
 | `POST /api/manage/products` | OWNER, STAFF | Crea un prodotto |
 | `GET /actuator/health` | pubblico | Stato del servizio |
 
+### Gestionale di magazzino (`/api/manage/erp/...`, OWNER e STAFF)
+
+Logica tradotta da ERPNext (vedi `NOTICE.md`), package `it.appnegozi.shop.erp`.
+
+| Endpoint | Cosa fa |
+|---|---|
+| `GET/PUT /api/manage/erp/settings` | Impostazioni di magazzino (PUT solo titolare) |
+| `GET/POST /api/manage/erp/items`, `GET/PUT/DELETE .../items/{codice}` | Articoli con codici a barre e confezioni |
+| `GET /api/manage/erp/items/barcode/{codice}` | Articolo dal codice a barre (per lo scanner) |
+| `/api/manage/erp/warehouses`, `item-groups`, `brands`, `uoms` | Anagrafiche |
+| `/api/manage/erp/price-lists`, `item-prices` | Listini e prezzi |
+| `/api/manage/erp/stock-entries` (`?submit=true`), `.../{n}/submit`, `.../{n}/cancel` | Carichi, scarichi, trasferimenti |
+| `/api/manage/erp/stock-reconciliations` | Inventari e giacenza iniziale |
+| `GET /api/manage/erp/reports/stock-balance`, `.../stock-ledger` | Giacenze e registro di magazzino |
+
+Annullare un documento confermato è riservato al titolare.
+
+### Gestionale web (`/gestionale`)
+
+Pagine per il commerciante: scrivania, articoli, movimenti (con lettore di codici a barre
+USB: scrive il codice e preme Invio), inventari, giacenze (scaricabili per Excel), registro
+di magazzino, impostazioni (solo titolare). Si entra con le stesse credenziali dell'app.
+
 JSON in `snake_case` (`tenant_id`, `category_id`), come i modelli dell'app.
 Errori: `{"code": "...", "message": "...", "fields": {...}}`.
 
@@ -53,7 +76,7 @@ Requisiti: JDK 21, Docker Desktop avviato.
 docker compose up -d            # dalla cartella principale: Postgres sulla porta 5433
 cd backend
 .\mvnw.cmd spring-boot:run      # profilo dev, porta 8082 (serve il microservizio su 8081)
-.\mvnw.cmd test                 # 11 test con tre database di negozio in Docker
+.\mvnw.cmd test                 # 69 test con database di negozio in Docker
 ```
 
 ## Produzione
@@ -68,3 +91,4 @@ cd backend
 - Rileggere periodicamente l'indirizzo del database (oggi resta in memoria fino al riavvio).
 - Chiudere del tutto le pool dei negozi inattivi da molto tempo (oggi restano senza connessioni aperte).
 - Modifica ed eliminazione dei prodotti, promozioni, immagini, notifiche push.
+- Gestionale: giacenze e carico con lo scanner nell'app; poi acquisti, vendite e cassa (da ERPNext).

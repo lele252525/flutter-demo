@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Articoli')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Articoli</h1>
+        <p class="muted" th:text="${rows.size()} + ' articoli'">0 articoli</p>
+      </div>
+      <a class="btn btn-primary" th:href="@{/gestionale/articoli/nuovo}">Nuovo articolo</a>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <form class="filters" method="get" th:action="@{/gestionale/articoli}">
+      <label>Cerca <input type="search" name="q" th:value="${q}" placeholder="Nome, codice o codice a barre"></label>
+      <label>Gruppo
+        <select name="gruppo" data-autosubmit>
+          <option value="">Tutti</option>
+          <option th:each="g : ${groups}" th:value="${g.name()}" th:text="${g.name()}" th:selected="${g.name() == gruppo}">Prodotti</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="tutti" value="true" th:checked="${tutti}"> Anche i disattivati</label>
+      <button class="btn" type="submit">Cerca</button>
+    </form>
+
+    <p class="muted" th:if="${rows.isEmpty()}">Nessun articolo trovato.</p>
+    <div class="table-wrap" th:unless="${rows.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Articolo</th><th>Gruppo</th><th class="num">Giacenza</th><th class="num">Valore</th><th class="num">Prezzo</th><th>Stato</th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${rows}">
+          <td><a th:href="@{/gestionale/articoli/{c}(c=${r.itemCode()})}" th:text="${r.itemName()}">nome</a>
+            <span class="muted small" th:text="${r.itemCode()}">codice</span></td>
+          <td th:text="${r.itemGroup()}">gruppo</td>
+          <td class="num" th:if="${r.isStockItem()}" th:classappend="${r.actualQty() <= 0} ? 'minus'"
+              th:text="${@fmt.qty(r.actualQty())} + ' ' + ${r.stockUom()}">0</td>
+          <td class="num muted" th:unless="${r.isStockItem()}">servizio</td>
+          <td class="num" th:text="${@fmt.money(r.stockValue())}">0</td>
+          <td class="num" th:text="${@fmt.money(r.standardRate())}">0</td>
+          <td><span th:class="${r.disabled()} ? 'badge badge-off' : 'badge badge-ok'" th:text="${r.disabled()} ? 'Disattivato' : 'Attivo'">Attivo</span></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('articoli')}"></aside>
+</div>
+</body>
+</html>

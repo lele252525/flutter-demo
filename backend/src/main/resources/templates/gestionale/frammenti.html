@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<!-- Pezzi comuni a tutte le pagine (come i "tiles" o gli include JSP). -->
+<head th:fragment="testa(titolo)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${titolo} + ' · Gestionale'">Gestionale</title>
+  <link rel="stylesheet" th:href="@{/gestionale/static/gestionale.css}">
+  <script th:src="@{/gestionale/static/gestionale.js}" defer></script>
+</head>
+<body>
+
+<aside class="rail" th:fragment="menu(attivo)">
+  <a class="brand" th:href="@{/gestionale}"><span th:text="${user.tenantName}">Negozio</span><small>Gestionale</small></a>
+  <nav aria-label="Sezioni">
+    <a th:href="@{/gestionale}" th:classappend="${attivo == 'scrivania'} ? 'active'">Scrivania</a>
+    <a th:href="@{/gestionale/articoli}" th:classappend="${attivo == 'articoli'} ? 'active'">Articoli</a>
+    <a th:href="@{/gestionale/movimenti}" th:classappend="${attivo == 'movimenti'} ? 'active'">Movimenti</a>
+    <a th:href="@{/gestionale/inventari}" th:classappend="${attivo == 'inventari'} ? 'active'">Inventari</a>
+    <a th:href="@{/gestionale/giacenze}" th:classappend="${attivo == 'giacenze'} ? 'active'">Giacenze</a>
+    <a th:href="@{/gestionale/registro}" th:classappend="${attivo == 'registro'} ? 'active'">Registro di magazzino</a>
+    <a th:if="${user.isOwner()}" th:href="@{/gestionale/impostazioni}"
+       th:classappend="${attivo == 'impostazioni'} ? 'active'">Impostazioni</a>
+  </nav>
+  <div class="rail-foot">
+    <span class="who" th:text="${user.email}">email</span>
+    <span th:text="${user.roleLabel()}">Titolare</span>
+    <form th:action="@{/gestionale/esci}" method="post"><button class="btn btn-small" type="submit">Esci</button></form>
+    <a class="gpl" href="https://github.com/frappe/erpnext" rel="noopener">Logica di magazzino tradotta da ERPNext · GPL v3</a>
+  </div>
+</aside>
+
+<th:block th:fragment="messaggi">
+  <p class="alert alert-ok" th:if="${ok}" th:text="${ok}" role="status">Fatto</p>
+  <p class="alert alert-error" th:if="${error}" th:text="${error}" role="alert">Errore</p>
+</th:block>
+
+</body>
+</html>

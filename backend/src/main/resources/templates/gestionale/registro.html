@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Registro di magazzino')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Registro di magazzino</h1>
+        <p class="muted">Ogni entrata e uscita, con il saldo e il costo dopo il movimento.</p>
+      </div>
+    </header>
+
+    <form class="filters" method="get" th:action="@{/gestionale/registro}">
+      <label>Dal <input type="date" name="dal" th:value="${dal}"></label>
+      <label>Al <input type="date" name="al" th:value="${al}"></label>
+      <label>Articolo <input name="articolo" list="articoli" th:value="${articolo}" placeholder="Codice"></label>
+      <label>Magazzino
+        <select name="magazzino">
+          <option value="">Tutti</option>
+          <option th:each="w : ${warehouseTree}" th:value="${w.name()}" th:text="${w.name()}" th:selected="${w.name() == magazzino}">Negozio</option>
+        </select>
+      </label>
+      <button class="btn" type="submit">Mostra</button>
+      <datalist id="articoli">
+        <option th:each="i : ${itemOptions}" th:value="${i.itemCode()}" th:text="${i.itemName()}"></option>
+      </datalist>
+    </form>
+
+    <p class="muted" th:if="${rows.isEmpty()}">Nessun movimento con questi filtri.</p>
+    <div class="table-wrap" th:unless="${rows.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Data</th><th>Articolo</th><th>Magazzino</th><th class="num">Movimento</th><th class="num">Saldo</th>
+          <th class="num">Costo medio</th><th class="num">Valore</th><th>Documento</th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${rows}">
+          <td class="nowrap"><span th:text="${@fmt.date(r.postingDate())}">data</span> <span class="muted" th:text="${@fmt.time(r.postingTime())}">ora</span></td>
+          <td><a th:href="@{/gestionale/articoli/{c}(c=${r.itemCode()})}" th:text="${r.itemName()}">articolo</a></td>
+          <td th:text="${r.warehouse()}">Negozio</td>
+          <td class="num" th:classappend="${r.actualQty() > 0} ? 'plus' : (${r.actualQty() < 0} ? 'minus' : '')"
+              th:text="${r.actualQty() == 0} ? 'inventario' : ${@fmt.signedQty(r.actualQty())}">+1</td>
+          <td class="num" th:text="${@fmt.qty(r.qtyAfterTransaction())}">0</td>
+          <td class="num" th:text="${@fmt.rate(r.valuationRate())}">0</td>
+          <td class="num" th:text="${@fmt.money(r.stockValue())}">0</td>
+          <td><a th:href="${r.voucherType() == 'Stock Reconciliation'} ? @{/gestionale/inventari/{n}(n=${r.voucherNo()})} : @{/gestionale/movimenti/{n}(n=${r.voucherNo()})}" th:text="${r.voucherNo()}">doc</a></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('registro')}"></aside>
+</div>
+</body>
+</html>

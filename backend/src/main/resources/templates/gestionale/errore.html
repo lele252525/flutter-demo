@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${title})}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head"><div><h1 th:text="${title}">Errore</h1></div></header>
+    <p th:text="${message}">Messaggio</p>
+    <p><a th:href="@{/gestionale}">Torna alla scrivania</a></p>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('')}"></aside>
+</div>
+</body>
+</html>
