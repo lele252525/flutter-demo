@@ -8,7 +8,7 @@ class MerchantProfileViewModel extends Notifier<void> {
   void build() {}
 
   /// Esce dall'account; il router riporta al benvenuto.
-  void signOut() => ref.read(sessionProvider.notifier).end();
+  Future<void> signOut() => ref.read(sessionProvider.notifier).end();
 }
 
 final merchantProfileViewModelProvider =

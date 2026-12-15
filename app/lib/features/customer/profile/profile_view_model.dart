@@ -8,7 +8,7 @@ class CustomerProfileViewModel extends Notifier<void> {
   void build() {}
 
   /// Esce dal negozio attuale e torna al benvenuto (lo fa il router).
-  void leaveStore() => ref.read(sessionProvider.notifier).end();
+  Future<void> leaveStore() => ref.read(sessionProvider.notifier).end();
 }
 
 final customerProfileViewModelProvider =

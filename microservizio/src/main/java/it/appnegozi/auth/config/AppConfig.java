@@ -33,6 +33,9 @@ public interface AppConfig {
 
         Duration guestTokenTtl();
 
+        /** Per quanto il commerciante resta dentro senza ridigitare la password. */
+        Duration merchantRefreshTtl();
+
         /** File PEM della chiave privata (obbligatorio in produzione). */
         Optional<String> privateKeyLocation();
 

@@ -9,6 +9,7 @@ import it.appnegozi.auth.domain.TenantDatasource;
 import it.appnegozi.auth.domain.TenantStatus;
 import it.appnegozi.auth.repository.AppUserRepository;
 import it.appnegozi.auth.repository.MembershipRepository;
+import it.appnegozi.auth.repository.RefreshTokenRepository;
 import it.appnegozi.auth.repository.TenantDatasourceRepository;
 import it.appnegozi.auth.repository.TenantRepository;
 import it.appnegozi.auth.security.SecretCipher;
@@ -45,9 +46,13 @@ public class PortalTenantService {
     private final ProvisioningService provisioning;
     private final AuditService audit;
 
+    private final RefreshTokenRepository refreshTokens;
+
     public PortalTenantService(TenantRepository tenants, TenantDatasourceRepository datasources,
                                MembershipRepository memberships, AppUserRepository users, SecretCipher cipher,
-                               ProvisioningService provisioning, AuditService audit) {
+                               ProvisioningService provisioning, AuditService audit,
+                               RefreshTokenRepository refreshTokens) {
+        this.refreshTokens = refreshTokens;
         this.tenants = tenants;
         this.datasources = datasources;
         this.memberships = memberships;
@@ -240,6 +245,8 @@ public class PortalTenantService {
                 .filter(m -> m.tenant.id.equals(tenantId))
                 .orElseThrow(NotFoundException::new);
         memberships.delete(membership);
+        // non lavora più qui: l'accesso automatico a questo negozio finisce subito
+        refreshTokens.deleteByUserAndTenant(membership.user.id, membership.tenant.id);
         audit.record("STAFF_RIMOSSO", membership.tenant.slug, membership.user.email);
     }
 

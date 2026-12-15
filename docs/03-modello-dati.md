@@ -60,6 +60,12 @@ Tabelle del portale di amministrazione ([`V2__portale.sql`](../database/catalogo
 
 `tenant` e `app_user` hanno anche `created_at`.
 
+Accesso automatico dei commercianti ([`V3__accesso_automatico.sql`](../database/catalogo/V3__accesso_automatico.sql)):
+
+| Tabella | Contenuto |
+|---|---|
+| `refresh_token` | Un gettone di rinnovo per dispositivo: utente, negozio, **impronta SHA-256** del gettone (mai il gettone), scadenza a 30 giorni dal login. Il portale li cancella quando toglie l'accesso |
+
 ## Database del negozio (`tenant_<slug>`) — implementato
 
 Ogni database contiene **un solo negozio**, quindi le tabelle **non hanno**

@@ -22,7 +22,7 @@
         <input name="name" value="{form.name ?: ''}" maxlength="120" required placeholder="Es. Ottica Rossi">
         {#if errors.get('name')}<span class="field-error">{errors.get('name')}</span>{/if}
       </label>
-      <label>Codice per i clienti
+      <label>Codice adesione
         <input name="slug" value="{form.slug ?: ''}" maxlength="40" required
                placeholder="Es. otticarossi" class="mono">
         <span class="hint">Lo inseriscono i clienti nell'app (o lo leggono dal QR). Lettere, numeri e trattino. Non si potrà cambiare.</span>
@@ -44,7 +44,7 @@
     </div>
     <label>Indirizzo del backend
       <input name="apiBaseUrl" value="{form.apiBaseUrl ?: ''}" maxlength="255" required class="mono">
-      <span class="hint">Il backend Spring Boot che serve questo negozio. L'app lo riceve dopo il codice.</span>
+      <span class="hint">Il backend Spring Boot che serve questo negozio. L'app lo riceve dopo il codice adesione.</span>
       {#if errors.get('apiBaseUrl')}<span class="field-error">{errors.get('apiBaseUrl')}</span>{/if}
     </label>
   </section>

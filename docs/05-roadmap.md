@@ -52,7 +52,9 @@ due negozi diversi per nome, colore, logo, menu e prodotti.
 - [ ] Anteprima cliente per owner e staff
 - [ ] Registrazione facoltativa del cliente ed eliminazione dell'account
 - [ ] Contenuti in due lingue con fallback
-- [ ] Limite ai tentativi di login e di inserimento codice; refresh token
+- [ ] Limite ai tentativi di login e di inserimento codice
+- [x] Accesso automatico: codice adesione una volta sola; commercianti 30 giorni poi password (D29)
+- [x] Swipe tra le schede del menu in basso
 
 ## Da decidere più avanti
 

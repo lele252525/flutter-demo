@@ -92,6 +92,8 @@ Un solo backend Spring Boot 4 serve tutti i negozi:
 | `GET /api/tenants/{slug}` | App | Configurazione pubblica del negozio (nome, colore, moduli, `apiBaseUrl`) |
 | `POST /api/auth/guest` | App (cliente) | `{slug}` → token con ruolo `CUSTOMER` (validità 30 giorni) |
 | `POST /api/auth/login` | App (titolare, commesso) | `{email, password, tenantSlug?}` → token `OWNER`/`STAFF` (8 ore). Se l'utente lavora in più negozi risponde `tenantSelectionRequired: true` con l'elenco, e l'app ripete il login con `tenantSlug` |
+| `POST /api/auth/refresh` | App (titolare, commesso) | `{refresh_token}` → nuovo token senza password, finché il gettone di rinnovo vale (30 giorni dal login, D29) |
+| `POST /api/auth/logout` | App (titolare, commesso) | `{refresh_token}` → il gettone smette di valere (204) |
 | `GET /.well-known/jwks.json` | Backend | Chiave pubblica per verificare i token |
 | `GET /internal/tenants/{id}/datasource` | Solo backend, header `X-Internal-Api-Key` | Indirizzo e credenziali del database del negozio |
 | `/q/health`, `/q/openapi`, `/q/swagger-ui` (solo sviluppo) | Monitoraggio, sviluppatori | Stato del servizio e documentazione delle API |
@@ -347,7 +349,9 @@ Il provider sceglie in base a `AUTH_URL`, passato in compilazione con
 non cambiano.
 
 - `data/services/api_client.dart`: client JSON comune (token `Bearer`, rete assente → `NetworkException`).
-- Il login restituisce un `SignedIn` (negozio, ruolo, token); il token resta nella `Session`, in memoria, e va in ogni richiesta al backend.
+- Il login restituisce un `SignedIn` (negozio, ruolo, token); la `Session` lo salva cifrato con `flutter_secure_storage` (Keystore/Keychain) e all'avvio (`main.dart`) lo recupera: l'app si apre direttamente nel negozio.
+- **Accesso automatico (D29):** prima di ogni chiamata al backend `SessionController.validAccessToken()` rinnova il token scaduto — il cliente con il codice adesione, il commerciante con il gettone di rinnovo. Dopo 30 giorni, o se il portale ha revocato l'accesso, il commerciante va al login con email e negozio già pronti (`reauthProvider`).
+- **Swipe tra le schede:** le schede del menu in basso stanno in un `PageView` (`core/widgets/swipe_branches.dart`, usato come `navigatorContainerBuilder` di go_router); si vedono solo quelle del proprio ruolo e dei moduli attivi.
 - Il backend di ogni negozio è `api_base_url` ricevuto dal microservizio. Per le prove su telefono `BACKEND_URL` lo sostituisce (i negozi demo indicano `10.0.2.2`, l'indirizzo del PC visto dall'emulatore).
 - Chi lavora in più negozi (`multi@demo.it`) riceve l'elenco nella schermata di login, sceglie e il login si ripete con `tenant_slug`.
 - Android: `http://` è permesso solo nella versione di debug (`src/debug/AndroidManifest.xml`); la release accetta solo `https`.

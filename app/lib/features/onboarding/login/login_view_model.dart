@@ -17,12 +17,15 @@ class LoginViewModel extends Notifier<AsyncValue<void>> {
       final signedIn = await ref
           .read(authRepositoryProvider)
           .signInMerchant(email: email, password: password, storeCode: storeCode);
-      ref.read(sessionProvider.notifier).start(signedIn);
+      await ref.read(sessionProvider.notifier).start(signedIn, email: email);
       if (ref.mounted) state = const AsyncData(null);
     } catch (error, stackTrace) {
       if (ref.mounted) state = AsyncError(error, stackTrace);
     }
   }
+
+  /// Dalla richiesta di password: rinuncia e torna alla schermata iniziale.
+  void backToStart() => ref.read(sessionProvider.notifier).end();
 }
 
 final loginViewModelProvider =

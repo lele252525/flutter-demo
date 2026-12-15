@@ -1,5 +1,6 @@
 import 'package:app_negozi/core/config/app_config.dart';
 import 'package:app_negozi/core/errors/app_exceptions.dart';
+import 'package:app_negozi/data/models/auth_tokens.dart';
 import 'package:app_negozi/data/models/signed_in.dart';
 import 'package:app_negozi/data/models/tenant.dart';
 import 'package:app_negozi/data/models/user_role.dart';
@@ -34,10 +35,17 @@ abstract final class AuthJson {
           ),
       ]);
     }
+    final now = DateTime.now();
+    final refreshExpiresIn = json['refresh_expires_in'] as int?;
     return (
       tenant: tenant(json['tenant'] as Map<String, dynamic>),
       role: role(json['role'] as String),
-      accessToken: json['access_token'] as String,
+      tokens: AuthTokens(
+        accessToken: json['access_token'] as String,
+        accessExpiresAt: now.add(Duration(seconds: json['expires_in'] as int? ?? 0)),
+        refreshToken: json['refresh_token'] as String?,
+        refreshExpiresAt: refreshExpiresIn == null ? null : now.add(Duration(seconds: refreshExpiresIn)),
+      ),
     );
   }
 

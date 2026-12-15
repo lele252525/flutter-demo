@@ -4,9 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-import 'package:app_negozi/app/session.dart';
 import 'package:app_negozi/core/errors/app_exceptions.dart';
-import 'package:app_negozi/data/models/tenant.dart';
 import 'package:app_negozi/data/models/user_role.dart';
 import 'package:app_negozi/data/repositories/http/http_auth_repository.dart';
 import 'package:app_negozi/data/repositories/http/http_product_repository.dart';
@@ -60,7 +58,8 @@ void main() {
       expect(sent.url.toString(), '$authUrl/api/auth/guest');
       expect(jsonDecode(sent.body), {'slug': 'OTTICAROSSI'});
       expect(result.role, UserRole.customer);
-      expect(result.accessToken, 'token-cliente');
+      expect(result.tokens!.accessToken, 'token-cliente');
+      expect(result.tokens!.refreshToken, isNull); // il cliente non ha gettone di rinnovo
       expect(result.tenant.code, 'OTTICAROSSI');
       expect(result.tenant.name, 'Ottica Rossi');
       expect(result.tenant.primaryColor, '#1E5AA8');
@@ -102,6 +101,9 @@ void main() {
           return jsonResponse({
             'tenant_selection_required': false,
             'access_token': 'token-titolare',
+            'expires_in': 28800,
+            'refresh_token': 'gettone-30-giorni',
+            'refresh_expires_in': 2592000,
             'role': 'OWNER',
             'tenant': ottica,
           });
@@ -113,7 +115,12 @@ void main() {
 
       expect(body, {'email': 'titolare@demo.it', 'password': 'demo1234'});
       expect(result.role, UserRole.owner);
-      expect(result.accessToken, 'token-titolare');
+      expect(result.tokens!.accessToken, 'token-titolare');
+      expect(result.tokens!.refreshToken, 'gettone-30-giorni');
+      expect(
+        result.tokens!.refreshExpiresAt!.difference(DateTime.now()).inDays,
+        inInclusiveRange(29, 30),
+      );
     });
 
     test('chi lavora in più negozi riceve l\'elenco da cui scegliere', () async {
@@ -170,18 +177,56 @@ void main() {
     });
   });
 
+  group('HttpAuthRepository (accesso automatico)', () {
+    test('rinnovo: nuovo token, il gettone non torna indietro', () async {
+      late http.Request sent;
+      final repository = HttpAuthRepository(
+        apiReplying((request) async {
+          sent = request;
+          return jsonResponse({
+            'access_token': 'token-nuovo',
+            'expires_in': 28800,
+            'refresh_expires_in': 86400,
+            'role': 'OWNER',
+            'tenant': ottica,
+          });
+        }),
+        authUrl: authUrl,
+      );
+
+      final result = await repository.refresh('gettone');
+
+      expect(sent.url.path, '/api/auth/refresh');
+      expect(jsonDecode(sent.body), {'refresh_token': 'gettone'});
+      expect(result.tokens!.accessToken, 'token-nuovo');
+      expect(result.tokens!.refreshToken, isNull);
+    });
+
+    test('gettone scaduto o revocato: SessionExpiredException', () {
+      final repository = HttpAuthRepository(
+        apiReplying((_) async => jsonResponse({'code': 'SESSION_EXPIRED'}, 401)),
+        authUrl: authUrl,
+      );
+      expect(repository.refresh('vecchio'), throwsA(isA<SessionExpiredException>()));
+    });
+
+    test('uscita: avvisa il server', () async {
+      late Uri url;
+      final repository = HttpAuthRepository(
+        apiReplying((request) async {
+          url = request.url;
+          return http.Response('', 204);
+        }),
+        authUrl: authUrl,
+      );
+      await repository.signOut('gettone');
+      expect(url.path, '/api/auth/logout');
+    });
+  });
+
   group('HttpProductRepository (backend del negozio)', () {
-    const session = Session(
-      tenant: Tenant(
-        id: 'otticarossi',
-        code: 'OTTICAROSSI',
-        name: 'Ottica Rossi',
-        primaryColor: '#1E5AA8',
-        apiBaseUrl: 'http://shop.test:8082',
-      ),
-      role: UserRole.customer,
-      accessToken: 'token-cliente',
-    );
+    Future<({String? baseUrl, String? token})> access({bool forceRenew = false}) async =>
+        (baseUrl: 'http://shop.test:8082', token: forceRenew ? 'token-rinnovato' : 'token-cliente');
 
     test('chiede i prodotti al backend del negozio con il token', () async {
       late http.Request sent;
@@ -202,7 +247,7 @@ void main() {
             },
           ]);
         }),
-        () => session,
+        access,
       );
 
       final products = await repository.getVisibleProducts('ignorato');
@@ -220,17 +265,33 @@ void main() {
           url = request.url;
           return jsonResponse(<Object>[]);
         }),
-        () => session,
+        access,
       );
 
       expect(await repository.getAllProducts('ignorato'), isEmpty);
       expect(url.path, '/api/manage/products');
     });
 
-    test('token rifiutato dal backend diventa ServerException 401', () {
+    test('token rifiutato: rinnova e riprova una volta', () async {
+      final tokensUsed = <String?>[];
+      final repository = HttpProductRepository(
+        apiReplying((request) async {
+          tokensUsed.add(request.headers['Authorization']);
+          return tokensUsed.length == 1
+              ? jsonResponse({'code': 'UNAUTHORIZED'}, 401)
+              : jsonResponse(<Object>[]);
+        }),
+        access,
+      );
+
+      expect(await repository.getVisibleProducts('ignorato'), isEmpty);
+      expect(tokensUsed, ['Bearer token-cliente', 'Bearer token-rinnovato']);
+    });
+
+    test('se anche il token rinnovato viene rifiutato: ServerException 401', () {
       final repository = HttpProductRepository(
         apiReplying((_) async => jsonResponse({'code': 'UNAUTHORIZED'}, 401)),
-        () => session,
+        access,
       );
       expect(
         repository.getVisibleProducts('ignorato'),

@@ -3,6 +3,7 @@ package it.appnegozi.auth.api;
 import it.appnegozi.auth.api.dto.AuthResponse;
 import it.appnegozi.auth.api.dto.GuestRequest;
 import it.appnegozi.auth.api.dto.LoginRequest;
+import it.appnegozi.auth.api.dto.RefreshRequest;
 import it.appnegozi.auth.service.AuthService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -35,5 +36,19 @@ public class AuthResource {
     @Path("/login")
     public AuthResponse login(@Valid @NotNull LoginRequest request) {
         return authService.login(request);
+    }
+
+    /** Titolare / commesso: nuovo token con il gettone di rinnovo, senza password. */
+    @POST
+    @Path("/refresh")
+    public AuthResponse refresh(@Valid @NotNull RefreshRequest request) {
+        return authService.refresh(request.refreshToken());
+    }
+
+    /** Uscita: il gettone di rinnovo del dispositivo smette di valere. Risponde 204. */
+    @POST
+    @Path("/logout")
+    public void logout(@Valid @NotNull RefreshRequest request) {
+        authService.logout(request.refreshToken());
     }
 }

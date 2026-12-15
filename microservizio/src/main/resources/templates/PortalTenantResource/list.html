@@ -5,7 +5,7 @@
 <header class="page-head">
   <div>
     <h1>Negozi</h1>
-    <p class="muted">Ogni negozio ha il suo database e il suo codice per i clienti.</p>
+    <p class="muted">Ogni negozio ha il suo database e il suo codice adesione, da dare ai clienti.</p>
   </div>
   <a class="btn btn-primary" href="/portale/negozi/nuovo">+ Nuovo negozio</a>
 </header>
@@ -24,7 +24,7 @@
   {#else}
   <table class="table">
     <thead>
-      <tr><th>Negozio</th><th>Codice clienti</th><th>Moduli</th><th>Stato</th><th>Creato il</th></tr>
+      <tr><th>Negozio</th><th>Codice adesione</th><th>Moduli</th><th>Stato</th><th>Creato il</th></tr>
     </thead>
     <tbody>
     {#for t in tenants}

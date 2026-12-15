@@ -27,6 +27,13 @@ class FakeAuthRepository implements AuthRepository {
     }
     final role = cleanEmail.startsWith('staff') ? UserRole.staff : UserRole.owner;
     final tenant = Tenant.fromJson(_backend.tenants.first);
-    return (tenant: tenant, role: role, accessToken: null);
+    return (tenant: tenant, role: role, tokens: null);
   }
+
+  // Con i dati finti non ci sono token: l'accesso non scade mai.
+  @override
+  Future<SignedIn> refresh(String refreshToken) async => throw const SessionExpiredException();
+
+  @override
+  Future<void> signOut(String refreshToken) async {}
 }

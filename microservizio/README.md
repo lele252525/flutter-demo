@@ -30,7 +30,7 @@ Lo schema del database è in [`database/catalogo/`](../database/catalogo/).
 ```powershell
 cd microservizio
 .\mvnw.cmd quarkus:dev    # avvio in sviluppo su http://localhost:8081 (ricarica il codice a caldo)
-.\mvnw.cmd test           # 32 test su un Postgres vero in Docker (anche con quarkus:dev acceso)
+.\mvnw.cmd test           # 39 test su un Postgres vero in Docker (anche con quarkus:dev acceso)
 .\mvnw.cmd package        # crea target/quarkus-app/quarkus-run.jar
 ```
 

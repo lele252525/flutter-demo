@@ -7,6 +7,17 @@ import 'package:app_negozi/app/session.dart';
 import 'package:app_negozi/core/l10n/app_localizations.dart';
 import 'package:app_negozi/data/models/tenant.dart';
 
+/// Rami del router visibili al cliente, nell'ordine del menu
+/// (0 vetrina, 1 promozioni, 2 profilo): dipendono dai moduli del negozio.
+List<int> customerBranches(Session? session) {
+  final tenant = session?.tenant;
+  return [
+    if (tenant?.hasModule(TenantModules.catalog) ?? false) 0,
+    if (tenant?.hasModule(TenantModules.promotions) ?? false) 1,
+    2,
+  ];
+}
+
 /// Struttura comune dell'area cliente: barra in alto e menu in basso.
 /// Le voci del menu dipendono dai moduli attivi del negozio.
 class CustomerShell extends ConsumerWidget {
@@ -24,11 +35,12 @@ class CustomerShell extends ConsumerWidget {
 
     // "branch" = posizione del ramo nel router (0 vetrina, 1 promozioni, 2 profilo)
     final items = [
-      if (tenant?.hasModule(TenantModules.catalog) ?? false)
-        (branch: 0, icon: Icons.storefront, label: l10n.navShop),
-      if (tenant?.hasModule(TenantModules.promotions) ?? false)
-        (branch: 1, icon: Icons.local_offer, label: l10n.navPromotions),
-      (branch: 2, icon: Icons.person, label: l10n.navProfile),
+      for (final branch in customerBranches(session))
+        switch (branch) {
+          0 => (branch: 0, icon: Icons.storefront, label: l10n.navShop),
+          1 => (branch: 1, icon: Icons.local_offer, label: l10n.navPromotions),
+          _ => (branch: 2, icon: Icons.person, label: l10n.navProfile),
+        },
     ];
     final selectedIndex = items.indexWhere((item) => item.branch == navigationShell.currentIndex);
 

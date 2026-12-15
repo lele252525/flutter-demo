@@ -5,6 +5,7 @@ import it.appnegozi.auth.domain.AppUser;
 import it.appnegozi.auth.domain.Membership;
 import it.appnegozi.auth.repository.AppUserRepository;
 import it.appnegozi.auth.repository.MembershipRepository;
+import it.appnegozi.auth.repository.RefreshTokenRepository;
 import it.appnegozi.auth.security.PasswordHasher;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
@@ -30,8 +31,11 @@ public class PortalUserService {
     private final PasswordHasher hasher;
     private final AuditService audit;
 
+    private final RefreshTokenRepository refreshTokens;
+
     public PortalUserService(AppUserRepository users, MembershipRepository memberships, PasswordHasher hasher,
-                             AuditService audit) {
+                             AuditService audit, RefreshTokenRepository refreshTokens) {
+        this.refreshTokens = refreshTokens;
         this.users = users;
         this.memberships = memberships;
         this.hasher = hasher;
@@ -91,6 +95,9 @@ public class PortalUserService {
         AppUser user = get(id);
         if (user.enabled != enabled) {
             user.enabled = enabled;
+            if (!enabled) {
+                refreshTokens.deleteByUser(user.id); // esce subito da tutti i telefoni
+            }
             audit.record(enabled ? "UTENTE_RIATTIVATO" : "UTENTE_DISATTIVATO", user.email, null);
         }
     }
@@ -104,6 +111,7 @@ public class PortalUserService {
         }
         AppUser user = get(id);
         user.passwordHash = hasher.hash(newPassword);
+        refreshTokens.deleteByUser(user.id); // sui telefoni servirà la password nuova
         audit.record("PASSWORD_CAMBIATA", user.email, null); // mai la password nel registro
     }
 

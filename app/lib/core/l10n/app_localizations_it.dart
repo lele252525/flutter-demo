@@ -17,10 +17,10 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get welcomeSubtitle =>
-      'Inserisci il codice del negozio oppure scansiona il QR code che trovi in cassa.';
+      'Inserisci il codice adesione del negozio oppure scansiona il QR code che trovi in cassa. Lo farai una volta sola.';
 
   @override
-  String get storeCodeLabel => 'Codice negozio';
+  String get storeCodeLabel => 'Codice adesione';
 
   @override
   String get demoCodesHint => 'Demo: OTTICAROSSI oppure BOUTIQUEANNA';
@@ -35,7 +35,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get merchantLoginButton => 'Sono un commerciante';
 
   @override
-  String get tenantNotFound => 'Nessun negozio trovato con questo codice';
+  String get tenantNotFound => 'Nessun negozio con questo codice adesione';
 
   @override
   String get loginTitle => 'Accesso commercianti';
@@ -128,4 +128,15 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get retry => 'Riprova';
+
+  @override
+  String get sessionExpiredTitle => 'Accesso scaduto';
+
+  @override
+  String sessionExpiredMessage(String store) {
+    return 'Sono passati 30 giorni dall\'ultimo accesso a $store: inserisci la password e l\'app si aprirà da sola per altri 30 giorni.';
+  }
+
+  @override
+  String get backToStart => 'Torna all\'inizio';
 }

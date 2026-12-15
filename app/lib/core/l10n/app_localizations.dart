@@ -110,13 +110,13 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeSubtitle.
   ///
   /// In it, this message translates to:
-  /// **'Inserisci il codice del negozio oppure scansiona il QR code che trovi in cassa.'**
+  /// **'Inserisci il codice adesione del negozio oppure scansiona il QR code che trovi in cassa. Lo farai una volta sola.'**
   String get welcomeSubtitle;
 
   /// No description provided for @storeCodeLabel.
   ///
   /// In it, this message translates to:
-  /// **'Codice negozio'**
+  /// **'Codice adesione'**
   String get storeCodeLabel;
 
   /// No description provided for @demoCodesHint.
@@ -146,7 +146,7 @@ abstract class AppLocalizations {
   /// No description provided for @tenantNotFound.
   ///
   /// In it, this message translates to:
-  /// **'Nessun negozio trovato con questo codice'**
+  /// **'Nessun negozio con questo codice adesione'**
   String get tenantNotFound;
 
   /// No description provided for @loginTitle.
@@ -328,6 +328,24 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Riprova'**
   String get retry;
+
+  /// No description provided for @sessionExpiredTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Accesso scaduto'**
+  String get sessionExpiredTitle;
+
+  /// No description provided for @sessionExpiredMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Sono passati 30 giorni dall\'ultimo accesso a {store}: inserisci la password e l\'app si aprirà da sola per altri 30 giorni.'**
+  String sessionExpiredMessage(String store);
+
+  /// No description provided for @backToStart.
+  ///
+  /// In it, this message translates to:
+  /// **'Torna all\'inizio'**
+  String get backToStart;
 }
 
 class _AppLocalizationsDelegate

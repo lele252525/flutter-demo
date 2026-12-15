@@ -14,7 +14,7 @@ void main() {
 
   group('FakeTenantRepository', () {
     test('trova il negozio ignorando spazi e maiuscole', () async {
-      final (:tenant, :role, accessToken: _) =
+      final (:tenant, :role, tokens: _) =
           await FakeTenantRepository(backend).joinByCode('  otticarossi ');
       expect(role, UserRole.customer);
       expect(tenant.name, 'Ottica Rossi');

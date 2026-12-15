@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:app_negozi/app/routes.dart';
 import 'package:app_negozi/app/session.dart';
+import 'package:app_negozi/core/widgets/swipe_branches.dart';
 import 'package:app_negozi/data/models/user_role.dart';
 import 'package:app_negozi/features/customer/catalog/catalog_screen.dart';
 import 'package:app_negozi/features/customer/profile/profile_screen.dart';
@@ -23,8 +24,12 @@ import 'package:app_negozi/features/onboarding/welcome/welcome_screen.dart';
 /// Decide dove può stare l'utente in base alla sessione e al ruolo
 /// (≈ un filtro di sicurezza / interceptor in Spring).
 /// Restituisce il percorso verso cui reindirizzare, oppure null per restare.
-String? appRedirect(Session? session, String location) {
+String? appRedirect(Session? session, String location, {bool needsPassword = false}) {
   final isOnboarding = location.startsWith(Routes.welcome) || location == Routes.login;
+
+  // Accesso del commerciante scaduto (30 giorni): si resta sul login finché
+  // non ridigita la password o sceglie "Torna all'inizio".
+  if (session == null && needsPassword) return location == Routes.login ? null : Routes.login;
 
   // Nessuno è entrato: si può stare solo nell'onboarding.
   if (session == null) return isOnboarding ? null : Routes.welcome;
@@ -50,12 +55,17 @@ final routerProvider = Provider<GoRouter>((ref) {
   // Avvisa il router quando la sessione cambia, così riesegue appRedirect.
   final sessionChanges = ValueNotifier<int>(0);
   ref.listen(sessionProvider, (_, _) => sessionChanges.value++);
+  ref.listen(reauthProvider, (_, _) => sessionChanges.value++);
   ref.onDispose(sessionChanges.dispose);
 
   return GoRouter(
     initialLocation: Routes.welcome,
     refreshListenable: sessionChanges,
-    redirect: (context, state) => appRedirect(ref.read(sessionProvider), state.matchedLocation),
+    redirect: (context, state) => appRedirect(
+      ref.read(sessionProvider),
+      state.matchedLocation,
+      needsPassword: ref.read(reauthProvider) != null,
+    ),
     routes: [
       // ---------- Onboarding (comune) ----------
       GoRoute(path: Routes.welcome, builder: (_, _) => const WelcomeScreen()),
@@ -64,8 +74,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.selectTenant, builder: (_, _) => const SelectTenantScreen()),
 
       // ---------- Area cliente: un ramo per ogni voce del menu in basso ----------
-      StatefulShellRoute.indexedStack(
+      // Le schede stanno in un PageView: si cambiano anche con lo swipe.
+      StatefulShellRoute(
         builder: (_, _, navigationShell) => CustomerShell(navigationShell: navigationShell),
+        navigatorContainerBuilder: (_, navigationShell, children) => SwipeBranches(
+          navigationShell: navigationShell,
+          branches: customerBranches(ref.read(sessionProvider)),
+          children: children,
+        ),
         branches: [
           StatefulShellBranch(routes: [
             GoRoute(path: Routes.shopCatalog, builder: (_, _) => const CustomerCatalogScreen()),
@@ -80,8 +96,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       // ---------- Area commerciante ----------
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (_, _, navigationShell) => MerchantShell(navigationShell: navigationShell),
+        navigatorContainerBuilder: (_, navigationShell, children) => SwipeBranches(
+          navigationShell: navigationShell,
+          branches: merchantBranches(ref.read(sessionProvider)),
+          children: children,
+        ),
         branches: [
           StatefulShellBranch(routes: [
             GoRoute(path: Routes.manageCatalog, builder: (_, _) => const MerchantCatalogScreen()),

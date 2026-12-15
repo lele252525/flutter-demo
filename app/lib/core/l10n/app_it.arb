@@ -1,32 +1,27 @@
 {
   "@@locale": "it",
   "appTitle": "App Negozi",
-
   "welcomeTitle": "Benvenuto",
-  "welcomeSubtitle": "Inserisci il codice del negozio oppure scansiona il QR code che trovi in cassa.",
-  "storeCodeLabel": "Codice negozio",
+  "welcomeSubtitle": "Inserisci il codice adesione del negozio oppure scansiona il QR code che trovi in cassa. Lo farai una volta sola.",
+  "storeCodeLabel": "Codice adesione",
   "demoCodesHint": "Demo: OTTICAROSSI oppure BOUTIQUEANNA",
   "enterButton": "Entra",
   "scanQrButton": "Scansiona QR code",
   "merchantLoginButton": "Sono un commerciante",
-  "tenantNotFound": "Nessun negozio trovato con questo codice",
-
+  "tenantNotFound": "Nessun negozio con questo codice adesione",
   "loginTitle": "Accesso commercianti",
   "emailLabel": "Email",
   "passwordLabel": "Password",
   "loginButton": "Accedi",
   "demoLoginHint": "Demo: titolare@demo.it, staff@demo.it o multi@demo.it (lavora in due negozi), password demo1234",
   "invalidCredentials": "Email o password non valide",
-
   "scanQrTitle": "Scansiona il QR code",
   "selectTenantTitle": "Scegli il negozio",
-
   "navShop": "Vetrina",
   "navCatalog": "Catalogo",
   "navPromotions": "Promozioni",
   "navStore": "Negozio",
   "navProfile": "Profilo",
-
   "customerPreview": "Anteprima cliente",
   "exitPreview": "Torna alla gestione",
   "currentStore": "Negozio attuale",
@@ -35,15 +30,23 @@
   "roleOwner": "Titolare",
   "roleStaff": "Commesso",
   "roleCustomer": "Cliente",
-
   "noProducts": "Nessun prodotto disponibile",
   "hiddenProduct": "Nascosto ai clienti",
   "addProduct": "Aggiungi prodotto",
   "storeSettingsTitle": "Impostazioni negozio",
   "staffTitle": "Staff",
-
   "comingSoon": "In costruzione",
   "genericError": "Qualcosa è andato storto. Riprova.",
   "networkError": "Impossibile contattare il server. Controlla la connessione e riprova.",
-  "retry": "Riprova"
+  "retry": "Riprova",
+  "sessionExpiredTitle": "Accesso scaduto",
+  "sessionExpiredMessage": "Sono passati 30 giorni dall'ultimo accesso a {store}: inserisci la password e l'app si aprirà da sola per altri 30 giorni.",
+  "@sessionExpiredMessage": {
+    "placeholders": {
+      "store": {
+        "type": "String"
+      }
+    }
+  },
+  "backToStart": "Torna all'inizio"
 }

@@ -51,3 +51,13 @@ class ServerException extends AppException {
   @override
   String toString() => 'ServerException($statusCode, $code)';
 }
+
+/// L'accesso automatico del commerciante non vale più: sono passati 30 giorni,
+/// oppure dal portale è stato tolto dallo staff, disattivato o gli è stata
+/// cambiata la password. Serve di nuovo la password.
+class SessionExpiredException extends AppException {
+  const SessionExpiredException();
+
+  @override
+  String toString() => 'SessionExpiredException';
+}

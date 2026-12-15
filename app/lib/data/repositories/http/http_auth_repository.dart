@@ -30,4 +30,19 @@ class HttpAuthRepository implements AuthRepository {
       _ => throw ServerException(response.statusCode, response.errorCode),
     };
   }
+
+  @override
+  Future<SignedIn> refresh(String refreshToken) async {
+    final response = await _api.post(_authUrl.resolve('/api/auth/refresh'), {'refresh_token': refreshToken});
+    return switch (response.statusCode) {
+      200 => AuthJson.signedIn(response.json),
+      401 || 400 => throw const SessionExpiredException(),
+      _ => throw ServerException(response.statusCode, response.errorCode),
+    };
+  }
+
+  @override
+  Future<void> signOut(String refreshToken) async {
+    await _api.post(_authUrl.resolve('/api/auth/logout'), {'refresh_token': refreshToken});
+  }
 }

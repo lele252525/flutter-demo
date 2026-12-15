@@ -6,7 +6,7 @@
   <div>
     <a class="back" href="/portale/negozi">← Tutti i negozi</a>
     <h1>{tenant.name}</h1>
-    <p class="muted">Codice per i clienti <code class="code-big">{tenant.slug.codiceCliente}</code>
+    <p class="muted">Codice adesione <code class="code-big">{tenant.slug.codiceCliente}</code>
       · creato il {tenant.createdAt.data}
       · {#if tenant.status.name == 'ACTIVE'}<span class="badge badge-ok">attivo</span>{#else}<span class="badge badge-off">sospeso</span>{/if}</p>
   </div>
@@ -77,7 +77,7 @@
     <section class="card">
       <h2>Stato</h2>
       {#if tenant.status.name == 'ACTIVE'}
-        <p class="muted">Il negozio è attivo: i clienti entrano con il codice e lo staff con le sue credenziali.</p>
+        <p class="muted">Il negozio è attivo: i clienti entrano con il codice adesione e lo staff con le sue credenziali.</p>
         <form method="post" action="/portale/negozi/{tenant.id}/stato"
               data-confirm="Sospendere {tenant.name}? Clienti e staff non potranno più accedere.">
           <input type="hidden" name="{inject:csrf.parameterName}" value="{inject:csrf.token}">

@@ -17,6 +17,13 @@ abstract interface class AuthRepository {
     required String password,
     String? storeCode,
   });
+
+  /// Nuovo token con il gettone di rinnovo, senza password.
+  /// Lancia SessionExpiredException se l'accesso automatico non vale più.
+  Future<SignedIn> refresh(String refreshToken);
+
+  /// "Esci": il gettone di questo telefono smette di valere sul server.
+  Future<void> signOut(String refreshToken);
 }
 
 final authRepositoryProvider = Provider<AuthRepository>(

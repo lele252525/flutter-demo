@@ -16,10 +16,11 @@
 - **Titolari e commessi:** email e password. Le password sono salvate con **bcrypt**. Email inesistente e password sbagliata danno lo **stesso errore** nello stesso tempo, così non si scopre quali email sono registrate.
 - **Clienti:** accesso come **ospite** con il solo codice del negozio; registrazione facoltativa più avanti.
 - **Token JWT** firmati RS256 dal microservizio: 8 ore per i commercianti, 30 giorni per i clienti. Il backend li verifica con la chiave pubblica (`/.well-known/jwks.json`), senza chiamare il microservizio a ogni richiesta.
-- Nell'app il token va salvato con `flutter_secure_storage` (Keychain su iOS, Keystore su Android).
+- Nell'app l'accesso è salvato con `flutter_secure_storage` (Keychain su iOS, Keystore su Android).
+- **Accesso automatico (D29):** il token dei commercianti resta di 8 ore; per non chiedere la password a ogni apertura c'è un gettone di rinnovo casuale (256 bit) valido 30 giorni dal login, che **non si allunga** con l'uso. Nel database c'è solo la sua impronta. Il microservizio lo rifiuta se l'utente è disattivato, non è più nello staff o il negozio è sospeso; il portale lo cancella quando cambia la password. "Esci" lo invalida anche sul server.
 - **In produzione:** chiavi RSA, chiave di cifratura, chiave interna e password del catalogo solo in variabili d'ambiente; HTTPS obbligatorio.
 - **Portale di amministrazione:** amministratori in una tabella separata; accesso con modulo e cookie di sessione cifrato, `HttpOnly`, `SameSite=Strict`, scadenza dopo 30 minuti di inattività; token CSRF in ogni modulo; le password dei database dei negozi sono cifrate e non vengono mai mostrate né scritte nel registro. In produzione servono `PORTAL_SESSION_KEY` e, per il primo accesso, `PORTAL_ADMIN_EMAIL`/`PORTAL_ADMIN_PASSWORD`.
-- **Da fare prima della pubblicazione:** limite ai tentativi di login e di inserimento codice (contro la forza bruta), refresh token, recupero password.
+- **Da fare prima della pubblicazione:** limite ai tentativi di login e di inserimento codice (contro la forza bruta), recupero password.
 
 ## GDPR
 

@@ -19,8 +19,11 @@ abstract interface class ProductRepository {
 
 final productRepositoryProvider = Provider<ProductRepository>(
   (ref) => AppConfig.useRealServers
-      // Il repository legge la sessione al momento della richiesta:
-      // da lì prende il backend del negozio e il token.
-      ? HttpProductRepository(ref.watch(apiClientProvider), () => ref.read(sessionProvider))
+      // A ogni richiesta chiede alla sessione il backend del negozio e un
+      // token valido: se è scaduto la sessione lo rinnova prima.
+      ? HttpProductRepository(ref.watch(apiClientProvider), ({bool forceRenew = false}) async {
+          final token = await ref.read(sessionProvider.notifier).validAccessToken(force: forceRenew);
+          return (baseUrl: ref.read(sessionProvider)?.tenant.apiBaseUrl, token: token);
+        })
       : FakeProductRepository(ref.watch(fakeBackendProvider)),
 );

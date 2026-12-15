@@ -17,7 +17,7 @@ class WelcomeViewModel extends Notifier<AsyncValue<void>> {
       final signedIn = await ref.read(tenantRepositoryProvider).joinByCode(code);
       // Non serve navigare a mano: il router vede la nuova sessione e
       // porta l'utente nell'area cliente.
-      ref.read(sessionProvider.notifier).start(signedIn);
+      await ref.read(sessionProvider.notifier).start(signedIn);
       if (ref.mounted) state = const AsyncData(null);
     } catch (error, stackTrace) {
       if (ref.mounted) state = AsyncError(error, stackTrace);

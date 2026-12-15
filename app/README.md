@@ -49,7 +49,7 @@ tutta la cartella `build`, APK compresi. Copia l'APK sul telefono e aprilo
 
 | Accesso | Credenziali |
 |---|---|
-| Cliente | codice `OTTICAROSSI` o `BOUTIQUEANNA`; per gli altri negozi il codice è nel portale, pagina **Negozi**, colonna "Codice clienti" |
+| Cliente | codice adesione `OTTICAROSSI` o `BOUTIQUEANNA`; per gli altri negozi è nel portale, pagina **Negozi**, colonna "Codice adesione" |
 | Titolare | `titolare@demo.it` / `demo1234` |
 | Commesso | `staff@demo.it` / `demo1234` |
 | Due negozi | `multi@demo.it` / `demo1234`: sceglie il negozio dopo il login |
@@ -62,3 +62,9 @@ flutter test
 dart run build_runner build   # dopo aver cambiato i modelli freezed
 flutter gen-l10n              # dopo aver cambiato i testi in lib/core/l10n
 ```
+
+## Accesso automatico
+
+- **Cliente:** il codice adesione si inserisce una volta; poi l'app si apre sempre nel negozio. "Cambia negozio" nel profilo lo dimentica.
+- **Commerciante:** dopo email e password l'app si apre da sola per **30 giorni**; poi chiede di nuovo la password (l'email è già scritta) e riparte per altri 30. "Esci" nel profilo chiude subito l'accesso.
+- Il portale toglie l'accesso automatico quando un utente viene disattivato, tolto dallo staff, gli si cambia la password o il negozio viene sospeso.

@@ -17,6 +17,6 @@ class FakeTenantRepository implements TenantRepository {
     final normalized = code.trim().toUpperCase();
     final json = _backend.tenants.where((t) => t['code'] == normalized).firstOrNull;
     if (json == null) throw TenantNotFoundException(normalized);
-    return (tenant: Tenant.fromJson(json), role: UserRole.customer, accessToken: null);
+    return (tenant: Tenant.fromJson(json), role: UserRole.customer, tokens: null);
   }
 }
