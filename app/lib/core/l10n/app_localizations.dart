@@ -346,6 +346,294 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Torna all\'inizio'**
   String get backToStart;
+
+  /// No description provided for @navStock.
+  ///
+  /// In it, this message translates to:
+  /// **'Magazzino'**
+  String get navStock;
+
+  /// No description provided for @stockSearchHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Cerca per nome, codice o codice a barre'**
+  String get stockSearchHint;
+
+  /// No description provided for @scanBarcode.
+  ///
+  /// In it, this message translates to:
+  /// **'Leggi codice a barre'**
+  String get scanBarcode;
+
+  /// No description provided for @noItems.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun articolo'**
+  String get noItems;
+
+  /// No description provided for @outOfStock.
+  ///
+  /// In it, this message translates to:
+  /// **'Esaurito'**
+  String get outOfStock;
+
+  /// No description provided for @service.
+  ///
+  /// In it, this message translates to:
+  /// **'Servizio'**
+  String get service;
+
+  /// No description provided for @receiveGoods.
+  ///
+  /// In it, this message translates to:
+  /// **'Carica merce'**
+  String get receiveGoods;
+
+  /// No description provided for @barcodeNotFound.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun articolo con il codice {code}'**
+  String barcodeNotFound(String code);
+
+  /// No description provided for @itemStock.
+  ///
+  /// In it, this message translates to:
+  /// **'Giacenza'**
+  String get itemStock;
+
+  /// No description provided for @itemPrices.
+  ///
+  /// In it, this message translates to:
+  /// **'Prezzi'**
+  String get itemPrices;
+
+  /// No description provided for @itemBarcodes.
+  ///
+  /// In it, this message translates to:
+  /// **'Codici a barre'**
+  String get itemBarcodes;
+
+  /// No description provided for @itemPacks.
+  ///
+  /// In it, this message translates to:
+  /// **'Confezioni'**
+  String get itemPacks;
+
+  /// No description provided for @packContains.
+  ///
+  /// In it, this message translates to:
+  /// **'1 {pack} = {qty} {unit}'**
+  String packContains(String pack, String qty, String unit);
+
+  /// No description provided for @recentMovements.
+  ///
+  /// In it, this message translates to:
+  /// **'Ultimi movimenti'**
+  String get recentMovements;
+
+  /// No description provided for @noMovements.
+  ///
+  /// In it, this message translates to:
+  /// **'Ancora nessun movimento'**
+  String get noMovements;
+
+  /// No description provided for @stocktake.
+  ///
+  /// In it, this message translates to:
+  /// **'Inventario'**
+  String get stocktake;
+
+  /// No description provided for @balanceAfter.
+  ///
+  /// In it, this message translates to:
+  /// **'saldo {qty}'**
+  String balanceAfter(String qty);
+
+  /// No description provided for @unitCost.
+  ///
+  /// In it, this message translates to:
+  /// **'Costo unitario'**
+  String get unitCost;
+
+  /// No description provided for @stockValue.
+  ///
+  /// In it, this message translates to:
+  /// **'Valore'**
+  String get stockValue;
+
+  /// No description provided for @sellingPrice.
+  ///
+  /// In it, this message translates to:
+  /// **'Prezzo di vendita'**
+  String get sellingPrice;
+
+  /// No description provided for @purchaseCost.
+  ///
+  /// In it, this message translates to:
+  /// **'Costo d\'acquisto'**
+  String get purchaseCost;
+
+  /// No description provided for @noStock.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna merce in magazzino'**
+  String get noStock;
+
+  /// No description provided for @receiptTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Carico merce'**
+  String get receiptTitle;
+
+  /// No description provided for @receiptWarehouse.
+  ///
+  /// In it, this message translates to:
+  /// **'Magazzino'**
+  String get receiptWarehouse;
+
+  /// No description provided for @receiptEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Leggi i codici a barre con la fotocamera o cerca gli articoli: compaiono qui sotto.'**
+  String get receiptEmpty;
+
+  /// No description provided for @searchItem.
+  ///
+  /// In it, this message translates to:
+  /// **'Cerca articolo'**
+  String get searchItem;
+
+  /// No description provided for @quantity.
+  ///
+  /// In it, this message translates to:
+  /// **'Quantità'**
+  String get quantity;
+
+  /// No description provided for @unit.
+  ///
+  /// In it, this message translates to:
+  /// **'Unità'**
+  String get unit;
+
+  /// No description provided for @unitCostOptional.
+  ///
+  /// In it, this message translates to:
+  /// **'Costo unitario (€)'**
+  String get unitCostOptional;
+
+  /// No description provided for @costAuto.
+  ///
+  /// In it, this message translates to:
+  /// **'automatico'**
+  String get costAuto;
+
+  /// No description provided for @receiptNotes.
+  ///
+  /// In it, this message translates to:
+  /// **'Note'**
+  String get receiptNotes;
+
+  /// No description provided for @confirmReceipt.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{Conferma carico (1 riga)} other{Conferma carico ({count} righe)}}'**
+  String confirmReceipt(int count);
+
+  /// No description provided for @receiptDone.
+  ///
+  /// In it, this message translates to:
+  /// **'Carico {number} registrato'**
+  String receiptDone(String number);
+
+  /// No description provided for @removeLine.
+  ///
+  /// In it, this message translates to:
+  /// **'Togli la riga'**
+  String get removeLine;
+
+  /// No description provided for @scannerTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Leggi il codice'**
+  String get scannerTitle;
+
+  /// No description provided for @scannerHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Inquadra il codice a barre'**
+  String get scannerHint;
+
+  /// No description provided for @typeCode.
+  ///
+  /// In it, this message translates to:
+  /// **'Oppure scrivi il codice'**
+  String get typeCode;
+
+  /// No description provided for @use.
+  ///
+  /// In it, this message translates to:
+  /// **'Usa'**
+  String get use;
+
+  /// No description provided for @cameraUnavailable.
+  ///
+  /// In it, this message translates to:
+  /// **'Fotocamera non disponibile: scrivi il codice qui sotto.'**
+  String get cameraUnavailable;
+
+  /// No description provided for @scannedAdded.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiunto: {name}'**
+  String scannedAdded(String name);
+
+  /// No description provided for @done.
+  ///
+  /// In it, this message translates to:
+  /// **'Fatto'**
+  String get done;
+
+  /// No description provided for @discardReceiptTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Uscire senza registrare?'**
+  String get discardReceiptTitle;
+
+  /// No description provided for @discardReceiptMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Il carico non è stato confermato: le righe andranno perse.'**
+  String get discardReceiptMessage;
+
+  /// No description provided for @discard.
+  ///
+  /// In it, this message translates to:
+  /// **'Esci'**
+  String get discard;
+
+  /// No description provided for @cancel.
+  ///
+  /// In it, this message translates to:
+  /// **'Annulla'**
+  String get cancel;
+
+  /// No description provided for @totalStock.
+  ///
+  /// In it, this message translates to:
+  /// **'In magazzino'**
+  String get totalStock;
+
+  /// No description provided for @torch.
+  ///
+  /// In it, this message translates to:
+  /// **'Torcia'**
+  String get torch;
+
+  /// No description provided for @scanShort.
+  ///
+  /// In it, this message translates to:
+  /// **'Leggi codice'**
+  String get scanShort;
 }
 
 class _AppLocalizationsDelegate

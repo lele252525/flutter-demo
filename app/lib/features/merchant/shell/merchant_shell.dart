@@ -9,9 +9,12 @@ import 'package:app_negozi/data/models/tenant.dart';
 import 'package:app_negozi/data/models/user_role.dart';
 
 /// Rami del router visibili al commerciante, nell'ordine del menu
-/// (0 catalogo, 1 promozioni, 2 negozio solo titolare, 3 profilo).
+/// (0 catalogo, 4 magazzino, 1 promozioni, 2 negozio solo titolare, 3 profilo).
+/// Il numero del ramo è la sua posizione nel router: il magazzino è arrivato
+/// per ultimo (4), ma nel menu sta subito dopo il catalogo.
 List<int> merchantBranches(Session? session) => [
       0,
+      4,
       if (session?.tenant.hasModule(TenantModules.promotions) ?? false) 1,
       if (session?.role == UserRole.owner) 2,
       3,
@@ -31,13 +34,14 @@ class MerchantShell extends ConsumerWidget {
     final tenant = session?.tenant;
 
     // "branch" = posizione del ramo nel router
-    // (0 catalogo, 1 promozioni, 2 negozio, 3 profilo)
+    // (0 catalogo, 1 promozioni, 2 negozio, 3 profilo, 4 magazzino)
     final items = [
       for (final branch in merchantBranches(session))
         switch (branch) {
           0 => (branch: 0, icon: Icons.inventory_2_outlined, label: l10n.navCatalog),
           1 => (branch: 1, icon: Icons.campaign_outlined, label: l10n.navPromotions),
           2 => (branch: 2, icon: Icons.store_outlined, label: l10n.navStore),
+          4 => (branch: 4, icon: Icons.warehouse_outlined, label: l10n.navStock),
           _ => (branch: 3, icon: Icons.person_outline, label: l10n.navProfile),
         },
     ];

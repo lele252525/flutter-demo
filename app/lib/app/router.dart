@@ -16,6 +16,9 @@ import 'package:app_negozi/features/merchant/owner/store_settings/store_settings
 import 'package:app_negozi/features/merchant/profile/profile_screen.dart';
 import 'package:app_negozi/features/merchant/promotions/promotions_screen.dart';
 import 'package:app_negozi/features/merchant/shell/merchant_shell.dart';
+import 'package:app_negozi/features/merchant/stock/item_detail_screen.dart';
+import 'package:app_negozi/features/merchant/stock/receipt/receipt_screen.dart';
+import 'package:app_negozi/features/merchant/stock/stock_screen.dart';
 import 'package:app_negozi/features/onboarding/login/login_screen.dart';
 import 'package:app_negozi/features/onboarding/scan_qr/scan_qr_screen.dart';
 import 'package:app_negozi/features/onboarding/select_tenant/select_tenant_screen.dart';
@@ -51,6 +54,10 @@ String? appRedirect(Session? session, String location, {bool needsPassword = fal
   return null;
 }
 
+/// Il navigatore principale, sopra il menu in basso: le schermate figlie che lo
+/// indicano come `parentNavigatorKey` si aprono a tutto schermo.
+final _rootNavigatorKey = GlobalKey<NavigatorState>();
+
 final routerProvider = Provider<GoRouter>((ref) {
   // Avvisa il router quando la sessione cambia, così riesegue appRedirect.
   final sessionChanges = ValueNotifier<int>(0);
@@ -59,6 +66,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(sessionChanges.dispose);
 
   return GoRouter(
+    navigatorKey: _rootNavigatorKey,
     initialLocation: Routes.welcome,
     refreshListenable: sessionChanges,
     redirect: (context, state) => appRedirect(
@@ -119,6 +127,25 @@ final routerProvider = Provider<GoRouter>((ref) {
           ]),
           StatefulShellBranch(routes: [
             GoRoute(path: Routes.manageProfile, builder: (_, _) => const MerchantProfileScreen()),
+          ]),
+          // Ramo 4: magazzino. Scheda articolo e carico coprono il menu in basso.
+          StatefulShellBranch(routes: [
+            GoRoute(
+              path: Routes.manageStock,
+              builder: (_, _) => const StockScreen(),
+              routes: [
+                GoRoute(
+                  path: 'item/:code',
+                  parentNavigatorKey: _rootNavigatorKey,
+                  builder: (_, state) => ItemDetailScreen(code: state.pathParameters['code']!),
+                ),
+                GoRoute(
+                  path: 'receipt',
+                  parentNavigatorKey: _rootNavigatorKey,
+                  builder: (_, state) => ReceiptScreen(initialItem: state.uri.queryParameters['item']),
+                ),
+              ],
+            ),
           ]),
         ],
       ),

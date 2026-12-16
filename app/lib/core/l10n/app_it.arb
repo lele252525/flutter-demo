@@ -48,5 +48,101 @@
       }
     }
   },
-  "backToStart": "Torna all'inizio"
+  "backToStart": "Torna all'inizio",
+  "navStock": "Magazzino",
+  "stockSearchHint": "Cerca per nome, codice o codice a barre",
+  "scanBarcode": "Leggi codice a barre",
+  "noItems": "Nessun articolo",
+  "outOfStock": "Esaurito",
+  "service": "Servizio",
+  "receiveGoods": "Carica merce",
+  "barcodeNotFound": "Nessun articolo con il codice {code}",
+  "@barcodeNotFound": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "itemStock": "Giacenza",
+  "itemPrices": "Prezzi",
+  "itemBarcodes": "Codici a barre",
+  "itemPacks": "Confezioni",
+  "packContains": "1 {pack} = {qty} {unit}",
+  "@packContains": {
+    "placeholders": {
+      "pack": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "recentMovements": "Ultimi movimenti",
+  "noMovements": "Ancora nessun movimento",
+  "stocktake": "Inventario",
+  "balanceAfter": "saldo {qty}",
+  "@balanceAfter": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "unitCost": "Costo unitario",
+  "stockValue": "Valore",
+  "sellingPrice": "Prezzo di vendita",
+  "purchaseCost": "Costo d'acquisto",
+  "noStock": "Nessuna merce in magazzino",
+  "receiptTitle": "Carico merce",
+  "receiptWarehouse": "Magazzino",
+  "receiptEmpty": "Leggi i codici a barre con la fotocamera o cerca gli articoli: compaiono qui sotto.",
+  "searchItem": "Cerca articolo",
+  "quantity": "Quantità",
+  "unit": "Unità",
+  "unitCostOptional": "Costo unitario (€)",
+  "costAuto": "automatico",
+  "receiptNotes": "Note",
+  "confirmReceipt": "{count, plural, =1{Conferma carico (1 riga)} other{Conferma carico ({count} righe)}}",
+  "@confirmReceipt": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "receiptDone": "Carico {number} registrato",
+  "@receiptDone": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "removeLine": "Togli la riga",
+  "scannerTitle": "Leggi il codice",
+  "scannerHint": "Inquadra il codice a barre",
+  "typeCode": "Oppure scrivi il codice",
+  "use": "Usa",
+  "cameraUnavailable": "Fotocamera non disponibile: scrivi il codice qui sotto.",
+  "scannedAdded": "Aggiunto: {name}",
+  "@scannedAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "done": "Fatto",
+  "discardReceiptTitle": "Uscire senza registrare?",
+  "discardReceiptMessage": "Il carico non è stato confermato: le righe andranno perse.",
+  "discard": "Esci",
+  "cancel": "Annulla",
+  "totalStock": "In magazzino",
+  "torch": "Torcia",
+  "scanShort": "Leggi codice"
 }

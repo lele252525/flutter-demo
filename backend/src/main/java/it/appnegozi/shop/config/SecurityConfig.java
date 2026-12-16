@@ -1,6 +1,7 @@
 package it.appnegozi.shop.config;
 
 import it.appnegozi.shop.tenancy.TenantContextFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
@@ -18,7 +19,11 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -33,11 +38,32 @@ public class SecurityConfig {
     public static final String STAFF = "STAFF";
     public static final String CUSTOMER = "CUSTOMER";
 
+    /**
+     * CORS: quali siti nel browser possono chiamare le API. Serve solo per provare
+     * l'app Flutter compilata per il web (in sviluppo); l'app sul telefono non
+     * ne ha bisogno. Vuoto (produzione) = nessun sito esterno.
+     */
+    @Bean
+    CorsConfigurationSource corsConfigurationSource(@Value("${app.cors.allowed-origin-patterns:}") List<String> patterns) {
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        List<String> allowed = patterns.stream().map(String::strip).filter(p -> !p.isEmpty()).toList();
+        if (!allowed.isEmpty()) {
+            CorsConfiguration config = new CorsConfiguration();
+            config.setAllowedOriginPatterns(allowed);
+            config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
+            config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+            config.setMaxAge(3600L);
+            source.registerCorsConfiguration("/api/**", config);
+        }
+        return source;
+    }
+
     @Bean
     @Order(2) // dopo quella del gestionale web (/gestionale/**, WebSecurityConfig)
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())                       // API senza cookie: CSRF non serve
+                .cors(cors -> {})                                   // regole dal bean corsConfigurationSource
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health/**").permitAll()

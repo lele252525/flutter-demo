@@ -5,6 +5,7 @@ import 'package:app_negozi/app/routes.dart';
 import 'package:app_negozi/app/session.dart';
 import 'package:app_negozi/data/models/tenant.dart';
 import 'package:app_negozi/data/models/user_role.dart';
+import 'package:app_negozi/features/merchant/shell/merchant_shell.dart';
 
 /// Regole di accesso alle schermate in base al ruolo (≈ test JUnit).
 void main() {
@@ -25,6 +26,10 @@ void main() {
 
   group('cliente', () {
     final session = sessionAs(UserRole.customer);
+
+    test('non può aprire il magazzino', () {
+      expect(appRedirect(session, Routes.manageStock), Routes.shopCatalog);
+    });
 
     test('dal benvenuto va alla vetrina', () {
       expect(appRedirect(session, Routes.welcome), Routes.shopCatalog);
@@ -50,6 +55,18 @@ void main() {
 
     test("può aprire l'anteprima cliente", () {
       expect(appRedirect(session, Routes.shopCatalog), isNull);
+    });
+
+    test('può aprire magazzino, scheda articolo e carico', () {
+      expect(appRedirect(session, Routes.manageStock), isNull);
+      expect(appRedirect(session, Routes.stockItem('OCC-SOLE-01')), isNull);
+      expect(appRedirect(session, Routes.manageReceipt), isNull);
+    });
+
+    test('nel menu il magazzino viene subito dopo il catalogo', () {
+      // negozio di prova senza promozioni: catalogo, magazzino, (negozio), profilo
+      expect(merchantBranches(session), [0, 4, 3]);
+      expect(merchantBranches(sessionAs(UserRole.owner)), [0, 4, 2, 3]);
     });
   });
 

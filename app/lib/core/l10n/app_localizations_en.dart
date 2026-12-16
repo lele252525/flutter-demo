@@ -139,4 +139,168 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backToStart => 'Back to start';
+
+  @override
+  String get navStock => 'Stock';
+
+  @override
+  String get stockSearchHint => 'Search by name, code or barcode';
+
+  @override
+  String get scanBarcode => 'Scan barcode';
+
+  @override
+  String get noItems => 'No items';
+
+  @override
+  String get outOfStock => 'Out of stock';
+
+  @override
+  String get service => 'Service';
+
+  @override
+  String get receiveGoods => 'Receive goods';
+
+  @override
+  String barcodeNotFound(String code) {
+    return 'No item with code $code';
+  }
+
+  @override
+  String get itemStock => 'Stock';
+
+  @override
+  String get itemPrices => 'Prices';
+
+  @override
+  String get itemBarcodes => 'Barcodes';
+
+  @override
+  String get itemPacks => 'Packs';
+
+  @override
+  String packContains(String pack, String qty, String unit) {
+    return '1 $pack = $qty $unit';
+  }
+
+  @override
+  String get recentMovements => 'Recent movements';
+
+  @override
+  String get noMovements => 'No movements yet';
+
+  @override
+  String get stocktake => 'Stocktake';
+
+  @override
+  String balanceAfter(String qty) {
+    return 'balance $qty';
+  }
+
+  @override
+  String get unitCost => 'Unit cost';
+
+  @override
+  String get stockValue => 'Value';
+
+  @override
+  String get sellingPrice => 'Selling price';
+
+  @override
+  String get purchaseCost => 'Purchase cost';
+
+  @override
+  String get noStock => 'Nothing in stock';
+
+  @override
+  String get receiptTitle => 'Receive goods';
+
+  @override
+  String get receiptWarehouse => 'Warehouse';
+
+  @override
+  String get receiptEmpty =>
+      'Scan barcodes with the camera or search for items: they appear below.';
+
+  @override
+  String get searchItem => 'Search item';
+
+  @override
+  String get quantity => 'Quantity';
+
+  @override
+  String get unit => 'Unit';
+
+  @override
+  String get unitCostOptional => 'Unit cost (€)';
+
+  @override
+  String get costAuto => 'automatic';
+
+  @override
+  String get receiptNotes => 'Notes';
+
+  @override
+  String confirmReceipt(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Confirm receipt ($count lines)',
+      one: 'Confirm receipt (1 line)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String receiptDone(String number) {
+    return 'Receipt $number saved';
+  }
+
+  @override
+  String get removeLine => 'Remove line';
+
+  @override
+  String get scannerTitle => 'Scan code';
+
+  @override
+  String get scannerHint => 'Point the camera at the barcode';
+
+  @override
+  String get typeCode => 'Or type the code';
+
+  @override
+  String get use => 'Use';
+
+  @override
+  String get cameraUnavailable => 'Camera not available: type the code below.';
+
+  @override
+  String scannedAdded(String name) {
+    return 'Added: $name';
+  }
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String get discardReceiptTitle => 'Leave without saving?';
+
+  @override
+  String get discardReceiptMessage =>
+      'The receipt has not been confirmed: the lines will be lost.';
+
+  @override
+  String get discard => 'Leave';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get totalStock => 'In stock';
+
+  @override
+  String get torch => 'Torch';
+
+  @override
+  String get scanShort => 'Scan';
 }

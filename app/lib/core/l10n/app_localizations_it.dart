@@ -139,4 +139,169 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get backToStart => 'Torna all\'inizio';
+
+  @override
+  String get navStock => 'Magazzino';
+
+  @override
+  String get stockSearchHint => 'Cerca per nome, codice o codice a barre';
+
+  @override
+  String get scanBarcode => 'Leggi codice a barre';
+
+  @override
+  String get noItems => 'Nessun articolo';
+
+  @override
+  String get outOfStock => 'Esaurito';
+
+  @override
+  String get service => 'Servizio';
+
+  @override
+  String get receiveGoods => 'Carica merce';
+
+  @override
+  String barcodeNotFound(String code) {
+    return 'Nessun articolo con il codice $code';
+  }
+
+  @override
+  String get itemStock => 'Giacenza';
+
+  @override
+  String get itemPrices => 'Prezzi';
+
+  @override
+  String get itemBarcodes => 'Codici a barre';
+
+  @override
+  String get itemPacks => 'Confezioni';
+
+  @override
+  String packContains(String pack, String qty, String unit) {
+    return '1 $pack = $qty $unit';
+  }
+
+  @override
+  String get recentMovements => 'Ultimi movimenti';
+
+  @override
+  String get noMovements => 'Ancora nessun movimento';
+
+  @override
+  String get stocktake => 'Inventario';
+
+  @override
+  String balanceAfter(String qty) {
+    return 'saldo $qty';
+  }
+
+  @override
+  String get unitCost => 'Costo unitario';
+
+  @override
+  String get stockValue => 'Valore';
+
+  @override
+  String get sellingPrice => 'Prezzo di vendita';
+
+  @override
+  String get purchaseCost => 'Costo d\'acquisto';
+
+  @override
+  String get noStock => 'Nessuna merce in magazzino';
+
+  @override
+  String get receiptTitle => 'Carico merce';
+
+  @override
+  String get receiptWarehouse => 'Magazzino';
+
+  @override
+  String get receiptEmpty =>
+      'Leggi i codici a barre con la fotocamera o cerca gli articoli: compaiono qui sotto.';
+
+  @override
+  String get searchItem => 'Cerca articolo';
+
+  @override
+  String get quantity => 'Quantità';
+
+  @override
+  String get unit => 'Unità';
+
+  @override
+  String get unitCostOptional => 'Costo unitario (€)';
+
+  @override
+  String get costAuto => 'automatico';
+
+  @override
+  String get receiptNotes => 'Note';
+
+  @override
+  String confirmReceipt(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Conferma carico ($count righe)',
+      one: 'Conferma carico (1 riga)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String receiptDone(String number) {
+    return 'Carico $number registrato';
+  }
+
+  @override
+  String get removeLine => 'Togli la riga';
+
+  @override
+  String get scannerTitle => 'Leggi il codice';
+
+  @override
+  String get scannerHint => 'Inquadra il codice a barre';
+
+  @override
+  String get typeCode => 'Oppure scrivi il codice';
+
+  @override
+  String get use => 'Usa';
+
+  @override
+  String get cameraUnavailable =>
+      'Fotocamera non disponibile: scrivi il codice qui sotto.';
+
+  @override
+  String scannedAdded(String name) {
+    return 'Aggiunto: $name';
+  }
+
+  @override
+  String get done => 'Fatto';
+
+  @override
+  String get discardReceiptTitle => 'Uscire senza registrare?';
+
+  @override
+  String get discardReceiptMessage =>
+      'Il carico non è stato confermato: le righe andranno perse.';
+
+  @override
+  String get discard => 'Esci';
+
+  @override
+  String get cancel => 'Annulla';
+
+  @override
+  String get totalStock => 'In magazzino';
+
+  @override
+  String get torch => 'Torcia';
+
+  @override
+  String get scanShort => 'Leggi codice';
 }

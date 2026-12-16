@@ -68,3 +68,18 @@ flutter gen-l10n              # dopo aver cambiato i testi in lib/core/l10n
 - **Cliente:** il codice adesione si inserisce una volta; poi l'app si apre sempre nel negozio. "Cambia negozio" nel profilo lo dimentica.
 - **Commerciante:** dopo email e password l'app si apre da sola per **30 giorni**; poi chiede di nuovo la password (l'email è già scritta) e riparte per altri 30. "Esci" nel profilo chiude subito l'accesso.
 - Il portale toglie l'accesso automatico quando un utente viene disattivato, tolto dallo staff, gli si cambia la password o il negozio viene sospeso.
+
+## Magazzino (titolare e commesso)
+
+La scheda **Magazzino** (subito dopo Catalogo) parla con il gestionale del backend
+(`/api/manage/erp`):
+
+- **elenco** con giacenza e prezzo, ricerca per nome, codice o codice a barre, esauriti in rosso;
+- **lettura del codice a barre** con la fotocamera (pacchetto `mobile_scanner`): apre la scheda dell'articolo;
+- **scheda articolo**: giacenza per magazzino con il costo (FIFO/LIFO/medio), prezzi, codici, ultimi movimenti;
+- **carico merce**: si leggono i codici uno dopo l'altro (lo stesso codice due volte = quantità +1,
+  il codice della scatola aggiunge una confezione), si controllano quantità e costi e si conferma:
+  la giacenza cambia subito. Uscendo senza confermare l'app chiede prima.
+
+Senza server (`flutter run` semplice) usa un magazzino finto in memoria.
+

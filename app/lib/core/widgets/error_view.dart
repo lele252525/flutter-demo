@@ -22,7 +22,11 @@ class ErrorView extends StatelessWidget {
           const Icon(Icons.error_outline, size: 48),
           const SizedBox(height: 12),
           Text(
-            error is NetworkException ? l10n.networkError : l10n.genericError,
+            switch (error) {
+              NetworkException() => l10n.networkError,
+              ValidationException(:final message) => message,
+              _ => l10n.genericError,
+            },
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),

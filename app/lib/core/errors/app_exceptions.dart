@@ -61,3 +61,14 @@ class SessionExpiredException extends AppException {
   @override
   String toString() => 'SessionExpiredException';
 }
+
+/// Il gestionale ha rifiutato l'operazione e spiega perché
+/// (es. "Servono altre 3 unità di …"): il messaggio si mostra così com'è.
+class ValidationException extends AppException {
+  const ValidationException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'ValidationException($message)';
+}
