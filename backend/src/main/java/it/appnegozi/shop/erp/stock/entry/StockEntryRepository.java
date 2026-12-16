@@ -132,6 +132,23 @@ public class StockEntryRepository {
                 .update();
     }
 
+    /** Movimento di produzione: ordine di origine, lavorazioni e riga del prodotto finito. */
+    public void setManufacture(String name, String workOrder, double additionalCost) {
+        jdbc.sql("update stock_entry set work_order = :wo, additional_cost = :cost where name = :n")
+                .param("wo", workOrder).param("cost", additionalCost).param("n", name).update();
+        jdbc.sql("update stock_entry_detail set is_finished_item = (t_warehouse is not null) where parent = :n")
+                .param("n", name).update();
+    }
+
+    /** Valore con cui una riga è entrata in magazzino secondo il registro. */
+    public double incomingValue(String name, java.util.UUID detail) {
+        return jdbc.sql("""
+                        select coalesce(sum(stock_value_difference), 0)::float8 from stock_ledger_entry
+                        where voucher_type = 'Stock Entry' and voucher_no = :n and voucher_detail_no = :d
+                          and actual_qty > 0 and not is_cancelled""")
+                .param("n", name).param("d", detail).query(Double.class).single();
+    }
+
     public Optional<String> parentOf(java.util.UUID detail) {
         return jdbc.sql("select parent from stock_entry_detail where name = :d").param("d", detail)
                 .query(String.class).optional();

@@ -20,7 +20,7 @@ public class ItemRepository {
             valuation_method, valuation_rate::float8, standard_rate::float8, allow_negative_stock, default_warehouse,
             has_batch_no, create_new_batch, batch_number_series, has_expiry_date, shelf_life_in_days,
             has_serial_no, serial_no_series, has_variants, variant_of,
-            safety_stock::float8, lead_time_days, min_order_qty::float8""";
+            safety_stock::float8, lead_time_days, min_order_qty::float8, is_planning_item""";
 
     /** Filtri dell'elenco. */
     public enum Filter {
@@ -154,7 +154,7 @@ public class ItemRepository {
                 barcodes(itemCode), uoms(itemCode), null,
                 rs.getBoolean(15), rs.getBoolean(16), rs.getString(17), rs.getBoolean(18), (Integer) rs.getObject(19),
                 rs.getBoolean(20), rs.getString(21), rs.getBoolean(22), rs.getString(23), attributes(itemCode),
-                rs.getDouble(24), rs.getInt(25), rs.getDouble(26), reorder(itemCode));
+                rs.getDouble(24), rs.getInt(25), rs.getDouble(26), reorder(itemCode), rs.getBoolean(27));
     }
 
     public List<Item.Barcode> barcodes(String itemCode) {
@@ -206,11 +206,11 @@ public class ItemRepository {
                             is_stock_item, disabled, valuation_method, valuation_rate, standard_rate,
                             allow_negative_stock, default_warehouse, has_batch_no, create_new_batch, batch_number_series,
                             has_expiry_date, shelf_life_in_days, has_serial_no, serial_no_series, has_variants,
-                            variant_of, safety_stock, lead_time_days, min_order_qty)
+                            variant_of, safety_stock, lead_time_days, min_order_qty, is_planning_item)
                         values (:code, :code, :name, :grp, :uom, :brand, :description, :image, :stock, :disabled,
                             :method, :valuation, :standard, :negative, :warehouse, :batch, :newBatch, :batchSeries,
                             :expiry, :shelfLife, :serial, :serialSeries, :variants, :variantOf, :safety, :leadTime,
-                            :minOrder)""")
+                            :minOrder, :planning)""")
                 .params(params(item))
                 .update();
         saveChildren(item);
@@ -226,7 +226,7 @@ public class ItemRepository {
                             has_expiry_date = :expiry, shelf_life_in_days = :shelfLife, has_serial_no = :serial,
                             serial_no_series = :serialSeries, has_variants = :variants, variant_of = :variantOf,
                             safety_stock = :safety, lead_time_days = :leadTime, min_order_qty = :minOrder,
-                            modified = now()
+                            is_planning_item = :planning, modified = now()
                         where name = :code""")
                 .params(params(item))
                 .update();
@@ -284,6 +284,7 @@ public class ItemRepository {
         map.put("standard", item.standardRate() == null ? 0.0 : item.standardRate());
         map.put("negative", Boolean.TRUE.equals(item.allowNegativeStock()));
         map.put("warehouse", item.defaultWarehouse());
+        map.put("planning", item.planning());
         map.put("batch", item.batched());
         map.put("newBatch", Boolean.TRUE.equals(item.createNewBatch()));
         map.put("batchSeries", item.batchNumberSeries());
@@ -309,7 +310,10 @@ public class ItemRepository {
         return jdbc.sql("""
                         select exists (select 1 from stock_entry_detail where item_code = :c)
                             or exists (select 1 from stock_reconciliation_item where item_code = :c)
-                            or exists (select 1 from stock_ledger_entry where item_code = :c)""")
+                            or exists (select 1 from stock_ledger_entry where item_code = :c)
+                            or exists (select 1 from bom where item = :c)
+                            or exists (select 1 from bom_item where item_code = :c)
+                            or exists (select 1 from work_order where production_item = :c)""")
                 .param("c", itemCode).query(Boolean.class).single();
     }
 

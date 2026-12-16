@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${wo.name()})}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="@{/gestionale/produzione}">← Ordini di produzione</a></p>
+        <h1 th:text="'Produzione ' + ${wo.name()}">Produzione</h1>
+        <p><span th:class="${@fmt.woStatusClass(wo.status())}" th:text="${@fmt.woStatus(wo.status())}">Bozza</span>
+          <span th:text="${@fmt.qty(wo.qty())} + ' ' + ${wo.stockUom()} + ' di ' + ${wo.itemName()}">prodotto</span>
+          <a class="muted small" th:href="@{/gestionale/articoli/{c}(c=${wo.productionItem()})}" th:text="${wo.productionItem()}">codice</a></p>
+      </div>
+      <div class="doc-actions">
+        <th:block th:if="${wo.draft()}">
+          <form th:action="@{/gestionale/produzione/{n}/conferma(n=${wo.name()})}" method="post"
+                data-confirm="Confermare la produzione? I componenti escono dal magazzino e il prodotto entra.">
+            <button class="btn btn-primary" type="submit">Conferma la produzione</button>
+          </form>
+          <form th:action="@{/gestionale/produzione/{n}/elimina(n=${wo.name()})}" method="post" data-confirm="Eliminare l'ordine in bozza?">
+            <button class="btn btn-danger" type="submit">Elimina</button>
+          </form>
+        </th:block>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+    <p class="alert" th:if="${wo.draft()}">È una bozza: i componenti sono impegnati ma il magazzino non è ancora cambiato.</p>
+
+    <dl class="facts">
+      <div><dt>Data</dt><dd th:text="${@fmt.date(wo.postingDate())}">data</dd></div>
+      <div><dt>Distinta</dt><dd><a th:href="@{/gestionale/distinte/{n}(n=${wo.bom()})}" th:text="${wo.bom()}">BOM</a></dd></div>
+      <div><dt>Magazzino</dt><dd th:text="${wo.warehouse()}">Negozio</dd></div>
+      <div><dt>Costo standard al pezzo</dt><dd th:text="${@fmt.rate(wo.standardCost())}">0</dd></div>
+      <th:block th:unless="${wo.draft()}">
+        <div><dt>Materiali</dt><dd th:text="${@fmt.money(wo.materialCost())}">0</dd></div>
+        <div><dt>Lavorazioni</dt><dd th:text="${@fmt.money(wo.operatingCost())}">0</dd></div>
+        <div><dt>Costo effettivo al pezzo</dt><dd><strong th:text="${@fmt.rate(wo.unitCost())}">0</strong></dd></div>
+        <div th:if="${wo.stockEntry()}"><dt>Movimento</dt>
+          <dd><a th:href="@{/gestionale/movimenti/{n}(n=${wo.stockEntry()})}" th:text="${wo.stockEntry()}">MAT-STE</a></dd></div>
+      </th:block>
+    </dl>
+    <p th:if="${wo.configurationDescription()}"><strong>Configurazione:</strong> <span th:text="${wo.configurationDescription()}"></span></p>
+    <p class="alert alert-error" th:if="${wo.status() == 'Reversed'}"
+       th:text="'Stornato il ' + ${#temporals.format(wo.reversedOn(), 'dd/MM/yyyy HH:mm')} + ': ' + ${wo.reversalReason()}">Stornato</p>
+
+    <!-- bozza: quantità e consumi si correggono -->
+    <form class="form card" method="post" th:if="${wo.draft()}" th:action="@{/gestionale/produzione/{n}/modifica(n=${wo.name()})}">
+      <h2>Quantità e materiali</h2>
+      <div class="grid-3">
+        <label>Quantità da produrre <input type="number" step="any" min="0" name="qty" th:value="${@fmt.input(wo.qty())}" required>
+          <span class="hint">Cambiandola, i materiali si ricalcolano dalla distinta (le correzioni restano).</span></label>
+        <label>Magazzino
+          <select name="magazzino">
+            <option th:each="w : ${warehouses}" th:value="${w.name()}" th:text="${w.name()}" th:selected="${w.name() == wo.warehouse()}">Negozio</option>
+          </select>
+        </label>
+        <label>Data <input type="date" name="data" th:value="${wo.postingDate()}"></label>
+      </div>
+      <p class="muted small">«Effettivo» è quanto si preleva davvero: aumentalo per uno scarto, mettilo a zero se il pezzo
+        non si usa (per esempio è stato sostituito: aggiungi il sostituto con un movimento di scarico).</p>
+      <table class="rows">
+        <thead><tr><th>Componente</th><th class="w-num">Da distinta</th><th class="w-num">Effettivo</th><th>Note</th></tr></thead>
+        <tbody>
+        <tr th:each="i : ${wo.items()}">
+          <td><span th:text="${i.itemName()}">componente</span> <span class="muted small" th:text="${i.itemCode()}">codice</span></td>
+          <td class="w-num num" th:text="${@fmt.qty(i.requiredQty())} + ' ' + ${i.stockUom()}">1</td>
+          <td class="w-num"><input type="number" step="any" min="0" th:name="'consumo_' + ${i.name()}"
+              th:value="${@fmt.input(i.consumedQty())}" th:aria-label="'Quantità effettiva di ' + ${i.itemCode()}"></td>
+          <td><input th:name="'nota_' + ${i.name()}" th:value="${i.remarks()}" maxlength="140" aria-label="Note"></td>
+        </tr>
+        </tbody>
+      </table>
+      <label>Note <textarea name="note" rows="2" th:text="${wo.remarks()}"></textarea></label>
+      <div class="form-foot">
+        <button class="btn" type="submit" name="azione" value="salva">Salva</button>
+        <button class="btn btn-primary" type="submit" name="azione" value="conferma"
+                data-confirm="Salvare e confermare la produzione?">Salva e conferma</button>
+      </div>
+    </form>
+
+    <!-- confermato o stornato: cosa si è prelevato -->
+    <section class="card" th:unless="${wo.draft()}">
+      <h2>Materiali prelevati</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Componente</th><th class="num">Da distinta</th><th class="num">Prelevato</th><th>Note</th></tr></thead>
+          <tbody>
+          <tr th:each="i : ${wo.items()}">
+            <td><a th:href="@{/gestionale/articoli/{c}(c=${i.itemCode()})}" th:text="${i.itemName()}">componente</a>
+              <span class="muted small" th:text="${i.itemCode()}">codice</span></td>
+            <td class="num" th:text="${@fmt.qty(i.requiredQty())} + ' ' + ${i.stockUom()}">1</td>
+            <td class="num" th:classappend="${i.consumedQty() != i.requiredQty()} ? 'minus'" th:text="${@fmt.qty(i.consumedQty())}">1</td>
+            <td class="muted small" th:text="${i.remarks()}"></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted small" th:if="${wo.remarks()}" th:text="${wo.remarks()}"></p>
+    </section>
+
+    <section class="card" th:if="${wo.status() == 'Completed' and user.isOwner()}">
+      <h2>Storno</h2>
+      <p class="muted">Se la produzione è stata registrata per errore: il prodotto esce, i componenti tornano in magazzino
+        e i costi dei movimenti successivi si ricalcolano.</p>
+      <form class="inline-form" method="post" th:action="@{/gestionale/produzione/{n}/storna(n=${wo.name()})}"
+            data-confirm="Stornare la produzione? Il magazzino torna com'era prima.">
+        <label>Motivo <input name="motivo" maxlength="500" required placeholder="es. registrata due volte"></label>
+        <button class="btn btn-danger" type="submit">Storna la produzione</button>
+      </form>
+    </section>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('produzione')}"></aside>
+</div>
+</body>
+</html>

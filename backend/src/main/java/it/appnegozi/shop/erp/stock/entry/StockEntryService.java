@@ -98,6 +98,13 @@ public class StockEntryService {
     /** Nuova bozza. */
     @Transactional
     public StockEntry create(StockEntry.Form form, String owner) {
+        if (StockEntry.MANUFACTURE.equals(form.purpose())) {
+            throw new ValidationError("Un movimento di produzione nasce solo dalla conferma di un ordine di produzione");
+        }
+        return createDraft(form, owner);
+    }
+
+    private StockEntry createDraft(StockEntry.Form form, String owner) {
         Posting posting = Posting.of(form.setPostingTime(), form.postingDate(), form.postingTime(), clock);
         String name = naming.next(NAMING_SERIES, posting.date());
         StockEntry entry = validate(name, form, posting, DocStatus.DRAFT, owner);
@@ -110,6 +117,9 @@ public class StockEntryService {
     public StockEntry update(String name, StockEntry.Form form) {
         StockEntry current = get(name);
         requireDraft(current);
+        if (StockEntry.MANUFACTURE.equals(form.purpose()) || StockEntry.MANUFACTURE.equals(current.purpose())) {
+            throw new ValidationError("Un movimento di produzione si cambia solo dall'ordine di produzione");
+        }
         Posting posting = Posting.of(form.setPostingTime(), form.postingDate(), form.postingTime(), clock);
         repository.save(validate(name, form, posting, DocStatus.DRAFT, current.owner()), false);
         return get(name);
@@ -139,10 +149,47 @@ public class StockEntryService {
         return get(name);
     }
 
+    /**
+     * Movimento di produzione di un ordine, confermato subito: righe con {@code sWarehouse}
+     * = componenti che escono, l'unica riga con {@code tWarehouse} = prodotto finito, che entra
+     * al valore dei componenti più {@code additionalCost} (lavorazioni).
+     */
+    @Transactional
+    public StockEntry createManufacture(StockEntry.Form form, String workOrder, double additionalCost, String owner) {
+        StockEntry draft = createDraft(form, owner);
+        repository.setManufacture(draft.name(), workOrder, additionalCost);
+        StockEntry entry = submit(draft.name());
+        // il costo del prodotto finito l'ha calcolato il registro: si riporta sulla riga
+        for (StockEntry.Detail d : entry.items()) {
+            if (d.tWarehouse() != null) {
+                double value = repository.incomingValue(entry.name(), d.name());
+                double rate = d.transferQty() != 0 ? value / d.transferQty() : 0;
+                repository.updateDetailRate(d.name(), rate, flt(value, CURRENCY_PRECISION), rate,
+                        flt(value, CURRENCY_PRECISION));
+            }
+        }
+        amounts.recalculateTotals(entry.name());
+        return get(entry.name());
+    }
+
+    /** Storno di un ordine di produzione: si annulla il suo movimento. */
+    @Transactional
+    public StockEntry cancelManufacture(String name) {
+        return cancelEntry(get(name));
+    }
+
     /** Annulla un movimento confermato: il registro viene stornato. */
     @Transactional
     public StockEntry cancel(String name) {
         StockEntry entry = get(name);
+        if (StockEntry.MANUFACTURE.equals(entry.purpose())) {
+            throw new ValidationError("È un movimento di produzione: si storna dall'ordine di produzione");
+        }
+        return cancelEntry(entry);
+    }
+
+    private StockEntry cancelEntry(StockEntry entry) {
+        String name = entry.name();
         if (entry.docstatus() != DocStatus.SUBMITTED.value()) {
             throw new ValidationError("Si possono annullare solo i movimenti confermati");
         }
@@ -158,6 +205,9 @@ public class StockEntryService {
         StockEntry entry = get(name);
         if (entry.docstatus() == DocStatus.SUBMITTED.value()) {
             throw new ValidationError("Un movimento confermato non si elimina: prima va annullato");
+        }
+        if (StockEntry.MANUFACTURE.equals(entry.purpose())) {
+            throw new ValidationError("Un movimento di produzione resta nello storico dell'ordine");
         }
         repository.delete(name);
     }
@@ -178,6 +228,16 @@ public class StockEntryService {
         String to = blankToNull(form.toWarehouse());
         if (MATERIAL_RECEIPT.equals(purpose)) from = null;
         if (MATERIAL_ISSUE.equals(purpose)) to = null;
+        boolean manufacture = StockEntry.MANUFACTURE.equals(purpose);
+        if (manufacture) {
+            // ogni riga dice da sola se esce (componente) o entra (prodotto finito)
+            from = null;
+            to = null;
+            long finished = form.items().stream().filter(r -> blankToNull(r.tWarehouse()) != null).count();
+            if (finished != 1) {
+                throw new ValidationError("Un movimento di produzione ha un solo prodotto finito");
+            }
+        }
 
         List<StockEntry.Detail> details = new ArrayList<>();
         List<StockEntry.Detail> previous = repository.details(name);
@@ -238,6 +298,9 @@ public class StockEntryService {
         }
         if (MATERIAL_ISSUE.equals(purpose) && s == null) {
             throw new ValidationError(where + "indica il magazzino da cui esce la merce");
+        }
+        if (StockEntry.MANUFACTURE.equals(purpose) && (s == null) == (t == null)) {
+            throw new ValidationError(where + "un componente esce da un magazzino, il prodotto finito entra in uno");
         }
         if (MATERIAL_TRANSFER.equals(purpose)) {
             if (s == null || t == null) {
@@ -501,7 +564,8 @@ public class StockEntryService {
                 StockLedgerEntry sle = sle(entry, d, d.tWarehouse());
                 sle.actualQty = d.transferQty();
                 sle.incomingRate = d.valuationRate();
-                sle.recalculateRate = d.sWarehouse() != null; // gamba in entrata di un trasferimento
+                // gamba in entrata di un trasferimento, o prodotto finito: il costo lo calcola il registro
+                sle.recalculateRate = d.sWarehouse() != null || StockEntry.MANUFACTURE.equals(entry.purpose());
                 in.add(sle);
             }
         }

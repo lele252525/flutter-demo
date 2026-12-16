@@ -44,10 +44,16 @@ public class ItemWebController {
     private final ItemVariantService variants;
     private final StockSettingsRepository settings;
     private final java.time.Clock clock;
+    private final it.appnegozi.shop.erp.manufacturing.BomService boms;
+    private final it.appnegozi.shop.erp.manufacturing.BomStructure bomStructure;
 
     public ItemWebController(ItemService items, PriceService prices, StockReports reports, Lookups lookups,
                              BatchService batches, SerialNoService serials, ItemAttributeService attributes,
-                             ItemVariantService variants, StockSettingsRepository settings, java.time.Clock clock) {
+                             ItemVariantService variants, StockSettingsRepository settings, java.time.Clock clock,
+                             it.appnegozi.shop.erp.manufacturing.BomService boms,
+                             it.appnegozi.shop.erp.manufacturing.BomStructure bomStructure) {
+        this.boms = boms;
+        this.bomStructure = bomStructure;
         this.items = items;
         this.prices = prices;
         this.reports = reports;
@@ -232,6 +238,13 @@ public class ItemWebController {
             model.addAttribute("prices", prices.itemPrices(item.itemCode(), null));
             model.addAttribute("priceLists", prices.priceLists());
             model.addAttribute("ledger", reports.stockLedger(null, null, item.itemCode(), null, 15));
+            // produzione: distinte del prodotto, dove entra come componente, cosa resterebbe orfano
+            var versions = item.template() ? List.<it.appnegozi.shop.erp.manufacturing.Bom.Summary>of()
+                    : boms.versionsOf(item.itemCode());
+            model.addAttribute("bomVersions", versions);
+            model.addAttribute("implosion", item.template() ? List.of() : bomStructure.implosion(item.itemCode()));
+            model.addAttribute("exclusive", versions.stream().anyMatch(v -> "Released".equals(v.status()))
+                    ? bomStructure.deletionAnalysis(item.itemCode()).exclusive() : List.of());
         }
         return "gestionale/articoli/modulo";
     }

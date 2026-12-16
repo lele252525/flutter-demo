@@ -146,4 +146,81 @@ public class Fmt {
     public String signedQty(double value) {
         return (value > 0 ? "+" : value < 0 ? "−" : "") + qty(Math.abs(value));
     }
+
+    // ---------- produzione ----------
+
+    public String bomStatus(String status) {
+        return switch (status == null ? "" : status) {
+            case "Draft" -> "Bozza";
+            case "Released" -> "Rilasciata";
+            case "Obsolete" -> "Obsoleta";
+            default -> status;
+        };
+    }
+
+    public String bomStatusClass(String status) {
+        return switch (status == null ? "" : status) {
+            case "Released" -> "badge badge-ok";
+            case "Obsolete" -> "badge badge-off";
+            default -> "badge badge-warn";
+        };
+    }
+
+    public String woStatus(String status) {
+        return switch (status == null ? "" : status) {
+            case "Draft" -> "Bozza";
+            case "Completed" -> "Prodotto";
+            case "Reversed" -> "Stornato";
+            default -> status;
+        };
+    }
+
+    public String woStatusClass(String status) {
+        return switch (status == null ? "" : status) {
+            case "Completed" -> "badge badge-ok";
+            case "Reversed" -> "badge badge-off";
+            default -> "badge badge-warn";
+        };
+    }
+
+    /** Vista della riga di distinta. */
+    public String bomView(String view) {
+        return switch (view == null ? "" : view) {
+            case "Technical" -> "Tecnica";
+            case "Production" -> "Produzione";
+            default -> "Tutte";
+        };
+    }
+
+    /** Minuti leggibili: 45 min, 2 h 10 min. */
+    public String minutes(double minutes) {
+        if (minutes < 60) return qty(minutes) + " min";
+        long h = (long) (minutes / 60);
+        double rest = minutes - h * 60;
+        return h + " h" + (rest >= 0.05 ? " " + qty(Math.round(rest * 10) / 10.0) + " min" : "");
+    }
+
+    /** Azione del piano fabbisogni. */
+    public String planAction(String action) {
+        return switch (action == null ? "" : action) {
+            case "PRODURRE" -> "Da produrre";
+            case "ACQUISTARE" -> "Da acquistare";
+            case "FANTASMA" -> "Fantasma";
+            case "PIANIFICAZIONE" -> "Codice fittizio";
+            default -> action;
+        };
+    }
+
+    public String costBasis(String basis) {
+        return switch (basis == null ? "" : basis) {
+            case "Last Purchase Rate" -> "Ultimo costo d'acquisto";
+            case "Item Cost" -> "Costo indicato nell'articolo";
+            default -> "Costo medio di magazzino (valorizzazione)";
+        };
+    }
+
+    /** Rientro dei livelli nelle tabelle ad albero: tre spazi per livello. */
+    public String indent(int level) {
+        return "\u00a0\u00a0\u00a0".repeat(Math.max(0, level));
+    }
 }

@@ -272,5 +272,151 @@
       }
     }
   },
-  "chooseVariant": "Scegli la variante"
+  "chooseVariant": "Scegli la variante",
+  "production": "Produzione",
+  "bomsTab": "Distinte base",
+  "workOrdersTab": "Ordini di produzione",
+  "noBoms": "Nessuna distinta base. Si creano nel gestionale web.",
+  "noWorkOrders": "Nessun ordine di produzione.",
+  "bomStatusDraft": "Bozza",
+  "bomStatusReleased": "Rilasciata",
+  "bomStatusObsolete": "Obsoleta",
+  "woStatusDraft": "Bozza",
+  "woStatusCompleted": "Prodotto",
+  "woStatusReversed": "Stornato",
+  "bomVersion": "versione {version}",
+  "@bomVersion": {
+    "placeholders": {
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "componentCount": "{count, plural, =1{1 componente} other{{count} componenti}}",
+  "@componentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "configurableBadge": "Configurabile",
+  "standardCostPerPiece": "Costo standard al pezzo",
+  "materialsLabel": "Materiali",
+  "labourLabel": "Lavorazioni",
+  "timePerPiece": "Tempo al pezzo",
+  "minutesShort": "{minutes} min",
+  "@minutesShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "bomComponents": "Componenti per {quantity}",
+  "@bomComponents": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "bomOperations": "Fasi di lavoro",
+  "optionalComponent": "facoltativo",
+  "alternativeComponent": "alternativa {group}",
+  "@alternativeComponent": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "scrapPercent": "scarto {percent} %",
+  "@scrapPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "costsByCategory": "Materiali per categoria",
+  "produce": "Produci",
+  "quantityToProduce": "Quantità da produrre",
+  "requirementsTitle": "Cosa serve",
+  "requirementLine": "serve {needed} · ce ne sono {stock}",
+  "@requirementLine": {
+    "placeholders": {
+      "needed": {
+        "type": "String"
+      },
+      "stock": {
+        "type": "String"
+      }
+    }
+  },
+  "reservedLine": "{quantity} già impegnati",
+  "@reservedLine": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "shortageLine": "mancano {quantity}",
+  "@shortageLine": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      }
+    }
+  },
+  "allAvailable": "C'è tutto: si può produrre.",
+  "somethingMissing": "Manca qualcosa: guarda i componenti in rosso.",
+  "produceNow": "Produci adesso",
+  "saveAsDraft": "Crea in bozza",
+  "productionRecorded": "Produzione registrata: {number}",
+  "@productionRecorded": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "draftOrderCreated": "Ordine {number} in bozza: i componenti sono impegnati",
+  "@draftOrderCreated": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "configurableNote": "Distinta configurabile: dall'app si produce la configurazione predefinita. Per scegliere le varianti usa il gestionale web.",
+  "draftBomNote": "Distinta in bozza: si produce solo dalla versione rilasciata.",
+  "confirmProduction": "Conferma la produzione",
+  "confirmProductionMessage": "I componenti escono dal magazzino e il prodotto entra. Confermi?",
+  "actualCostPerPiece": "Costo effettivo al pezzo",
+  "materialsUsed": "Materiali prelevati",
+  "materialsReserved": "Materiali impegnati",
+  "stockEntryLabel": "Movimento di magazzino",
+  "draftOrderNote": "È una bozza: i componenti sono impegnati ma il magazzino non è ancora cambiato.",
+  "reversedNote": "Produzione stornata: {reason}",
+  "@reversedNote": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "itemBom": "Distinta base",
+  "productionOf": "{quantity} di {item}",
+  "@productionOf": {
+    "placeholders": {
+      "quantity": {
+        "type": "String"
+      },
+      "item": {
+        "type": "String"
+      }
+    }
+  }
 }

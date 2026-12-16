@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${bom} ? ${bom.name()} : 'Nuova distinta')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="${bom} ? @{/gestionale/distinte/{n}(n=${bom.name()})} : @{/gestionale/distinte}"
+              th:text="${bom} ? '← ' + ${bom.name()} : '← Distinte base'">← Distinte base</a></p>
+        <h1 th:text="${bom} ? 'Modifica ' + ${bom.name()} : 'Nuova distinta base'">Nuova distinta base</h1>
+        <p class="muted">Componenti per il lotto indicato, fasi di lavoro e, se serve, le scelte del configuratore.
+          La bozza non si usa in produzione finché non la rilasci.</p>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <form class="form" method="post" th:object="${form}"
+          th:action="${bom} ? @{/gestionale/distinte/{n}/modifica(n=${bom.name()})} : @{/gestionale/distinte/nuova}">
+      <div class="grid-3">
+        <label th:unless="${bom}">Prodotto <input list="articoli" th:field="*{item}" required autocomplete="off"
+            placeholder="Codice dell'articolo da produrre"></label>
+        <div th:if="${bom}" class="form-static"><p>Prodotto</p>
+          <strong th:text="${bom.itemName()} + ' (' + ${bom.item()} + ')'">prodotto</strong>
+          <input type="hidden" th:field="*{item}"></div>
+        <label>Lotto standard <input type="number" step="any" min="0" th:field="*{quantity}" required>
+          <span class="hint">Le quantità dei componenti sono per questo lotto; l'attrezzaggio si spalma sul lotto.</span></label>
+        <label>Descrizione <input th:field="*{description}" maxlength="140" placeholder="es. versione con viti inox"></label>
+      </div>
+
+      <h2>Componenti</h2>
+      <p class="muted small">Tipo: «sempre» entra sempre; «facoltativa» è un accessorio da scegliere; le «alternative» con lo
+        stesso gruppo si escludono a vicenda (una sola è la predefinita). Parametro: la quantità si moltiplica per il valore
+        scelto nel configuratore (es. 2 m di cavo × L). Vista: tecnica (progetto) o produzione (prelievo).</p>
+      <div class="table-wrap">
+      <table class="rows">
+        <thead><tr>
+          <th class="w-item">Componente</th><th class="w-num">Quantità</th><th>Unità</th><th class="w-num">Scarto %</th>
+          <th>Vista</th><th>Tipo</th><th>Gruppo</th><th>Parametro</th><th>Note</th><th class="w-x"></th>
+        </tr></thead>
+        <tbody id="componenti">
+        <tr th:each="r, i : *{rows}">
+          <td class="w-item"><input class="scan" list="articoli" th:field="*{rows[__${i.index}__].itemCode}" aria-label="Componente" autocomplete="off"></td>
+          <td class="w-num"><input class="qty" type="number" step="any" min="0" th:field="*{rows[__${i.index}__].qty}" aria-label="Quantità"></td>
+          <td><select th:field="*{rows[__${i.index}__].uom}" aria-label="Unità">
+            <option value="">Del componente</option>
+            <option th:each="u : ${uoms}" th:value="${u.name()}" th:text="${u.name()}">Pz</option>
+          </select></td>
+          <td class="w-num"><input type="number" step="any" min="0" max="99.99" th:field="*{rows[__${i.index}__].scrapPct}" aria-label="Scarto percentuale"></td>
+          <td><select th:field="*{rows[__${i.index}__].bomView}" aria-label="Vista">
+            <option th:each="v : ${views}" th:value="${v}" th:text="${@fmt.bomView(v)}">Tutte</option>
+          </select></td>
+          <td><select th:field="*{rows[__${i.index}__].kind}" aria-label="Tipo di riga">
+            <option value="">Sempre</option>
+            <option value="facoltativa">Facoltativa</option>
+            <option value="alternativa">Alternativa</option>
+            <option value="predefinita">Alternativa predefinita</option>
+          </select></td>
+          <td><input th:field="*{rows[__${i.index}__].variantGroup}" aria-label="Gruppo di alternative" maxlength="60" placeholder="es. colore"></td>
+          <td><input th:field="*{rows[__${i.index}__].parameter}" aria-label="Parametro" maxlength="20" placeholder="es. L"></td>
+          <td><input th:field="*{rows[__${i.index}__].remarks}" aria-label="Note" maxlength="140"></td>
+          <td class="w-x"><button class="row-x" type="button" aria-label="Togli la riga">×</button></td>
+        </tr>
+        </tbody>
+      </table>
+      </div>
+      <p><button class="btn btn-ghost" type="button" data-add-row="componenti">+ Aggiungi un componente</button></p>
+
+      <h2>Fasi di lavoro</h2>
+      <p class="muted small">Nell'ordine in cui si fanno. Attrezzaggio: minuti una volta per lotto; per pezzo: minuti per ogni pezzo.
+        Il costo viene dal centro di lavoro (€/ora, oppure €/pezzo se è un terzista).
+        <a th:href="@{/gestionale/centri-lavoro}">Centri di lavoro</a></p>
+      <table class="rows">
+        <thead><tr><th>Centro di lavoro</th><th>Descrizione</th><th class="w-num">Attrezzaggio (min)</th>
+          <th class="w-num">Per pezzo (min)</th><th>Attrezzi</th><th class="w-x"></th></tr></thead>
+        <tbody id="fasi">
+        <tr th:each="o, i : *{operations}">
+          <td><select th:field="*{operations[__${i.index}__].workstation}" aria-label="Centro di lavoro">
+            <option value="">—</option>
+            <option th:each="w : ${workstationOptions}" th:value="${w.name()}"
+                    th:text="${w.workstationName()} + (${w.isExternal()} ? ' (terzista)' : '')">Centro</option>
+          </select></td>
+          <td><input th:field="*{operations[__${i.index}__].description}" aria-label="Descrizione della fase" maxlength="140"></td>
+          <td class="w-num"><input type="number" step="any" min="0" th:field="*{operations[__${i.index}__].setupTime}" aria-label="Attrezzaggio in minuti"></td>
+          <td class="w-num"><input type="number" step="any" min="0" th:field="*{operations[__${i.index}__].timePerUnit}" aria-label="Minuti per pezzo"></td>
+          <td><input th:field="*{operations[__${i.index}__].tools}" aria-label="Attrezzi" maxlength="140"></td>
+          <td class="w-x"><button class="row-x" type="button" aria-label="Togli la fase">×</button></td>
+        </tr>
+        </tbody>
+      </table>
+      <p><button class="btn btn-ghost" type="button" data-add-row="fasi">+ Aggiungi una fase</button></p>
+
+      <details th:open="${!form.parameters.?[code != null and !code.isBlank()].isEmpty() or !form.constraints.?[ifItem != null and !ifItem.isBlank()].isEmpty()}">
+        <summary><strong>Configuratore: parametri e vincoli</strong></summary>
+        <h3>Parametri</h3>
+        <p class="muted small">Un valore che si sceglie quando si produce (es. L = lunghezza in metri), con i limiti.
+          Codice: lettere maiuscole, cifre e trattino basso.</p>
+        <table class="rows">
+          <thead><tr><th>Codice</th><th>Descrizione</th><th>Unità</th><th class="w-num">Minimo</th><th class="w-num">Massimo</th>
+            <th class="w-num">Predefinito</th><th class="w-x"></th></tr></thead>
+          <tbody id="parametri">
+          <tr th:each="p, i : *{parameters}">
+            <td><input th:field="*{parameters[__${i.index}__].code}" aria-label="Codice del parametro" maxlength="20"></td>
+            <td><input th:field="*{parameters[__${i.index}__].description}" aria-label="Descrizione" maxlength="140"></td>
+            <td><input th:field="*{parameters[__${i.index}__].uom}" aria-label="Unità" maxlength="20"></td>
+            <td class="w-num"><input type="number" step="any" th:field="*{parameters[__${i.index}__].minValue}" aria-label="Minimo"></td>
+            <td class="w-num"><input type="number" step="any" th:field="*{parameters[__${i.index}__].maxValue}" aria-label="Massimo"></td>
+            <td class="w-num"><input type="number" step="any" th:field="*{parameters[__${i.index}__].defaultValue}" aria-label="Predefinito"></td>
+            <td class="w-x"><button class="row-x" type="button" aria-label="Togli il parametro">×</button></td>
+          </tr>
+          </tbody>
+        </table>
+        <p><button class="btn btn-ghost" type="button" data-add-row="parametri">+ Aggiungi un parametro</button></p>
+
+        <h3>Vincoli</h3>
+        <p class="muted small">Se c'è il primo componente, il secondo è richiesto (entra da solo) o escluso (errore).</p>
+        <table class="rows">
+          <thead><tr><th>Se c'è</th><th>Allora</th><th>Componente</th><th>Note</th><th class="w-x"></th></tr></thead>
+          <tbody id="vincoli">
+          <tr th:each="c, i : *{constraints}">
+            <td><input list="articoli" th:field="*{constraints[__${i.index}__].ifItem}" aria-label="Se c'è il componente" autocomplete="off"></td>
+            <td><select th:field="*{constraints[__${i.index}__].constraintType}" aria-label="Tipo di vincolo">
+              <option value="Requires">richiede</option>
+              <option value="Excludes">esclude</option>
+            </select></td>
+            <td><input list="articoli" th:field="*{constraints[__${i.index}__].thenItem}" aria-label="Componente richiesto o escluso" autocomplete="off"></td>
+            <td><input th:field="*{constraints[__${i.index}__].remarks}" aria-label="Note" maxlength="140"></td>
+            <td class="w-x"><button class="row-x" type="button" aria-label="Togli il vincolo">×</button></td>
+          </tr>
+          </tbody>
+        </table>
+        <p><button class="btn btn-ghost" type="button" data-add-row="vincoli">+ Aggiungi un vincolo</button></p>
+      </details>
+
+      <label>Note <textarea th:field="*{remarks}" rows="2"></textarea></label>
+      <datalist id="articoli">
+        <option th:each="it : ${itemOptions}" th:value="${it.itemCode()}" th:text="${it.itemName()}"></option>
+      </datalist>
+
+      <div class="form-foot">
+        <button class="btn btn-primary" type="submit" name="azione" value="bozza">Salva la bozza</button>
+        <button class="btn" type="submit" name="azione" value="rilascia"
+                data-confirm="Rilasciare la distinta? Dopo non si modifica più: per cambiarla si fa una nuova versione.">Salva e rilascia</button>
+        <span class="hint">Rilasciando una nuova versione, quella rilasciata prima diventa obsoleta.</span>
+      </div>
+    </form>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('distinte')}"></aside>
+</div>
+</body>
+</html>

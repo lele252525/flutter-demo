@@ -47,7 +47,10 @@ public record Item(
         Double safetyStock,
         Integer leadTimeDays,
         Double minOrderQty,
-        List<Reorder> reorderLevels) {
+        List<Reorder> reorderLevels,
+        // ---- distinta base ----
+        /** Codice fittizio (famiglia, prodotto medio): ha una distinta di pianificazione, non si tiene a magazzino. */
+        Boolean isPlanningItem) {
 
     /** Codice a barre (Item Barcode). {@code uom}: la confezione che rappresenta (es. "Conf" da 6). */
     public record Barcode(String barcode, String barcodeType, String uom) {
@@ -84,6 +87,10 @@ public record Item(
         return Boolean.TRUE.equals(hasSerialNo);
     }
 
+    public boolean planning() {
+        return Boolean.TRUE.equals(isPlanningItem);
+    }
+
     public boolean template() {
         return Boolean.TRUE.equals(hasVariants);
     }
@@ -102,7 +109,7 @@ public record Item(
                 valuationMethod, valuationRate, standardRate, allowNegativeStock, defaultWarehouse, barcodes, uoms, null,
                 hasBatchNo, createNewBatch, batchNumberSeries, hasExpiryDate, shelfLifeInDays, hasSerialNo,
                 serialNoSeries, hasVariants, variantOf, attributes, safetyStock, leadTimeDays, minOrderQty,
-                reorderLevels);
+                reorderLevels, isPlanningItem);
     }
 
     /** La variante di un modello: copia i campi del modello con codice, nome, attributi e codici propri. */
@@ -110,6 +117,7 @@ public record Item(
         return new Item(code, name, itemGroup, stockUom, brand, description, image, isStockItem, false,
                 valuationMethod, valuationRate, standardRate, allowNegativeStock, defaultWarehouse, ownBarcodes, uoms,
                 null, hasBatchNo, createNewBatch, batchNumberSeries, hasExpiryDate, shelfLifeInDays, hasSerialNo,
-                serialNoSeries, false, itemCode, values, safetyStock, leadTimeDays, minOrderQty, reorderLevels);
+                serialNoSeries, false, itemCode, values, safetyStock, leadTimeDays, minOrderQty, reorderLevels,
+                false);
     }
 }

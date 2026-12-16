@@ -85,5 +85,16 @@ La scheda **Magazzino** (subito dopo Catalogo) parla con il gestionale del backe
   Un **modello** fa scegliere la variante; gli articoli **a lotti** chiedono lotto e scadenza
   (o lo creano da soli); quelli **con numeri di serie** si leggono pezzo per pezzo con la fotocamera.
 
-Senza server (`flutter run` semplice) usa un magazzino finto in memoria.
+Dal pulsante **Produzione** (in alto nel Magazzino, o dalla scheda di un prodotto con distinta):
+
+- **distinte base** con costo standard al pezzo (materiali, lavorazioni, tempo), componenti, fasi
+  e materiali per categoria;
+- **Produci**: si scrive la quantità e si vede subito cosa serve e cosa manca; "Produci adesso"
+  scarica i componenti e carica il prodotto, "Crea in bozza" impegna soltanto i componenti;
+- **ordini di produzione** con i materiali prelevati e il costo effettivo; la bozza si conferma dalla sua scheda.
+
+Configuratore, modifica delle distinte, correzione dei consumi e storno si fanno nel gestionale web.
+
+Senza server (`flutter run` semplice) usa un magazzino finto in memoria, con una distinta finta
+(occhiale da vista = montatura + 2 lenti + montaggio) che muove davvero le giacenze finte.
 

@@ -38,7 +38,13 @@ public record StockEntry(
     /** Trasferimento tra due magazzini del negozio. */
     public static final String MATERIAL_TRANSFER = "Material Transfer";
 
-    public static final List<String> PURPOSES = List.of(MATERIAL_RECEIPT, MATERIAL_ISSUE, MATERIAL_TRANSFER);
+    /**
+     * Produzione: i componenti escono, il prodotto finito entra al valore dei componenti più
+     * le lavorazioni. Lo crea solo l'ordine di produzione.
+     */
+    public static final String MANUFACTURE = "Manufacture";
+
+    public static final List<String> PURPOSES = List.of(MATERIAL_RECEIPT, MATERIAL_ISSUE, MATERIAL_TRANSFER, MANUFACTURE);
 
     /** Riga (Stock Entry Detail). I costi sono per unità di magazzino, come in ERPNext. */
     public record Detail(

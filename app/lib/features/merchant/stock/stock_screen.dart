@@ -149,6 +149,12 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                   icon: const Icon(Icons.qr_code_scanner),
                   onPressed: _scan,
                 ),
+                IconButton(
+                  key: const Key('open-production'),
+                  tooltip: l10n.production,
+                  icon: const Icon(Icons.precision_manufacturing_outlined),
+                  onPressed: () => context.push(Routes.manageProduction),
+                ),
               ],
             ),
           ),

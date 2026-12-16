@@ -6,7 +6,9 @@ import 'package:app_negozi/app/routes.dart';
 import 'package:app_negozi/core/l10n/app_localizations.dart';
 import 'package:app_negozi/core/utils/formatters.dart';
 import 'package:app_negozi/core/widgets/error_view.dart';
+import 'package:app_negozi/data/models/manufacturing.dart';
 import 'package:app_negozi/data/models/stock.dart';
+import 'package:app_negozi/features/merchant/production/production_providers.dart';
 import 'package:app_negozi/features/merchant/stock/stock_providers.dart';
 import 'package:app_negozi/features/merchant/stock/stock_screen.dart' show expiryText;
 
@@ -109,6 +111,24 @@ class _ItemBody extends ConsumerWidget {
         ),
         if (item.description case final description? when description.isNotEmpty)
           Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: Text(description)),
+
+        // distinta base: c'è solo per i prodotti che si fabbricano (mai per un modello)
+        if (!item.isTemplate)
+          if (ref.watch(bomsOfItemProvider(item.code)).value case final boms? when boms.isNotEmpty) ...[
+            _Section(l10n.itemBom),
+            for (final b in boms)
+              ListTile(
+                leading: const Icon(Icons.account_tree_outlined),
+                title: Text('${b.name} · ${l10n.bomVersion(b.version)}'),
+                subtitle: Text(l10n.componentCount(b.components)),
+                trailing: Text(switch (b.status) {
+                  BomStatus.released => l10n.bomStatusReleased,
+                  BomStatus.draft => l10n.bomStatusDraft,
+                  BomStatus.obsolete => l10n.bomStatusObsolete,
+                }),
+                onTap: () => context.push(Routes.bom(b.name)),
+              ),
+          ],
 
         if (item.isStockItem && !item.isTemplate) ...[
           _Section(l10n.itemStock),

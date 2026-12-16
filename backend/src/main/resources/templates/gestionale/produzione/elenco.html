@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Ordini di produzione')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Ordini di produzione</h1>
+        <p class="muted">In bozza impegnano i componenti; confermati scaricano i componenti e caricano il prodotto
+          al costo effettivo (materiali più lavorazioni).</p>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <section class="card" th:unless="${released.isEmpty()}">
+      <h2>Nuovo ordine</h2>
+      <form class="inline-form" method="get" th:action="@{/gestionale/produzione/nuovo}">
+        <label>Prodotto
+          <select name="distinta">
+            <option th:each="b : ${released}" th:value="${b.name()}" th:text="${b.itemName()} + ' (' + ${b.item()} + ')'">prodotto</option>
+          </select>
+        </label>
+        <button class="btn btn-primary" type="submit">Vedi fabbisogni e produci</button>
+      </form>
+      <p class="hint">Si apre la distinta rilasciata del prodotto: controlli se c'è tutto e registri la produzione.</p>
+    </section>
+
+    <form class="filters" method="get" th:action="@{/gestionale/produzione}">
+      <label>Articolo <input type="search" name="articolo" th:value="${articolo}" placeholder="Codice del prodotto"></label>
+      <label>Stato
+        <select name="stato" data-autosubmit>
+          <option value="">Tutti</option>
+          <option value="Draft" th:selected="${stato == 'Draft'}">Bozze</option>
+          <option value="Completed" th:selected="${stato == 'Completed'}">Prodotti</option>
+          <option value="Reversed" th:selected="${stato == 'Reversed'}">Stornati</option>
+        </select>
+      </label>
+      <label>Anno <input type="number" name="anno" min="2000" max="2100" th:value="${anno}"></label>
+      <button class="btn" type="submit">Filtra</button>
+    </form>
+
+    <p class="muted" th:if="${rows.isEmpty()}">Nessun ordine di produzione.</p>
+    <div class="table-wrap" th:unless="${rows.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Ordine</th><th>Data</th><th>Prodotto</th><th class="num">Quantità</th><th>Magazzino</th>
+          <th>Stato</th><th class="num">Costo standard</th><th class="num">Costo effettivo</th></tr></thead>
+        <tbody>
+        <tr th:each="w : ${rows}">
+          <td><a th:href="@{/gestionale/produzione/{n}(n=${w.name()})}" th:text="${w.name()}">MFG-WO</a></td>
+          <td th:text="${@fmt.date(w.postingDate())}">data</td>
+          <td><span th:text="${w.itemName()}">prodotto</span> <span class="muted small" th:text="${w.productionItem()}">codice</span>
+            <div class="muted small" th:if="${w.configurationDescription()}" th:text="${w.configurationDescription()}"></div></td>
+          <td class="num" th:text="${@fmt.qty(w.qty())} + ' ' + ${w.stockUom()}">1</td>
+          <td th:text="${w.warehouse()}">Negozio</td>
+          <td><span th:class="${@fmt.woStatusClass(w.status())}" th:text="${@fmt.woStatus(w.status())}">Bozza</span></td>
+          <td class="num" th:text="${@fmt.rate(w.standardCost())}">0</td>
+          <td class="num" th:text="${w.status() == 'Completed'} ? ${@fmt.rate(w.unitCost())} : ''"></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('produzione')}"></aside>
+</div>
+</body>
+</html>

@@ -25,6 +25,15 @@ abstract final class Routes {
   /// Scheda di un articolo: /manage/stock/item/CODICE
   static String stockItem(String code) => '$manageStock/item/${Uri.encodeComponent(code)}';
 
+  // Produzione (dentro il magazzino)
+  static const manageProduction = '/manage/stock/production';
+
+  /// Scheda di una distinta: /manage/stock/production/bom/BOM-X-001
+  static String bom(String name) => '$manageProduction/bom/${Uri.encodeComponent(name)}';
+
+  /// Scheda di un ordine di produzione: /manage/stock/production/order/MFG-WO-2026-00001
+  static String workOrder(String name) => '$manageProduction/order/${Uri.encodeComponent(name)}';
+
   /// Carico che parte già con un articolo: /manage/stock/receipt?item=CODICE
   static String receiptFor(String code) => Uri(path: manageReceipt, queryParameters: {'item': code}).toString();
 }

@@ -227,6 +227,20 @@ public class StockLedgerRepository {
                 .update();
     }
 
+    /**
+     * Movimento di produzione: valore dei componenti usciti (dal registro) più le lavorazioni.
+     * Vuoto se il movimento non è di produzione.
+     */
+    public Optional<Double> manufacturedValue(String voucherNo) {
+        return jdbc.sql("""
+                        select (se.additional_cost + coalesce((
+                                   select sum(abs(sle.stock_value_difference)) from stock_ledger_entry sle
+                                   where sle.voucher_type = 'Stock Entry' and sle.voucher_no = se.name
+                                     and sle.actual_qty < 0 and not sle.is_cancelled), 0))::float8
+                        from stock_entry se where se.name = :n and se.purpose = 'Manufacture'""")
+                .param("n", voucherNo).query(Double.class).optional();
+    }
+
     /** {@code check_if_allow_zero_valuation_rate} per le righe dei movimenti. */
     public boolean allowZeroValuationRate(String voucherType, UUID voucherDetailNo) {
         if (!"Stock Entry".equals(voucherType) || voucherDetailNo == null) {

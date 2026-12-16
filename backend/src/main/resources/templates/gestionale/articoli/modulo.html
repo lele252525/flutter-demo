@@ -116,6 +116,52 @@
       </form>
     </section>
 
+    <section class="card" id="produzione" th:if="${item != null and !item.template()}">
+      <h2>Produzione</h2>
+      <p class="muted" th:if="${bomVersions.isEmpty() and implosion.isEmpty()}">Questo articolo non ha una distinta base e non entra
+        in nessuna. <a th:if="${user.isOwner()}" th:href="@{/gestionale/distinte/nuova(articolo=${item.itemCode()})}">Crea la distinta</a></p>
+      <th:block th:unless="${bomVersions.isEmpty()}">
+        <h3>Distinte di questo prodotto</h3>
+        <ul class="list-inline">
+          <li th:each="v : ${bomVersions}"><a th:href="@{/gestionale/distinte/{n}(n=${v.name()})}" th:text="${v.name()}">BOM</a>
+            <span th:class="${@fmt.bomStatusClass(v.status())}" th:text="${@fmt.bomStatus(v.status())}">Bozza</span></li>
+        </ul>
+      </th:block>
+      <p th:if="${bomVersions.isEmpty() and !implosion.isEmpty() and user.isOwner()}">
+        <a class="btn btn-small" th:href="@{/gestionale/distinte/nuova(articolo=${item.itemCode()})}">Crea la distinta</a></p>
+      <th:block th:unless="${implosion.isEmpty()}">
+        <h3>Dove finisce (implosione)</h3>
+        <p class="muted small">I prodotti che lo contengono, a ogni livello, con quanto ne serve per un pezzo.</p>
+        <table class="table">
+          <thead><tr><th class="num">Livello</th><th>Prodotto</th><th class="num">Ne serve per pezzo</th><th></th></tr></thead>
+          <tbody>
+          <tr th:each="a : ${implosion}">
+            <td class="num" th:text="${a.level()}">1</td>
+            <td><a th:href="@{/gestionale/articoli/{c}(c=${a.itemCode()})}" th:text="${a.itemName()}">prodotto</a>
+              <span class="muted small" th:text="${a.itemCode()}">codice</span></td>
+            <td class="num" th:text="${@fmt.qty(a.qtyPerUnit())} + ' ' + ${item.stockUom()}">1</td>
+            <td><span class="tag" th:if="${a.direct()}">Diretto</span><span class="tag" th:if="${a.conditioned()}">Se scelto</span></td>
+          </tr>
+          </tbody>
+        </table>
+      </th:block>
+      <th:block th:unless="${exclusive.isEmpty()}">
+        <h3>Prima di eliminare</h3>
+        <p class="muted small">Componenti che servono solo a questo prodotto: se lo togli di produzione, restano inutilizzati.</p>
+        <table class="table">
+          <thead><tr><th>Componente</th><th class="num">Per pezzo</th><th class="num">In magazzino</th></tr></thead>
+          <tbody>
+          <tr th:each="e : ${exclusive}">
+            <td><a th:href="@{/gestionale/articoli/{c}(c=${e.itemCode()})}" th:text="${e.itemName()}">componente</a>
+              <span class="tag" th:if="${e.hasBom()}">Semilavorato</span></td>
+            <td class="num" th:text="${@fmt.qty(e.qty())}">1</td>
+            <td class="num" th:text="${@fmt.qty(e.stock())}">0</td>
+          </tr>
+          </tbody>
+        </table>
+      </th:block>
+    </section>
+
     <form class="form card" method="post" th:object="${form}"
           th:action="${item} ? @{/gestionale/articoli/{c}(c=${item.itemCode()})} : @{/gestionale/articoli/nuovo}">
       <h2>Dati dell'articolo</h2>
@@ -159,6 +205,8 @@
       <fieldset>
         <legend>Magazzino</legend>
         <label class="check"><input type="checkbox" th:field="*{stockItem}"> Si tiene a magazzino (togli la spunta per i servizi)</label>
+        <label class="check"><input type="checkbox" th:field="*{planningItem}"> Codice fittizio: una famiglia per il piano dei fabbisogni
+          (non si tiene a magazzino e non si produce)</label>
         <label class="check"><input type="checkbox" th:field="*{allowNegativeStock}"> Si può vendere anche se risulta esaurito</label>
       </fieldset>
       <div class="grid-3">

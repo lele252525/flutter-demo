@@ -470,4 +470,189 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chooseVariant => 'Choose the variant';
+
+  @override
+  String get production => 'Production';
+
+  @override
+  String get bomsTab => 'Bills of materials';
+
+  @override
+  String get workOrdersTab => 'Production orders';
+
+  @override
+  String get noBoms =>
+      'No bills of materials yet. Create them in the web back office.';
+
+  @override
+  String get noWorkOrders => 'No production orders.';
+
+  @override
+  String get bomStatusDraft => 'Draft';
+
+  @override
+  String get bomStatusReleased => 'Released';
+
+  @override
+  String get bomStatusObsolete => 'Obsolete';
+
+  @override
+  String get woStatusDraft => 'Draft';
+
+  @override
+  String get woStatusCompleted => 'Produced';
+
+  @override
+  String get woStatusReversed => 'Reversed';
+
+  @override
+  String bomVersion(int version) {
+    return 'version $version';
+  }
+
+  @override
+  String componentCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count components',
+      one: '1 component',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get configurableBadge => 'Configurable';
+
+  @override
+  String get standardCostPerPiece => 'Standard cost per piece';
+
+  @override
+  String get materialsLabel => 'Materials';
+
+  @override
+  String get labourLabel => 'Labour';
+
+  @override
+  String get timePerPiece => 'Time per piece';
+
+  @override
+  String minutesShort(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String bomComponents(String quantity) {
+    return 'Components for $quantity';
+  }
+
+  @override
+  String get bomOperations => 'Operations';
+
+  @override
+  String get optionalComponent => 'optional';
+
+  @override
+  String alternativeComponent(String group) {
+    return 'alternative $group';
+  }
+
+  @override
+  String scrapPercent(String percent) {
+    return 'scrap $percent %';
+  }
+
+  @override
+  String get costsByCategory => 'Materials by category';
+
+  @override
+  String get produce => 'Produce';
+
+  @override
+  String get quantityToProduce => 'Quantity to produce';
+
+  @override
+  String get requirementsTitle => 'What you need';
+
+  @override
+  String requirementLine(String needed, String stock) {
+    return 'need $needed · in stock $stock';
+  }
+
+  @override
+  String reservedLine(String quantity) {
+    return '$quantity already reserved';
+  }
+
+  @override
+  String shortageLine(String quantity) {
+    return '$quantity missing';
+  }
+
+  @override
+  String get allAvailable => 'Everything is available.';
+
+  @override
+  String get somethingMissing =>
+      'Something is missing: check the components in red.';
+
+  @override
+  String get produceNow => 'Produce now';
+
+  @override
+  String get saveAsDraft => 'Save as draft';
+
+  @override
+  String productionRecorded(String number) {
+    return 'Production recorded: $number';
+  }
+
+  @override
+  String draftOrderCreated(String number) {
+    return 'Order $number saved as draft: components reserved';
+  }
+
+  @override
+  String get configurableNote =>
+      'Configurable bill of materials: the app produces the default configuration. Use the web back office to choose variants.';
+
+  @override
+  String get draftBomNote =>
+      'Draft bill of materials: only the released version can be produced.';
+
+  @override
+  String get confirmProduction => 'Confirm production';
+
+  @override
+  String get confirmProductionMessage =>
+      'Components leave the warehouse and the product comes in. Confirm?';
+
+  @override
+  String get actualCostPerPiece => 'Actual cost per piece';
+
+  @override
+  String get materialsUsed => 'Materials used';
+
+  @override
+  String get materialsReserved => 'Reserved materials';
+
+  @override
+  String get stockEntryLabel => 'Stock entry';
+
+  @override
+  String get draftOrderNote =>
+      'This is a draft: components are reserved but stock has not changed yet.';
+
+  @override
+  String reversedNote(String reason) {
+    return 'Production reversed: $reason';
+  }
+
+  @override
+  String get itemBom => 'Bill of materials';
+
+  @override
+  String productionOf(String quantity, String item) {
+    return '$quantity of $item';
+  }
 }

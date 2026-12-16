@@ -207,8 +207,17 @@ public class ItemService {
             throw new ValidationError("Un articolo con numeri di serie si conta a pezzi: scegli un'unità senza decimali");
         }
 
+        // ---- codice fittizio: serve solo alla pianificazione ----
+        boolean planning = form.planning();
+        if (planning && (form.stockItem() || batch || serial)) {
+            throw new ValidationError("Un codice fittizio non si tiene a magazzino: togli la spunta \"si tiene a magazzino\"");
+        }
+
         // ---- varianti (validate_has_variants, validate_variant_attributes) ----
         boolean template = form.template();
+        if (planning && (template || !blank(form.variantOf()))) {
+            throw new ValidationError("Un codice fittizio non può essere un modello o una variante");
+        }
         String variantOf = blank(form.variantOf()) ? null : form.variantOf().strip();
         List<Item.VariantAttribute> attrs = new ArrayList<>();
         if (template && variantOf != null) {
@@ -283,7 +292,7 @@ public class ItemService {
                 defaultWarehouse, barcodes, uoms, form.openingStock(),
                 batch, batch && newBatch, batch ? blankToNull(form.batchNumberSeries()) : null, expiry, shelfLife,
                 serial, serial ? blankToNull(form.serialNoSeries()) : null,
-                template, variantOf, attrs, safety, leadTime, minOrder, reorder);
+                template, variantOf, attrs, safety, leadTime, minOrder, reorder, planning);
     }
 
     /**

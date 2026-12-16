@@ -39,6 +39,7 @@ public class ItemWebForm {
     private Double safetyStock;
     private Integer leadTimeDays;
     private Double minOrderQty;
+    private boolean planningItem;
     private List<ReorderRow> reorderLevels = new ArrayList<>();
 
     public static class BarcodeRow {
@@ -136,6 +137,7 @@ public class ItemWebForm {
         f.safetyStock = item.safetyStock();
         f.leadTimeDays = item.leadTimeDays();
         f.minOrderQty = item.minOrderQty();
+        f.planningItem = item.planning();
         for (Item.Reorder r : item.reorderOrEmpty()) {
             ReorderRow row = new ReorderRow();
             row.warehouse = r.warehouse();
@@ -166,7 +168,8 @@ public class ItemWebForm {
                         .map(r -> new Item.Reorder(r.warehouse,
                                 r.warehouseReorderLevel == null ? 0 : r.warehouseReorderLevel,
                                 r.warehouseReorderQty == null ? 0 : r.warehouseReorderQty, r.materialRequestType))
-                        .toList());
+                        .toList(),
+                planningItem);
     }
 
     /** Righe vuote in fondo, da riempire nel modulo. */
@@ -235,6 +238,8 @@ public class ItemWebForm {
     public void setLeadTimeDays(Integer v) { this.leadTimeDays = v; }
     public Double getMinOrderQty() { return minOrderQty; }
     public void setMinOrderQty(Double v) { this.minOrderQty = v; }
+    public boolean isPlanningItem() { return planningItem; }
+    public void setPlanningItem(boolean v) { this.planningItem = v; }
     public List<ReorderRow> getReorderLevels() { return reorderLevels; }
     public void setReorderLevels(List<ReorderRow> v) { this.reorderLevels = v; }
 }

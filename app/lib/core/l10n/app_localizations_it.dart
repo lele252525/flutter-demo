@@ -471,4 +471,188 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get chooseVariant => 'Scegli la variante';
+
+  @override
+  String get production => 'Produzione';
+
+  @override
+  String get bomsTab => 'Distinte base';
+
+  @override
+  String get workOrdersTab => 'Ordini di produzione';
+
+  @override
+  String get noBoms => 'Nessuna distinta base. Si creano nel gestionale web.';
+
+  @override
+  String get noWorkOrders => 'Nessun ordine di produzione.';
+
+  @override
+  String get bomStatusDraft => 'Bozza';
+
+  @override
+  String get bomStatusReleased => 'Rilasciata';
+
+  @override
+  String get bomStatusObsolete => 'Obsoleta';
+
+  @override
+  String get woStatusDraft => 'Bozza';
+
+  @override
+  String get woStatusCompleted => 'Prodotto';
+
+  @override
+  String get woStatusReversed => 'Stornato';
+
+  @override
+  String bomVersion(int version) {
+    return 'versione $version';
+  }
+
+  @override
+  String componentCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count componenti',
+      one: '1 componente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get configurableBadge => 'Configurabile';
+
+  @override
+  String get standardCostPerPiece => 'Costo standard al pezzo';
+
+  @override
+  String get materialsLabel => 'Materiali';
+
+  @override
+  String get labourLabel => 'Lavorazioni';
+
+  @override
+  String get timePerPiece => 'Tempo al pezzo';
+
+  @override
+  String minutesShort(String minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String bomComponents(String quantity) {
+    return 'Componenti per $quantity';
+  }
+
+  @override
+  String get bomOperations => 'Fasi di lavoro';
+
+  @override
+  String get optionalComponent => 'facoltativo';
+
+  @override
+  String alternativeComponent(String group) {
+    return 'alternativa $group';
+  }
+
+  @override
+  String scrapPercent(String percent) {
+    return 'scarto $percent %';
+  }
+
+  @override
+  String get costsByCategory => 'Materiali per categoria';
+
+  @override
+  String get produce => 'Produci';
+
+  @override
+  String get quantityToProduce => 'Quantità da produrre';
+
+  @override
+  String get requirementsTitle => 'Cosa serve';
+
+  @override
+  String requirementLine(String needed, String stock) {
+    return 'serve $needed · ce ne sono $stock';
+  }
+
+  @override
+  String reservedLine(String quantity) {
+    return '$quantity già impegnati';
+  }
+
+  @override
+  String shortageLine(String quantity) {
+    return 'mancano $quantity';
+  }
+
+  @override
+  String get allAvailable => 'C\'è tutto: si può produrre.';
+
+  @override
+  String get somethingMissing =>
+      'Manca qualcosa: guarda i componenti in rosso.';
+
+  @override
+  String get produceNow => 'Produci adesso';
+
+  @override
+  String get saveAsDraft => 'Crea in bozza';
+
+  @override
+  String productionRecorded(String number) {
+    return 'Produzione registrata: $number';
+  }
+
+  @override
+  String draftOrderCreated(String number) {
+    return 'Ordine $number in bozza: i componenti sono impegnati';
+  }
+
+  @override
+  String get configurableNote =>
+      'Distinta configurabile: dall\'app si produce la configurazione predefinita. Per scegliere le varianti usa il gestionale web.';
+
+  @override
+  String get draftBomNote =>
+      'Distinta in bozza: si produce solo dalla versione rilasciata.';
+
+  @override
+  String get confirmProduction => 'Conferma la produzione';
+
+  @override
+  String get confirmProductionMessage =>
+      'I componenti escono dal magazzino e il prodotto entra. Confermi?';
+
+  @override
+  String get actualCostPerPiece => 'Costo effettivo al pezzo';
+
+  @override
+  String get materialsUsed => 'Materiali prelevati';
+
+  @override
+  String get materialsReserved => 'Materiali impegnati';
+
+  @override
+  String get stockEntryLabel => 'Movimento di magazzino';
+
+  @override
+  String get draftOrderNote =>
+      'È una bozza: i componenti sono impegnati ma il magazzino non è ancora cambiato.';
+
+  @override
+  String reversedNote(String reason) {
+    return 'Produzione stornata: $reason';
+  }
+
+  @override
+  String get itemBom => 'Distinta base';
+
+  @override
+  String productionOf(String quantity, String item) {
+    return '$quantity di $item';
+  }
 }

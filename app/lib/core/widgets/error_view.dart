@@ -22,11 +22,7 @@ class ErrorView extends StatelessWidget {
           const Icon(Icons.error_outline, size: 48),
           const SizedBox(height: 12),
           Text(
-            switch (error) {
-              NetworkException() => l10n.networkError,
-              ValidationException(:final message) => message,
-              _ => l10n.genericError,
-            },
+            errorText(l10n, error),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),
@@ -36,3 +32,11 @@ class ErrorView extends StatelessWidget {
     );
   }
 }
+
+/// Il testo da mostrare per un errore: senza rete, il messaggio del gestionale
+/// (422, es. "Mancano 2 Pz di…") oppure il messaggio generico.
+String errorText(AppLocalizations l10n, Object? error) => switch (error) {
+      NetworkException() => l10n.networkError,
+      ValidationException(:final message) => message,
+      _ => l10n.genericError,
+    };

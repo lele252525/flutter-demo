@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${bom.name()})}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="@{/gestionale/distinte}">← Distinte base</a></p>
+        <h1 th:text="${bom.itemName()}">Prodotto</h1>
+        <p><span th:class="${@fmt.bomStatusClass(bom.status())}" th:text="${@fmt.bomStatus(bom.status())}">Bozza</span>
+          <span class="muted" th:text="${bom.name()} + ' · versione ' + ${bom.version()}">BOM</span>
+          <a th:href="@{/gestionale/articoli/{c}(c=${bom.item()})}" th:text="${bom.item()}">codice</a>
+          <span class="tag" th:if="${configurable}">Configurabile</span></p>
+        <p class="muted" th:if="${bom.description()}" th:text="${bom.description()}"></p>
+      </div>
+      <div class="doc-actions" th:if="${user.isOwner()}">
+        <th:block th:if="${bom.status() == 'Draft'}">
+          <a class="btn" th:href="@{/gestionale/distinte/{n}/modifica(n=${bom.name()})}">Modifica</a>
+          <form th:action="@{/gestionale/distinte/{n}/rilascia(n=${bom.name()})}" method="post"
+                data-confirm="Rilasciare la distinta? Dopo non si modifica più: per cambiarla si fa una nuova versione.">
+            <button class="btn btn-primary" type="submit">Rilascia</button>
+          </form>
+          <form th:action="@{/gestionale/distinte/{n}/elimina(n=${bom.name()})}" method="post" data-confirm="Eliminare la bozza?">
+            <button class="btn btn-danger" type="submit">Elimina</button>
+          </form>
+        </th:block>
+        <form th:unless="${bom.status() == 'Draft'}" th:action="@{/gestionale/distinte/{n}/nuova-versione(n=${bom.name()})}" method="post">
+          <button class="btn btn-primary" type="submit">Nuova versione</button>
+        </form>
+        <form th:if="${bom.status() == 'Released'}" th:action="@{/gestionale/distinte/{n}/obsoleta(n=${bom.name()})}" method="post"
+              data-confirm="Mettere da parte la distinta? Il prodotto non si potrà più produrre finché non rilasci un'altra versione.">
+          <button class="btn" type="submit">Rendi obsoleta</button>
+        </form>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+    <p class="alert" th:if="${bom.status() == 'Draft'}">È una bozza: i conti sono indicativi e non si può produrre finché non la rilasci.</p>
+
+    <dl class="facts">
+      <div><dt>Lotto standard</dt><dd th:text="${@fmt.qty(bom.quantity())} + ' ' + ${bom.stockUom()}">1</dd></div>
+      <div><dt>Costo standard al pezzo</dt><dd th:text="${@fmt.rate(standard.unitCost())}">0</dd></div>
+      <div><dt>Materiali al pezzo</dt><dd th:text="${@fmt.rate(standard.materialCost() / standard.quantity())}">0</dd></div>
+      <div><dt>Lavorazioni al pezzo</dt><dd th:text="${@fmt.rate(standard.labourCost() / standard.quantity())}">0</dd></div>
+      <div><dt>Tempo al pezzo</dt><dd th:text="${@fmt.minutes((standard.setupMinutes() + standard.runMinutes()) / standard.quantity())}">0</dd></div>
+      <div><dt>Tempo di attraversamento</dt><dd th:text="${standard.cumulativeLeadTime()} + ' giorni'">0</dd></div>
+    </dl>
+    <p class="muted small" th:if="${versions.size() > 1}">Versioni:
+      <th:block th:each="v, i : ${versions}"><a th:href="@{/gestionale/distinte/{n}(n=${v.name()})}"
+          th:text="${v.version()} + ' (' + ${#strings.toLowerCase(@fmt.bomStatus(v.status()))} + ')'"
+          th:classappend="${v.name() == bom.name()} ? 'active'">1</a><span th:unless="${i.last}"> · </span></th:block></p>
+
+    <nav class="tabs" aria-label="Analisi della distinta">
+      <a th:href="@{/gestionale/distinte/{n}(n=${bom.name()})}" th:classappend="${tab == 'struttura'} ? 'active'">Struttura</a>
+      <a th:href="@{/gestionale/distinte/{n}(n=${bom.name()},scheda='esplosione')}" th:classappend="${tab == 'esplosione'} ? 'active'">Esplosione</a>
+      <a th:href="@{/gestionale/distinte/{n}(n=${bom.name()},scheda='riepilogo')}" th:classappend="${tab == 'riepilogo'} ? 'active'">Riepilogo</a>
+      <a th:href="@{/gestionale/distinte/{n}(n=${bom.name()},scheda='costi')}" th:classappend="${tab == 'costi'} ? 'active'">Costi</a>
+      <a th:href="@{/gestionale/distinte/{n}(n=${bom.name()},scheda='tempi')}" th:classappend="${tab == 'tempi'} ? 'active'">Tempi</a>
+      <a th:href="@{/gestionale/distinte/{n}(n=${bom.name()},scheda='fabbisogni')}" th:classappend="${tab == 'fabbisogni'} ? 'active'">Fabbisogni e produzione</a>
+      <a th:if="${configurable}" th:href="@{/gestionale/distinte/{n}(n=${bom.name()},scheda='configuratore')}"
+         th:classappend="${tab == 'configuratore'} ? 'active'">Configuratore</a>
+    </nav>
+
+    <!-- quantità (e vista) per le analisi -->
+    <form class="filters" method="get" th:action="@{/gestionale/distinte/{n}(n=${bom.name()})}"
+          th:if="${tab != 'struttura' and tab != 'configuratore'}">
+      <input type="hidden" name="scheda" th:value="${tab}">
+      <label>Quantità <input type="number" step="any" min="0" name="qty" th:value="${@fmt.input(qty)}"></label>
+      <label th:if="${tab == 'esplosione' or tab == 'riepilogo'}">Vista
+        <select name="vista" data-autosubmit>
+          <option value="Production" th:selected="${vista == 'Production'}">Produzione</option>
+          <option value="Technical" th:selected="${vista == 'Technical'}">Tecnica</option>
+          <option value="All" th:selected="${vista == 'All'}">Tutte le righe</option>
+        </select>
+      </label>
+      <label th:if="${tab == 'fabbisogni'}">Magazzino
+        <select name="magazzino" data-autosubmit>
+          <option value="">Tutti</option>
+          <option th:each="w : ${warehouses}" th:value="${w.name()}" th:text="${w.name()}" th:selected="${w.name() == magazzino}">Negozio</option>
+        </select>
+      </label>
+      <button class="btn" type="submit">Calcola</button>
+    </form>
+
+    <!-- ================= STRUTTURA ================= -->
+    <th:block th:if="${tab == 'struttura'}">
+      <section class="card">
+        <h2 th:text="'Componenti per ' + ${@fmt.qty(bom.quantity())} + ' ' + ${bom.stockUom()}">Componenti</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th class="num">#</th><th>Componente</th><th class="num">Quantità</th><th class="num">Scarto</th>
+              <th>Vista</th><th>Tipo</th><th>Note</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${bom.items()}">
+              <td class="num" th:text="${r.idx()}">1</td>
+              <td><a th:href="@{/gestionale/articoli/{c}(c=${r.itemCode()})}" th:text="${r.itemName()}">componente</a>
+                <span class="muted small" th:text="${r.itemCode()}">codice</span></td>
+              <td class="num"><span th:text="${@fmt.qty(r.qty())} + ' ' + ${r.uom() ?: r.stockUom()}">1</span>
+                <div class="muted small" th:if="${r.conversionFactor() != 1}"
+                     th:text="'= ' + ${@fmt.qty(r.baseQty())} + ' ' + ${r.stockUom()}"></div></td>
+              <td class="num" th:text="${r.scrapPct() > 0} ? ${@fmt.qty(r.scrapPct())} + ' %' : ''"></td>
+              <td th:text="${@fmt.bomView(r.bomView())}">Tutte</td>
+              <td><span th:if="${r.variantGroup()}" th:text="'Alternativa «' + ${r.variantGroup()} + '»' + (${r.isDefault()} ? ', predefinita' : '')"></span>
+                <span th:if="${r.isOptional()}">Facoltativa</span>
+                <span th:if="${r.parameter()}" class="tag" th:text="'× ' + ${r.parameter()}">× L</span></td>
+              <td class="muted small" th:text="${r.remarks()}"></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" th:unless="${bom.operations().isEmpty()}">
+        <h2>Fasi di lavoro</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th class="num">#</th><th>Centro di lavoro</th><th>Descrizione</th><th class="num">Attrezzaggio</th>
+              <th class="num">Per pezzo</th><th>Attrezzi</th></tr></thead>
+            <tbody>
+            <tr th:each="o : ${bom.operations()}">
+              <td class="num" th:text="${o.idx()}">1</td>
+              <td th:text="${o.workstationName() ?: o.workstation()}">Centro</td>
+              <td th:text="${o.description()}"></td>
+              <td class="num" th:text="${@fmt.minutes(o.setupTime())}">0</td>
+              <td class="num" th:text="${@fmt.minutes(o.timePerUnit())}">0</td>
+              <td th:text="${o.tools()}"></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" th:unless="${bom.parameters().isEmpty() and bom.constraints().isEmpty()}">
+        <h2>Configuratore</h2>
+        <ul class="timeline" th:unless="${bom.parameters().isEmpty()}">
+          <li th:each="p : ${bom.parameters()}"><strong th:text="${p.code()}">L</strong>
+            <span th:text="${p.description()}"></span>
+            <span class="muted" th:text="'da ' + ${@fmt.input(p.minValue())} + ' a ' + ${@fmt.input(p.maxValue())} + ' ' + ${p.uom() ?: ''} + ', predefinito ' + ${@fmt.input(p.defaultValue())}"></span></li>
+        </ul>
+        <ul class="timeline" th:unless="${bom.constraints().isEmpty()}">
+          <li th:each="c : ${bom.constraints()}"
+              th:text="${c.ifItem()} + (${c.constraintType() == 'Requires'} ? ' richiede ' : ' esclude ') + ${c.thenItem()}">vincolo</li>
+        </ul>
+      </section>
+
+      <section class="card" th:unless="${whereUsed.isEmpty()}">
+        <h2>Questo prodotto entra in</h2>
+        <ul class="list-inline">
+          <li th:each="u : ${whereUsed}"><a th:href="@{/gestionale/distinte/{n}(n=${u.bom()})}" th:text="${u.itemName()}">prodotto</a>
+            <span class="muted small" th:text="${@fmt.qty(u.qty())} + ' ' + ${u.uom()} + ' · ' + ${#strings.toLowerCase(@fmt.bomStatus(u.status()))}">1</span></li>
+        </ul>
+      </section>
+      <p class="muted small" th:if="${bom.remarks()}" th:text="${bom.remarks()}"></p>
+    </th:block>
+
+    <!-- ================= ESPLOSIONE ================= -->
+    <th:block th:if="${tab == 'esplosione' and explosion != null}">
+      <p class="muted">Tutti i livelli, con quantità totale, costo e giorno di inizio (a ritroso dal tempo di consegna di ogni livello).</p>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Articolo</th><th class="num">Per padre</th><th class="num">Totale</th><th class="num">Costo unitario</th>
+            <th class="num">Costo totale</th><th class="num">Lavorazioni</th><th class="num">Inizio</th></tr></thead>
+          <tbody>
+          <tr th:each="n : ${nodes}">
+            <td><span th:text="${@fmt.indent(n.level())}"></span><a th:href="@{/gestionale/articoli/{c}(c=${n.itemCode()})}" th:text="${n.itemName()}">articolo</a>
+              <span class="muted small" th:text="${n.itemCode()}">codice</span>
+              <span class="tag" th:if="${n.phantom()}">Fantasma</span><span class="tag" th:if="${n.planning()}">Fittizio</span>
+              <span class="tag" th:if="${n.bom() != null and n.level() > 0 and !n.phantom()}">Semilavorato</span></td>
+            <td class="num" th:text="${n.level() == 0} ? '' : ${@fmt.qty(n.perParent())}"></td>
+            <td class="num" th:text="${@fmt.qty(n.totalQty())} + ' ' + ${n.stockUom()}">1</td>
+            <td class="num" th:text="${@fmt.rate(n.unitCost())}">0</td>
+            <td class="num" th:text="${@fmt.money(n.totalCost())}">0</td>
+            <td class="num" th:text="${n.ownLabourCost() > 0} ? ${@fmt.money(n.ownLabourCost())} + ' · ' + ${@fmt.minutes(n.ownMinutes())} : ''"></td>
+            <td class="num" th:text="'giorno ' + ${n.startDay()}">0</td>
+          </tr>
+          </tbody>
+          <tfoot><tr><td colspan="4">Totale: materiali <span th:text="${@fmt.money(explosion.materialCost())}"></span>,
+            lavorazioni <span th:text="${@fmt.money(explosion.labourCost())}"></span></td>
+            <td class="num" th:text="${@fmt.money(explosion.totalCost())}">0</td>
+            <td colspan="2" class="num" th:text="${explosion.cumulativeLeadTime()} + ' giorni'">0</td></tr></tfoot>
+        </table>
+      </div>
+    </th:block>
+
+    <!-- ================= RIEPILOGO ================= -->
+    <th:block th:if="${tab == 'riepilogo' and summary != null}">
+      <p class="muted">Ogni articolo una volta sola, con la quantità totale e cosa farne. Struttura:
+        <code th:text="${summary.structure()}">1-2-3</code> (articoli per livello),
+        tempo di attraversamento <strong th:text="${summary.cumulativeLeadTime()} + ' giorni'">0</strong>.</p>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th class="num">Livello</th><th>Articolo</th><th class="num">Quantità</th><th>Azione</th>
+            <th>Categoria</th><th class="num">Inizio</th></tr></thead>
+          <tbody>
+          <tr th:each="l : ${summary.lines()}">
+            <td class="num" th:text="${l.level()}">1</td>
+            <td><a th:href="@{/gestionale/articoli/{c}(c=${l.itemCode()})}" th:text="${l.itemName()}">articolo</a>
+              <span class="muted small" th:text="${l.itemCode()}">codice</span></td>
+            <td class="num" th:text="${@fmt.qty(l.qty())} + ' ' + ${l.stockUom()}">1</td>
+            <td th:text="${@fmt.planAction(l.action())}">Da acquistare</td>
+            <td th:text="${l.category()} ?: 'Senza categoria'" th:classappend="${l.category() == null} ? 'muted'"></td>
+            <td class="num" th:text="'giorno ' + ${l.startDay()}">0</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </th:block>
+
+    <!-- ================= COSTI ================= -->
+    <th:block th:if="${tab == 'costi' and costs != null}">
+      <div class="stats">
+        <div class="stat"><span class="stat-value money" th:text="${@fmt.money(costs.materialCost())}">0</span><span class="stat-label">Materiali</span></div>
+        <div class="stat"><span class="stat-value money" th:text="${@fmt.money(costs.internalLabour())}">0</span><span class="stat-label">Lavorazioni interne</span></div>
+        <div class="stat"><span class="stat-value money" th:text="${@fmt.money(costs.externalLabour())}">0</span><span class="stat-label">Terzisti</span></div>
+        <div class="stat"><span class="stat-value money" th:text="${@fmt.money(costs.totalCost())}">0</span><span class="stat-label">Totale</span></div>
+        <div class="stat"><span class="stat-value money" th:text="${@fmt.rate(costs.unitCost())}">0</span><span class="stat-label">Al pezzo</span></div>
+      </div>
+
+      <section class="card" th:unless="${costs.byCategory().isEmpty()}">
+        <h2>Materiali per categoria</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Categoria</th><th class="num">Materiali</th><th class="num">Costo</th><th class="num">%</th><th></th></tr></thead>
+            <tbody>
+            <th:block th:each="c : ${costs.byCategory()}">
+              <tr>
+                <td><strong th:text="${c.description()}">Materie prime</strong></td>
+                <td class="num" th:text="${c.materials()}">0</td>
+                <td class="num" th:text="${@fmt.money(c.cost())}">0</td>
+                <td class="num" th:text="${@fmt.qty(c.percent())} + ' %'">0</td>
+                <td><progress max="100" th:value="${c.percent()}" th:text="${@fmt.qty(c.percent())} + ' %'"></progress></td>
+              </tr>
+              <tr th:each="d : ${c.details()}" th:unless="${d.description() == c.description()}">
+                <td class="sub" th:text="${d.description()}">Materie prime › Legno</td>
+                <td class="num" th:text="${d.materials()}">0</td>
+                <td class="num" th:text="${@fmt.money(d.cost())}">0</td>
+                <td class="num" th:text="${@fmt.qty(d.percent())} + ' %'">0</td>
+                <td></td>
+              </tr>
+            </th:block>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Materiali</h2>
+        <p class="muted small">Gli articoli da acquistare, con il costo che viene dall'impostazione
+          «Costo dei materiali» (Impostazioni).</p>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Articolo</th><th>Categoria</th><th class="num">Quantità</th><th class="num">Costo unitario</th><th class="num">Costo</th></tr></thead>
+            <tbody>
+            <tr th:each="m : ${costs.materials()}">
+              <td><a th:href="@{/gestionale/articoli/{c}(c=${m.itemCode()})}" th:text="${m.itemName()}">articolo</a>
+                <span class="muted small" th:text="${m.itemCode()}">codice</span></td>
+              <td th:text="${m.categoryPath()} ?: 'Senza categoria'" th:classappend="${m.categoryPath() == null} ? 'muted'"></td>
+              <td class="num" th:text="${@fmt.qty(m.qty())} + ' ' + ${m.stockUom()}">1</td>
+              <td class="num" th:text="${@fmt.rate(m.unitCost())}">0</td>
+              <td class="num" th:text="${@fmt.money(m.cost())}">0</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" th:unless="${costs.labour().isEmpty()}">
+        <h2>Lavorazioni</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th class="num">Livello</th><th>Articolo</th><th>Fase</th><th>Centro</th><th class="num">Pezzi</th>
+              <th class="num">Minuti</th><th class="num">Tariffa</th><th class="num">Costo</th></tr></thead>
+            <tbody>
+            <tr th:each="l : ${costs.labour()}">
+              <td class="num" th:text="${l.level()}">0</td>
+              <td th:text="${l.itemName()}">articolo</td>
+              <td th:text="${l.idx()} + (${l.description()} ? ' · ' + ${l.description()} : '')">1</td>
+              <td th:text="${l.workstationName()}">Centro</td>
+              <td class="num" th:text="${@fmt.qty(l.qty())}">1</td>
+              <td class="num" th:text="${@fmt.qty(l.totalMinutes())}">0</td>
+              <td class="num" th:text="${l.external()} ? ${@fmt.rate(l.pieceRate())} + '/pz' : ${@fmt.rate(l.hourRate())} + '/h'">0</td>
+              <td class="num" th:text="${@fmt.money(l.cost())}">0</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </th:block>
+
+    <!-- ================= TEMPI ================= -->
+    <th:block th:if="${tab == 'tempi' and times != null}">
+      <div class="stats">
+        <div class="stat"><span class="stat-value" th:text="${@fmt.minutes(times.setupMinutes())}">0</span><span class="stat-label">Attrezzaggio</span></div>
+        <div class="stat"><span class="stat-value" th:text="${@fmt.minutes(times.runMinutes())}">0</span><span class="stat-label">Lavorazione</span></div>
+        <div class="stat"><span class="stat-value" th:text="${@fmt.minutes(times.totalMinutes())}">0</span><span class="stat-label">Totale</span></div>
+        <div class="stat"><span class="stat-value" th:text="${@fmt.minutes(times.minutesPerPiece())}">0</span><span class="stat-label">Al pezzo</span></div>
+      </div>
+      <section class="card" th:unless="${times.departments().isEmpty()}">
+        <h2>Per reparto</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Reparto</th><th class="num">Attrezzaggio</th><th class="num">Lavorazione</th><th class="num">Totale</th></tr></thead>
+            <tbody>
+            <tr th:each="d : ${times.departments()}">
+              <td th:text="${d.department()}">Officina</td>
+              <td class="num" th:text="${@fmt.minutes(d.setupMinutes())}">0</td>
+              <td class="num" th:text="${@fmt.minutes(d.runMinutes())}">0</td>
+              <td class="num" th:text="${@fmt.minutes(d.totalMinutes())}">0</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section class="card" th:unless="${times.labour().isEmpty()}">
+        <h2>Fasi</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th class="num">Livello</th><th>Articolo</th><th>Fase</th><th>Centro</th><th class="num">Pezzi</th>
+              <th class="num">Attrezzaggio</th><th class="num">Lavorazione</th><th class="num">Totale</th></tr></thead>
+            <tbody>
+            <tr th:each="l : ${times.labour()}">
+              <td class="num" th:text="${l.level()}">0</td>
+              <td th:text="${l.itemName()}">articolo</td>
+              <td th:text="${l.idx()} + (${l.description()} ? ' · ' + ${l.description()} : '')">1</td>
+              <td th:text="${l.workstationName()} + ' (' + ${l.department() ?: '—'} + ')'">Centro</td>
+              <td class="num" th:text="${@fmt.qty(l.qty())}">1</td>
+              <td class="num" th:text="${@fmt.minutes(l.setupMinutes())}">0</td>
+              <td class="num" th:text="${@fmt.minutes(l.runMinutes())}">0</td>
+              <td class="num" th:text="${@fmt.minutes(l.totalMinutes())}">0</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </th:block>
+
+    <!-- ================= FABBISOGNI E PRODUZIONE ================= -->
+    <th:block th:if="${tab == 'fabbisogni' and requirements != null}">
+      <p class="alert alert-ok" th:if="${requirements.producible()}">C'è tutto: si può produrre questa quantità.</p>
+      <p class="alert alert-error" th:unless="${requirements.producible()}">Manca qualcosa: guarda la colonna «Manca».</p>
+
+      <section class="card">
+        <h2>Componenti da prelevare</h2>
+        <p class="muted small">Disponibile = in magazzino meno quanto già impegnato (ordini di vendita e di produzione in bozza).</p>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Articolo</th><th class="num">Serve</th><th class="num">In magazzino</th><th class="num">Impegnato</th><th class="num">Manca</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${requirements.components()}">
+              <td><a th:href="@{/gestionale/articoli/{c}(c=${r.itemCode()})}" th:text="${r.itemName()}">articolo</a>
+                <span class="muted small" th:text="${r.itemCode()}">codice</span></td>
+              <td class="num" th:text="${@fmt.qty(r.required())} + ' ' + ${r.stockUom()}">1</td>
+              <td class="num" th:text="${@fmt.qty(r.stock())}">0</td>
+              <td class="num" th:text="${@fmt.qty(r.reserved())}">0</td>
+              <td class="num" th:classappend="${r.shortage() > 0} ? 'minus'" th:text="${r.shortage() > 0} ? ${@fmt.qty(r.shortage())} : '—'">0</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" th:if="${requirements.rawMaterials().size() != requirements.components().size()}">
+        <h2>Materie prime (tutti i livelli)</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Articolo</th><th>Categoria</th><th class="num">Serve</th><th class="num">In magazzino</th><th class="num">Manca</th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${requirements.rawMaterials()}">
+              <td th:text="${r.itemName()}">articolo</td>
+              <td th:text="${r.category()} ?: 'Senza categoria'" th:classappend="${r.category() == null} ? 'muted'"></td>
+              <td class="num" th:text="${@fmt.qty(r.required())} + ' ' + ${r.stockUom()}">1</td>
+              <td class="num" th:text="${@fmt.qty(r.stock())}">0</td>
+              <td class="num" th:classappend="${r.shortage() > 0} ? 'minus'" th:text="${r.shortage() > 0} ? ${@fmt.qty(r.shortage())} : '—'">0</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" th:if="${bom.status() == 'Released'}">
+        <h2>Registra la produzione</h2>
+        <form class="form inline-form" method="post" th:action="@{/gestionale/distinte/{n}/produci(n=${bom.name()})}">
+          <label>Quantità <input type="number" step="any" min="0" name="qty" th:value="${@fmt.input(qty)}" required></label>
+          <label>Magazzino
+            <select name="magazzino">
+              <option value="">Quello dell'articolo</option>
+              <option th:each="w : ${warehouses}" th:value="${w.name()}" th:text="${w.name()}" th:selected="${w.name() == magazzino}">Negozio</option>
+            </select>
+          </label>
+          <button class="btn btn-primary" type="submit" name="azione" value="subito"
+                  data-confirm="Registrare la produzione? I componenti escono dal magazzino e il prodotto entra.">Produci adesso</button>
+          <button class="btn" type="submit" name="azione" value="bozza">Crea l'ordine in bozza</button>
+        </form>
+        <p class="hint">«Produci adesso» scarica i componenti e carica il prodotto al costo effettivo. L'ordine in bozza invece
+          impegna i componenti: puoi correggere i consumi (scarti, sostituzioni) e confermarlo dopo.</p>
+      </section>
+    </th:block>
+
+    <!-- ================= CONFIGURATORE ================= -->
+    <th:block th:if="${tab == 'configuratore' and questionnaire != null}">
+      <form class="form card" method="get" th:action="@{/gestionale/distinte/{n}(n=${bom.name()})}">
+        <input type="hidden" name="scheda" value="configuratore">
+        <input type="hidden" name="cfg" value="1">
+        <h2>Scegli la configurazione</h2>
+        <fieldset th:each="g : ${questionnaire.groups()}">
+          <legend th:text="${#strings.toUpperCase(g.group())}">COLORE</legend>
+          <div class="choices">
+            <label class="check" th:each="o : ${g.options()}">
+              <input type="radio" th:name="'g_' + ${g.group()}" th:value="${o.row()}"
+                     th:checked="${selected.containsKey(g.group())} ? ${selected.get(g.group()) == o.row().toString()} : ${o.isDefault()}">
+              <span th:text="${o.itemName()} + (${o.isDefault()} ? ' (predefinita)' : '')">opzione</span></label>
+          </div>
+        </fieldset>
+        <fieldset th:unless="${questionnaire.optional().isEmpty()}">
+          <legend>Accessori</legend>
+          <div class="choices">
+            <label class="check" th:each="o : ${questionnaire.optional()}">
+              <input type="checkbox" name="opt" th:value="${o.row()}" th:checked="${optionalChosen.contains(o.row().toString())}">
+              <span th:text="${o.itemName()}">accessorio</span></label>
+          </div>
+        </fieldset>
+        <div class="grid-3" th:unless="${questionnaire.parameters().isEmpty()}">
+          <label th:each="p : ${questionnaire.parameters()}">
+            <span th:text="${p.code()} + (${p.description()} ? ' · ' + ${p.description()} : '') + (${p.uom()} ? ' (' + ${p.uom()} + ')' : '')">L</span>
+            <input type="number" step="any" th:name="'p_' + ${p.code()}"
+                   th:value="${paramValues.containsKey(p.code())} ? ${@fmt.input(paramValues.get(p.code()))} : ${@fmt.input(p.defaultValue())}"
+                   th:min="${p.minValue()}" th:max="${p.maxValue()}">
+            <span class="hint" th:text="'da ' + ${@fmt.input(p.minValue())} + ' a ' + ${@fmt.input(p.maxValue())}"></span></label>
+        </div>
+        <label>Quantità <input type="number" step="any" min="0" name="qty" th:value="${@fmt.input(qty)}"></label>
+        <ul class="muted small" th:unless="${questionnaire.constraints().isEmpty()}">
+          <li th:each="c : ${questionnaire.constraints()}"
+              th:text="${c.ifItem()} + (${c.constraintType() == 'Requires'} ? ' richiede ' : ' esclude ') + ${c.thenItem()}">vincolo</li>
+        </ul>
+        <div class="form-foot"><button class="btn btn-primary" type="submit">Calcola la configurazione</button></div>
+      </form>
+
+      <section class="card" th:if="${configured != null}">
+        <h2>Risultato</h2>
+        <p><strong th:text="${configured.configuration()} ?: 'Configurazione predefinita'">COLORE: BLU</strong></p>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Articolo</th><th class="num">Per padre</th><th class="num">Totale</th><th class="num">Costo totale</th></tr></thead>
+            <tbody>
+            <tr th:each="n : ${nodes}">
+              <td><span th:text="${@fmt.indent(n.level())}"></span><span th:text="${n.itemName()}">articolo</span>
+                <span class="muted small" th:text="${n.itemCode()}">codice</span></td>
+              <td class="num" th:text="${n.level() == 0} ? '' : ${@fmt.qty(n.perParent())}"></td>
+              <td class="num" th:text="${@fmt.qty(n.totalQty())} + ' ' + ${n.stockUom()}">1</td>
+              <td class="num" th:text="${@fmt.money(n.totalCost())}">0</td>
+            </tr>
+            </tbody>
+            <tfoot><tr><td colspan="3">Al pezzo <strong th:text="${@fmt.rate(configured.explosion().unitCost())}"></strong></td>
+              <td class="num" th:text="${@fmt.money(configured.explosion().totalCost())}">0</td></tr></tfoot>
+          </table>
+        </div>
+        <form class="form inline-form" method="post" th:if="${bom.status() == 'Released'}"
+              th:action="@{/gestionale/distinte/{n}/produci(n=${bom.name()})}">
+          <input type="hidden" name="configurazione" th:value="${configured.encoded()}">
+          <input type="hidden" name="qty" th:value="${@fmt.input(qty)}">
+          <label>Magazzino
+            <select name="magazzino">
+              <option value="">Quello dell'articolo</option>
+              <option th:each="w : ${warehouses}" th:value="${w.name()}" th:text="${w.name()}">Negozio</option>
+            </select>
+          </label>
+          <button class="btn btn-primary" type="submit" name="azione" value="bozza">Crea l'ordine con questa configurazione</button>
+          <button class="btn" type="submit" name="azione" value="subito"
+                  data-confirm="Registrare subito la produzione con questa configurazione?">Produci adesso</button>
+        </form>
+      </section>
+    </th:block>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('distinte')}"></aside>
+</div>
+</body>
+</html>

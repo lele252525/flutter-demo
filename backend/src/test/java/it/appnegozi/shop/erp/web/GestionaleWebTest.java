@@ -287,4 +287,87 @@ class GestionaleWebTest {
         String settings = page("/gestionale/impostazioni");
         assertThat(settings).contains("Retro", "Bevande", "Lavazza");
     }
+
+    @Test
+    void produzioneDalGestionale() throws Exception {
+        newItem("WEB-MP", null);
+        newItem("WEB-PRD", null);
+        newItem("WEB-BLU", null);
+        newItem("WEB-ROS", null);
+        mvc.perform(as("STAFF", post("/gestionale/movimenti/nuovo")).with(csrf())
+                        .param("purpose", "Material Receipt").param("toWarehouse", "Negozio")
+                        .param("rows[0].item", "WEB-MP").param("rows[0].qty", "10").param("rows[0].rate", "2")
+                        .param("rows[1].item", "WEB-BLU").param("rows[1].qty", "5").param("rows[1].rate", "1")
+                        .param("azione", "conferma"))
+                .andExpect(status().is3xxRedirection());
+
+        // centro di lavoro: il commesso non lo crea
+        mvc.perform(as("STAFF", post("/gestionale/centri-lavoro")).with(csrf()).param("codice", "banco").param("nome", "Banco"))
+                .andExpect(status().isForbidden());
+        mvc.perform(as("OWNER", post("/gestionale/centri-lavoro")).with(csrf())
+                        .param("codice", "banco").param("nome", "Banco").param("reparto", "Laboratorio").param("costoOra", "60"))
+                .andExpect(redirectedUrl("/gestionale/centri-lavoro"));
+        assertThat(page("/gestionale/centri-lavoro")).contains("BANCO", "Laboratorio", "60,00 € all&#39;ora");
+
+        // distinta con un'alternativa di colore e una fase, rilasciata subito
+        String bom = mvc.perform(as("OWNER", post("/gestionale/distinte/nuova")).with(csrf())
+                        .param("item", "WEB-PRD").param("quantity", "1")
+                        .param("rows[0].itemCode", "WEB-MP").param("rows[0].qty", "2").param("rows[0].bomView", "All").param("rows[0].kind", "")
+                        .param("rows[1].itemCode", "WEB-BLU").param("rows[1].qty", "1").param("rows[1].bomView", "All")
+                        .param("rows[1].kind", "predefinita").param("rows[1].variantGroup", "colore")
+                        .param("rows[2].itemCode", "WEB-ROS").param("rows[2].qty", "1").param("rows[2].bomView", "All")
+                        .param("rows[2].kind", "alternativa").param("rows[2].variantGroup", "colore")
+                        .param("rows[3].itemCode", "").param("rows[3].kind", "")
+                        .param("operations[0].workstation", "BANCO").param("operations[0].timePerUnit", "6")
+                        .param("parameters[0].code", "").param("constraints[0].ifItem", "")
+                        .param("azione", "rilascia"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(bom).isEqualTo("/gestionale/distinte/BOM-WEB-PRD-001");
+        assertThat(page(bom)).contains("Rilasciata", "Configurabile", "Alternativa «COLORE», predefinita", "Banco");
+        assertThat(page(bom + "?scheda=esplosione")).contains("WEB-MP", "giorno 0");
+        assertThat(page(bom + "?scheda=riepilogo")).contains("Da acquistare");
+        assertThat(page(bom + "?scheda=costi")).contains("Materiali per categoria", "Al pezzo", "60,00 €/h");
+        assertThat(page(bom + "?scheda=tempi")).contains("Laboratorio", "6 min");
+        assertThat(page(bom + "?scheda=fabbisogni&qty=2")).contains("C'è tutto", "Registra la produzione");
+        assertThat(page(bom + "?scheda=configuratore")).contains("Scegli la configurazione", "COLORE");
+        assertThat(page(bom + "?scheda=configuratore&cfg=1")).contains("Risultato", "COLORE: WEB-BLU");
+        assertThat(page(bom + "?scheda=configuratore&cfg=1&g_COLORE=" + UUID.randomUUID())).contains("ricarica");
+        assertThat(page("/gestionale/articoli/WEB-PRD")).contains("Distinte di questo prodotto", "BOM-WEB-PRD-001");
+        assertThat(page("/gestionale/articoli/WEB-MP")).contains("Dove finisce");
+
+        // ordine in bozza, poi conferma e storno
+        String wo = mvc.perform(as("STAFF", post(bom + "/produci")).with(csrf())
+                        .param("qty", "2").param("magazzino", "Negozio").param("azione", "bozza"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(wo).startsWith("/gestionale/produzione/MFG-WO-");
+        assertThat(page(wo)).contains("Bozza", "Conferma la produzione", "WEB-BLU");
+        mvc.perform(as("STAFF", post(wo + "/conferma")).with(csrf())).andExpect(redirectedUrl(wo));
+        assertThat(page(wo)).contains("Prodotto", "Materiali prelevati", "MAT-STE-");
+        mvc.perform(as("STAFF", post(wo + "/storna")).with(csrf()).param("motivo", "prova"))
+                .andExpect(status().isForbidden());
+        mvc.perform(as("OWNER", post(wo + "/storna")).with(csrf()).param("motivo", "registrata per errore"))
+                .andExpect(redirectedUrl(wo));
+        assertThat(page(wo)).contains("Stornato", "registrata per errore");
+        assertThat(page("/gestionale/produzione")).contains("WEB-PRD", "Stornato");
+        mvc.perform(as("STAFF", get("/gestionale/produzione/nuovo?distinta=BOM-WEB-PRD-001")))
+                .andExpect(redirectedUrl(bom + "?scheda=fabbisogni"));
+
+        // piano dei fabbisogni
+        String plan = mvc.perform(as("STAFF", post("/gestionale/piano")).with(csrf())
+                        .param("articolo", "WEB-PRD").param("quantita", "5").param("netto", "true"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(plan).contains("Da produrre", "Da acquistare", "WEB-MP");
+
+        // altre pagine e impostazione del costo
+        for (String url : List.of("/gestionale/distinte", "/gestionale/distinte?vista=livelli",
+                "/gestionale/distinte?vista=uguali", "/gestionale/distinte?gruppo=-", "/gestionale/distinte/nuova",
+                bom + "/modifica", "/gestionale/piano", "/gestionale/produzione?stato=Draft")) {
+            assertThat(page(url)).as(url).contains("Bottega di prova", "Distinte base");
+        }
+        mvc.perform(as("OWNER", post(bom + "/nuova-versione")).with(csrf()))
+                .andExpect(redirectedUrl("/gestionale/distinte/BOM-WEB-PRD-002/modifica"));
+        mvc.perform(as("OWNER", post("/gestionale/impostazioni/produzione")).with(csrf()).param("bomCostBasis", "Item Cost"))
+                .andExpect(redirectedUrl("/gestionale/impostazioni#produzione"));
+        assertThat(page("/gestionale/impostazioni")).contains("Costo dei materiali nelle distinte");
+    }
 }

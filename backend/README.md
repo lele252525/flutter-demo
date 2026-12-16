@@ -61,6 +61,13 @@ Logica tradotta da ERPNext (vedi `NOTICE.md`), package `it.appnegozi.shop.erp`.
 | `/api/manage/erp/serial-nos`, `.../serial-nos/{numero}` | Numeri di serie con la loro storia |
 | `/api/manage/erp/item-attributes`, `POST .../items/{modello}/variants` | Attributi e creazione delle varianti |
 | `GET /api/manage/erp/reports/reorder`, `.../projected-qty`, `.../stock-ageing` | Riordino, disponibilità prevista, anzianità |
+| `/api/manage/erp/workstations`, `GET/PUT .../manufacturing-settings` | Centri di lavoro, origine del costo dei materiali |
+| `/api/manage/erp/boms`, `.../boms/{n}` (+ `release`, `obsolete`, `new-version`) | Distinte base: bozza, rilascio, versioni |
+| `GET .../boms/{n}/explosion`, `summary`, `costs`, `times`, `requirements` | Esplosione, riepilogo, costi per categoria, tempi per reparto, fabbisogni |
+| `GET .../boms/{n}/questionnaire`, `configure` | Configuratore (alternative, accessori, parametri, vincoli) |
+| `POST .../boms/{n}/produce` | Produzione veloce: ordine creato e confermato insieme |
+| `GET .../boms/low-level-codes`, `where-used/{a}`, `implosion/{a}`, `deletion-analysis/{a}`, `duplicates`; `POST .../boms/plan` | Livelli, dove usato, implosione, prima di eliminare, distinte uguali, piano dei fabbisogni |
+| `/api/manage/erp/work-orders`, `.../{n}/confirm`, `.../{n}/reverse` | Ordini di produzione (storno solo titolare) |
 
 Annullare un documento confermato è riservato al titolare.
 
@@ -69,8 +76,12 @@ Annullare un documento confermato è riservato al titolare.
 Pagine per il commerciante: scrivania, articoli, movimenti (con lettore di codici a barre
 USB: scrive il codice e preme Invio), inventari, giacenze (scaricabili per Excel), registro
 di magazzino, lotti e scadenze, numeri di serie, riordino, disponibilità, anzianità della merce,
-impostazioni (solo titolare, con gli attributi delle varianti). Nella scheda articolo: lotti,
-seriali, modello con creazione delle varianti, scorte e livelli di riordino. Si entra con le
+impostazioni (solo titolare, con gli attributi delle varianti). Sezione **Produzione**: distinte
+base (elenco per categoria, livelli, distinte uguali; scheda con struttura, esplosione, riepilogo,
+costi per categoria, tempi, fabbisogni con "Registra la produzione" e configuratore), ordini di
+produzione (consumi effettivi, conferma, storno), piano dei fabbisogni e centri di lavoro. Nella scheda articolo: lotti,
+seriali, modello con creazione delle varianti, scorte e livelli di riordino, distinte del prodotto,
+implosione e "prima di eliminare". Si entra con le
 stesse credenziali dell'app.
 
 JSON in `snake_case` (`tenant_id`, `category_id`), come i modelli dell'app.
@@ -84,7 +95,7 @@ Requisiti: JDK 21, Docker Desktop avviato.
 docker compose up -d            # dalla cartella principale: Postgres sulla porta 5433
 cd backend
 .\mvnw.cmd spring-boot:run      # profilo dev, porta 8082 (serve il microservizio su 8081)
-.\mvnw.cmd test                 # 85 test con database di negozio in Docker
+.\mvnw.cmd test                 # 105 test con database di negozio in Docker
 ```
 
 ## Produzione

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Piano dei fabbisogni')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Piano dei fabbisogni</h1>
+        <p class="muted">Scrivi cosa vuoi produrre: il piano scende nelle distinte livello per livello e dice cosa produrre
+          e cosa acquistare, togliendo quello che c'è già. Funziona anche con le famiglie (codici fittizi con i coefficienti).</p>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <form class="form card" method="post" th:action="@{/gestionale/piano}">
+      <h2>Da produrre</h2>
+      <table class="rows">
+        <thead><tr><th class="w-item">Prodotto (con distinta rilasciata)</th><th class="w-num">Quantità</th><th class="w-x"></th></tr></thead>
+        <tbody id="domanda">
+        <tr th:each="d : ${demand}">
+          <td class="w-item"><input list="prodotti" name="articolo" th:value="${d[0]}" aria-label="Prodotto" autocomplete="off"></td>
+          <td class="w-num"><input type="number" step="any" min="0" name="quantita" th:value="${d[1]}" aria-label="Quantità"></td>
+          <td class="w-x"><button class="row-x" type="button" aria-label="Togli la riga">×</button></td>
+        </tr>
+        </tbody>
+      </table>
+      <p><button class="btn btn-ghost" type="button" data-add-row="domanda">+ Aggiungi un prodotto</button></p>
+      <datalist id="prodotti">
+        <option th:each="b : ${itemOptions}" th:value="${b.item()}" th:text="${b.itemName()}"></option>
+      </datalist>
+      <div class="grid-3">
+        <label>Magazzino
+          <select name="magazzino">
+            <option value="">Tutti</option>
+            <option th:each="w : ${warehouses}" th:value="${w.name()}" th:text="${w.name()}" th:selected="${w.name() == magazzino}">Negozio</option>
+          </select>
+        </label>
+        <div class="choices">
+          <label class="check"><input type="checkbox" name="netto" value="true" th:checked="${netto}"> Togli la giacenza (fabbisogno netto)</label>
+          <label class="check"><input type="checkbox" name="impegnato" value="true" th:checked="${impegnato}"> Togli quanto è già impegnato</label>
+          <label class="check"><input type="checkbox" name="sicurezza" value="true" th:checked="${sicurezza}"> Tieni la scorta di sicurezza</label>
+        </div>
+      </div>
+      <div class="form-foot"><button class="btn btn-primary" type="submit">Calcola il piano</button>
+        <span class="hint">L'ordine suggerito si arrotonda alla quantità minima d'ordine dell'articolo (il lotto).</span></div>
+    </form>
+
+    <th:block th:unless="${lines.isEmpty()}">
+      <div class="stats">
+        <div class="stat"><span class="stat-value" th:text="${counts.getOrDefault('PRODURRE', 0)}">0</span><span class="stat-label">Da produrre</span></div>
+        <div class="stat"><span class="stat-value" th:text="${counts.getOrDefault('ACQUISTARE', 0)}">0</span><span class="stat-label">Da acquistare</span></div>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th class="num">Livello</th><th>Articolo</th><th>Azione</th><th class="num">Lordo</th>
+            <th class="num">In magazzino</th><th class="num">Impegnato</th><th class="num">Sicurezza</th><th class="num">Netto</th>
+            <th class="num">Da ordinare</th><th class="num">Tempo</th></tr></thead>
+          <tbody>
+          <tr th:each="l : ${lines}">
+            <td class="num" th:text="${l.level()}">0</td>
+            <td><a th:href="@{/gestionale/articoli/{c}(c=${l.itemCode()})}" th:text="${l.itemName()}">articolo</a>
+              <span class="muted small" th:text="${l.itemCode()}">codice</span>
+              <div class="muted small" th:if="${l.categoryPath()}" th:text="${l.categoryPath()}"></div></td>
+            <td th:text="${@fmt.planAction(l.action())}">Da acquistare</td>
+            <td class="num" th:text="${@fmt.qty(l.gross())} + ' ' + ${l.stockUom()}">0</td>
+            <td class="num" th:text="${l.stock() != null} ? ${@fmt.qty(l.stock())} : '—'">0</td>
+            <td class="num" th:text="${l.reserved() != null} ? ${@fmt.qty(l.reserved())} : '—'">0</td>
+            <td class="num" th:text="${l.safetyStock() != null} ? ${@fmt.qty(l.safetyStock())} : '—'">0</td>
+            <td class="num" th:text="${@fmt.qty(l.net())}">0</td>
+            <td class="num"><strong th:if="${l.suggestedOrder() > 0}" th:text="${@fmt.qty(l.suggestedOrder())}">0</strong>
+              <span class="muted small" th:if="${l.lot() > 1}" th:text="'lotto ' + ${@fmt.qty(l.lot())}"></span></td>
+            <td class="num" th:text="${l.leadTimeDays() > 0} ? ${l.leadTimeDays()} + ' gg' : ''"></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </th:block>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('piano')}"></aside>
+</div>
+</body>
+</html>

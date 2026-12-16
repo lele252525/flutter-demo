@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Centri di lavoro')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Centri di lavoro</h1>
+        <p class="muted">Dove si fanno le fasi delle distinte: un banco, una macchina, un laboratorio esterno. Il costo di una fase
+          è minuti × costo orario / 60; per un terzista è pezzi × costo al pezzo.</p>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <p class="muted" th:if="${rows.isEmpty()}">Nessun centro di lavoro.</p>
+    <div class="table-wrap" th:unless="${rows.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Codice</th><th>Nome</th><th>Reparto</th><th>Tipo</th><th class="num">Costo</th><th>Stato</th><th></th></tr></thead>
+        <tbody>
+        <tr th:each="w : ${rows}">
+          <td><code th:text="${w.name()}">BANCO</code></td>
+          <td><span th:text="${w.workstationName()}">Banco</span>
+            <div class="muted small" th:if="${w.description()}" th:text="${w.description()}"></div></td>
+          <td th:text="${w.department()}"></td>
+          <td th:text="${w.isExternal()} ? 'Terzista' : 'Interno'">Interno</td>
+          <td class="num" th:text="${w.isExternal()} ? ${@fmt.rate(w.pieceRate())} + ' al pezzo' : ${@fmt.rate(w.hourRate())} + ' all\'ora'">0</td>
+          <td><span th:class="${w.disabled()} ? 'badge badge-off' : 'badge badge-ok'" th:text="${w.disabled()} ? 'Disattivo' : 'Attivo'">Attivo</span></td>
+          <td>
+            <details th:if="${user.isOwner()}">
+              <summary>Modifica</summary>
+              <form class="form" method="post" th:action="@{/gestionale/centri-lavoro}">
+                <input type="hidden" name="codice" th:value="${w.name()}">
+                <input type="hidden" name="modifica" value="true">
+                <label>Nome <input name="nome" th:value="${w.workstationName()}" maxlength="140" required></label>
+                <label>Reparto <input name="reparto" th:value="${w.department()}" maxlength="140"></label>
+                <label class="check"><input type="checkbox" name="esterno" value="true" th:checked="${w.isExternal()}"> Terzista (costo al pezzo)</label>
+                <label>Costo orario (€) <input type="number" step="any" min="0" name="costoOra" th:value="${@fmt.input(w.hourRate())}"></label>
+                <label>Costo al pezzo (€) <input type="number" step="any" min="0" name="costoPezzo" th:value="${@fmt.input(w.pieceRate())}"></label>
+                <label>Descrizione <input name="descrizione" th:value="${w.description()}" maxlength="500"></label>
+                <label class="check"><input type="checkbox" name="disattivo" value="true" th:checked="${w.disabled()}"> Disattivo</label>
+                <button class="btn btn-primary btn-small" type="submit">Salva</button>
+              </form>
+              <form method="post" th:action="@{/gestionale/centri-lavoro/{n}/elimina(n=${w.name()})}" data-confirm="Eliminare il centro di lavoro?">
+                <button class="btn btn-danger btn-small" type="submit">Elimina</button>
+              </form>
+            </details>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <form class="form card" method="post" th:action="@{/gestionale/centri-lavoro}" th:if="${user.isOwner()}">
+      <h2>Nuovo centro di lavoro</h2>
+      <div class="grid-3">
+        <label>Codice <input name="codice" maxlength="140" required placeholder="es. BANCO1"></label>
+        <label>Nome <input name="nome" maxlength="140" required placeholder="es. Banco di montaggio"></label>
+        <label>Reparto <input name="reparto" maxlength="140" placeholder="es. Laboratorio"></label>
+        <label>Costo orario (€) <input type="number" step="any" min="0" name="costoOra" placeholder="per i centri interni"></label>
+        <label>Costo al pezzo (€) <input type="number" step="any" min="0" name="costoPezzo" placeholder="per i terzisti"></label>
+        <label>Descrizione <input name="descrizione" maxlength="500"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="esterno" value="true"> Terzista: la lavorazione si paga a pezzo</label>
+      <div class="form-foot"><button class="btn btn-primary" type="submit">Aggiungi</button></div>
+    </form>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('centri')}"></aside>
+</div>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Distinte base')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Distinte base</h1>
+        <p class="muted">Di cosa è fatto ogni prodotto: componenti, quantità e fasi di lavoro. Si produce solo dalla
+          versione rilasciata; per cambiarla se ne fa una nuova versione.</p>
+      </div>
+      <a class="btn btn-primary" th:if="${user.isOwner()}" th:href="@{/gestionale/distinte/nuova}">Nuova distinta</a>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <nav class="tabs" aria-label="Vista">
+      <a th:href="@{/gestionale/distinte}" th:classappend="${vista == 'elenco'} ? 'active'">Elenco</a>
+      <a th:href="@{/gestionale/distinte(vista='livelli')}" th:classappend="${vista == 'livelli'} ? 'active'">Livelli</a>
+      <a th:href="@{/gestionale/distinte(vista='uguali')}" th:classappend="${vista == 'uguali'} ? 'active'">Distinte uguali</a>
+    </nav>
+
+    <th:block th:if="${vista == 'elenco'}">
+      <form class="filters" method="get" th:action="@{/gestionale/distinte}">
+        <label>Cerca <input type="search" name="q" th:value="${q}" placeholder="Codice o nome"></label>
+        <label>Categoria
+          <select name="gruppo" data-autosubmit>
+            <option value="">Tutte</option>
+            <option value="-" th:selected="${gruppo == '-'}">Senza categoria</option>
+            <option th:each="g : ${groups}" th:value="${g.name()}" th:text="${g.label()}" th:selected="${g.name() == gruppo}">Gruppo</option>
+          </select>
+        </label>
+        <label>Stato
+          <select name="stato" data-autosubmit>
+            <option value="">Tutti</option>
+            <option value="Released" th:selected="${stato == 'Released'}">Rilasciate</option>
+            <option value="Draft" th:selected="${stato == 'Draft'}">Bozze</option>
+            <option value="Obsolete" th:selected="${stato == 'Obsolete'}">Obsolete</option>
+          </select>
+        </label>
+        <button class="btn" type="submit">Filtra</button>
+      </form>
+
+      <p class="muted" th:if="${rows.isEmpty()}">Nessuna distinta. Creane una dalla scheda di un prodotto o con «Nuova distinta».</p>
+      <div class="table-wrap" th:unless="${rows.isEmpty()}">
+        <table class="table">
+          <thead><tr><th>Distinta</th><th>Prodotto</th><th>Categoria</th><th>Stato</th>
+            <th class="num">Lotto</th><th class="num">Componenti</th><th class="num">Fasi</th><th></th></tr></thead>
+          <tbody>
+          <tr th:each="b : ${rows}">
+            <td><a th:href="@{/gestionale/distinte/{n}(n=${b.name()})}" th:text="${b.name()}">BOM</a></td>
+            <td><span th:text="${b.itemName()}">prodotto</span> <span class="muted small" th:text="${b.item()}">codice</span>
+              <div class="muted small" th:if="${b.description()}" th:text="${b.description()}"></div></td>
+            <td th:text="${b.category()} ?: 'Senza categoria'" th:classappend="${b.category() == null} ? 'muted'">Categoria</td>
+            <td><span th:class="${@fmt.bomStatusClass(b.status())}" th:text="${@fmt.bomStatus(b.status())}">Bozza</span></td>
+            <td class="num" th:text="${@fmt.qty(b.quantity())}">1</td>
+            <td class="num" th:text="${b.components()}">0</td>
+            <td class="num" th:text="${b.operations()}">0</td>
+            <td><span class="tag" th:if="${b.configurable()}">Configurabile</span>
+              <span class="tag" th:if="${b.planning()}">Codice fittizio</span></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </th:block>
+
+    <th:block th:if="${vista == 'livelli'}">
+      <p class="muted">Il livello più basso in cui compare ogni articolo nelle distinte rilasciate (0 = prodotto finito
+        che non entra in altri). È l'ordine in cui il piano calcola i fabbisogni: prima i livelli alti, poi giù.</p>
+      <p class="muted" th:if="${levels.isEmpty()}">Nessuna distinta rilasciata.</p>
+      <div class="table-wrap" th:unless="${levels.isEmpty()}">
+        <table class="table">
+          <thead><tr><th class="num">Livello</th><th>Articolo</th><th>Tipo</th><th class="num">Usato in</th></tr></thead>
+          <tbody>
+          <tr th:each="l : ${levels}">
+            <td class="num" th:text="${l.level()}">0</td>
+            <td><a th:href="@{/gestionale/articoli/{c}(c=${l.itemCode()})}" th:text="${l.itemName()}">articolo</a>
+              <span class="muted small" th:text="${l.itemCode()}">codice</span></td>
+            <td th:text="${l.phantom()} ? 'Fantasma' : (${l.hasBom()} ? 'Si produce' : 'Si acquista')">Si acquista</td>
+            <td class="num" th:text="${l.parents()}">0</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </th:block>
+
+    <th:block th:if="${vista == 'uguali'}">
+      <p class="muted">Distinte rilasciate con gli stessi componenti nelle stesse quantità: forse sono lo stesso prodotto
+        con due codici.</p>
+      <p class="muted" th:if="${duplicates.isEmpty()}">Nessuna distinta uguale a un'altra.</p>
+      <section class="card" th:each="g, i : ${duplicates}">
+        <h2 th:text="'Gruppo ' + ${i.count}">Gruppo 1</h2>
+        <ul class="list-inline">
+          <li th:each="b : ${g.boms()}"><a th:href="@{/gestionale/distinte/{n}(n=${b.bom()})}" th:text="${b.itemName()}">prodotto</a>
+            <span class="muted small" th:text="${b.bom()} + ' · ' + ${b.components()} + ' componenti'">BOM</span></li>
+        </ul>
+      </section>
+    </th:block>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('distinte')}"></aside>
+</div>
+</body>
+</html>

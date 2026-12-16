@@ -14,6 +14,9 @@ import 'package:app_negozi/features/merchant/catalog/catalog_screen.dart';
 import 'package:app_negozi/features/merchant/owner/staff/staff_screen.dart';
 import 'package:app_negozi/features/merchant/owner/store_settings/store_settings_screen.dart';
 import 'package:app_negozi/features/merchant/profile/profile_screen.dart';
+import 'package:app_negozi/features/merchant/production/bom_screen.dart';
+import 'package:app_negozi/features/merchant/production/production_screen.dart';
+import 'package:app_negozi/features/merchant/production/work_order_screen.dart';
 import 'package:app_negozi/features/merchant/promotions/promotions_screen.dart';
 import 'package:app_negozi/features/merchant/shell/merchant_shell.dart';
 import 'package:app_negozi/features/merchant/stock/item_detail_screen.dart';
@@ -143,6 +146,24 @@ final routerProvider = Provider<GoRouter>((ref) {
                   path: 'receipt',
                   parentNavigatorKey: _rootNavigatorKey,
                   builder: (_, state) => ReceiptScreen(initialItem: state.uri.queryParameters['item']),
+                ),
+                // Produzione: elenco distinte e ordini, poi le schede
+                GoRoute(
+                  path: 'production',
+                  parentNavigatorKey: _rootNavigatorKey,
+                  builder: (_, _) => const ProductionScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'bom/:name',
+                      parentNavigatorKey: _rootNavigatorKey,
+                      builder: (_, state) => BomScreen(name: state.pathParameters['name']!),
+                    ),
+                    GoRoute(
+                      path: 'order/:name',
+                      parentNavigatorKey: _rootNavigatorKey,
+                      builder: (_, state) => WorkOrderScreen(name: state.pathParameters['name']!),
+                    ),
+                  ],
                 ),
               ],
             ),

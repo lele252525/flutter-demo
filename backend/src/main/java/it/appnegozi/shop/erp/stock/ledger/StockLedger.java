@@ -208,8 +208,14 @@ public class StockLedger {
         }
         // is_inward_transfer_leg: entra allo stesso valore con cui è uscita dall'altro magazzino
         if (sle.recalculateRate && sle.actualQty > 0 && STOCK_ENTRY.equals(sle.voucherType)) {
-            repository.transferLeg(sle.voucherDetailNo, true).ifPresent(outward ->
-                    sle.incomingRate = Math.abs(outward.stockValueDifference) / sle.actualQty);
+            var outward = repository.transferLeg(sle.voucherDetailNo, true);
+            if (outward.isPresent()) {
+                sle.incomingRate = Math.abs(outward.get().stockValueDifference) / sle.actualQty;
+            } else {
+                // prodotto finito (set_basic_rate_for_finished_goods): componenti usciti + lavorazioni
+                repository.manufacturedValue(sle.voucherNo).ifPresent(value ->
+                        sle.incomingRate = value / sle.actualQty);
+            }
         }
 
         if (imposesBalance(sle)) {

@@ -68,6 +68,20 @@
       </form>
     </section>
 
+    <section class="card narrow" id="produzione" th:if="${user.isOwner()}">
+      <h2>Produzione</h2>
+      <form class="form" th:action="@{/gestionale/impostazioni/produzione}" method="post">
+        <label>Costo dei materiali nelle distinte
+          <select name="bomCostBasis">
+            <option th:each="b : ${costBases}" th:value="${b}" th:text="${@fmt.costBasis(b)}" th:selected="${b == bomCostBasis}">Costo medio</option>
+          </select>
+          <span class="hint">Serve per i conti delle distinte e il costo standard. Quando si produce davvero, il costo
+            è quello dei componenti che escono dal magazzino.</span>
+        </label>
+        <div class="actions"><button class="btn btn-primary" type="submit">Salva</button></div>
+      </form>
+    </section>
+
     <section class="card" id="attributi" th:if="${user.isOwner()}">
       <h2>Attributi delle varianti</h2>
       <p class="muted">Le caratteristiche che distinguono le varianti di un modello: taglia, colore, misura…

@@ -84,6 +84,10 @@ public class SetupService {
             parent = tree.rootOf(ITEM_GROUP, "parent_item_group");
         }
         requireGroupParent(ITEM_GROUP, parent, "Il gruppo");
+        if (groupLevel(parent) + 1 > MAX_GROUP_LEVELS) {
+            throw new ValidationError("I gruppi arrivano al massimo a " + MAX_GROUP_LEVELS + " livelli: "
+                    + parent + " è già all'ultimo");
+        }
         jdbc.sql("insert into item_group (name, parent_item_group, is_group) values (:name, :parent, :group)")
                 .param("name", name).param("parent", parent).param("group", isGroup).update();
         tree.rebuild(ITEM_GROUP, "parent_item_group");
@@ -96,10 +100,36 @@ public class SetupService {
         itemGroup(name);
         requireGroupParent(ITEM_GROUP, newParent, "Il gruppo");
         tree.validateLoop(ITEM_GROUP, name, newParent, "Il gruppo " + name);
+        if (groupLevel(newParent) + subtreeHeight(name) > MAX_GROUP_LEVELS) {
+            throw new ValidationError("Spostando " + name + " sotto " + newParent + " si supererebbero i "
+                    + MAX_GROUP_LEVELS + " livelli di gruppi");
+        }
         jdbc.sql("update item_group set parent_item_group = :parent where name = :name")
                 .param("parent", newParent).param("name", name).update();
         tree.rebuild(ITEM_GROUP, "parent_item_group");
         return itemGroup(name);
+    }
+
+    /** Come le categorie dell'MVP: macrocategoria (livello 1) e fino a 4 livelli sotto. */
+    public static final int MAX_GROUP_LEVELS = 5;
+
+    /** Livello del gruppo: 0 la radice, 1 una macrocategoria, ... */
+    private int groupLevel(String name) {
+        return jdbc.sql("""
+                        select count(*)::int from item_group p, item_group g
+                        where g.name = :n and p.lft < g.lft and p.rgt > g.rgt""")
+                .param("n", name).query(Integer.class).single();
+    }
+
+    /** Quanti livelli occupa il gruppo con i suoi sottogruppi (1 se non ne ha). */
+    private int subtreeHeight(String name) {
+        return jdbc.sql("""
+                        select coalesce(max((select count(*) from item_group p where p.lft < d.lft and p.rgt > d.rgt)), 0)::int
+                               - (select count(*) from item_group p, item_group g
+                                  where g.name = :n and p.lft < g.lft and p.rgt > g.rgt)::int + 1
+                        from item_group d, item_group g
+                        where g.name = :n and d.lft >= g.lft and d.rgt <= g.rgt""")
+                .param("n", name).query(Integer.class).single();
     }
 
     @Transactional

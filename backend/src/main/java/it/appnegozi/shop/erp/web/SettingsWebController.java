@@ -32,9 +32,12 @@ public class SettingsWebController {
     private final WarehouseService warehouses;
     private final PriceService prices;
     private final it.appnegozi.shop.erp.stock.variant.ItemAttributeService attributes;
+    private final it.appnegozi.shop.erp.manufacturing.ItemFacts itemFacts;
 
     public SettingsWebController(StockSettingsRepository settings, SetupService setup, WarehouseService warehouses,
-                                 PriceService prices, it.appnegozi.shop.erp.stock.variant.ItemAttributeService attributes) {
+                                 PriceService prices, it.appnegozi.shop.erp.stock.variant.ItemAttributeService attributes,
+                                 it.appnegozi.shop.erp.manufacturing.ItemFacts itemFacts) {
+        this.itemFacts = itemFacts;
         this.settings = settings;
         this.setup = setup;
         this.warehouses = warehouses;
@@ -56,6 +59,8 @@ public class SettingsWebController {
         model.addAttribute("uoms", setup.uoms());
         model.addAttribute("priceLists", prices.priceLists());
         model.addAttribute("itemAttributes", attributes.list());
+        model.addAttribute("costBases", it.appnegozi.shop.erp.manufacturing.ItemFacts.COST_BASES);
+        model.addAttribute("bomCostBasis", itemFacts.costBasis());
         return "gestionale/impostazioni";
     }
 
@@ -83,6 +88,14 @@ public class SettingsWebController {
             }
             settings.save(new StockSettings(itemGroup, stockUom, defaultWarehouse, valuationMethod, allowNegativeStock,
                     autoBatchFefo, expiryWarningDays));
+            return null;
+        });
+    }
+
+    @PostMapping("/produzione")
+    public String saveManufacturingSettings(@RequestParam String bomCostBasis, RedirectAttributes flash) {
+        return run(flash, "#produzione", "Impostazioni della produzione salvate", () -> {
+            itemFacts.saveCostBasis(bomCostBasis);
             return null;
         });
     }

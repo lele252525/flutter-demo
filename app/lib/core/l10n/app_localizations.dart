@@ -880,6 +880,300 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Scegli la variante'**
   String get chooseVariant;
+
+  /// No description provided for @production.
+  ///
+  /// In it, this message translates to:
+  /// **'Produzione'**
+  String get production;
+
+  /// No description provided for @bomsTab.
+  ///
+  /// In it, this message translates to:
+  /// **'Distinte base'**
+  String get bomsTab;
+
+  /// No description provided for @workOrdersTab.
+  ///
+  /// In it, this message translates to:
+  /// **'Ordini di produzione'**
+  String get workOrdersTab;
+
+  /// No description provided for @noBoms.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessuna distinta base. Si creano nel gestionale web.'**
+  String get noBoms;
+
+  /// No description provided for @noWorkOrders.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun ordine di produzione.'**
+  String get noWorkOrders;
+
+  /// No description provided for @bomStatusDraft.
+  ///
+  /// In it, this message translates to:
+  /// **'Bozza'**
+  String get bomStatusDraft;
+
+  /// No description provided for @bomStatusReleased.
+  ///
+  /// In it, this message translates to:
+  /// **'Rilasciata'**
+  String get bomStatusReleased;
+
+  /// No description provided for @bomStatusObsolete.
+  ///
+  /// In it, this message translates to:
+  /// **'Obsoleta'**
+  String get bomStatusObsolete;
+
+  /// No description provided for @woStatusDraft.
+  ///
+  /// In it, this message translates to:
+  /// **'Bozza'**
+  String get woStatusDraft;
+
+  /// No description provided for @woStatusCompleted.
+  ///
+  /// In it, this message translates to:
+  /// **'Prodotto'**
+  String get woStatusCompleted;
+
+  /// No description provided for @woStatusReversed.
+  ///
+  /// In it, this message translates to:
+  /// **'Stornato'**
+  String get woStatusReversed;
+
+  /// No description provided for @bomVersion.
+  ///
+  /// In it, this message translates to:
+  /// **'versione {version}'**
+  String bomVersion(int version);
+
+  /// No description provided for @componentCount.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 componente} other{{count} componenti}}'**
+  String componentCount(int count);
+
+  /// No description provided for @configurableBadge.
+  ///
+  /// In it, this message translates to:
+  /// **'Configurabile'**
+  String get configurableBadge;
+
+  /// No description provided for @standardCostPerPiece.
+  ///
+  /// In it, this message translates to:
+  /// **'Costo standard al pezzo'**
+  String get standardCostPerPiece;
+
+  /// No description provided for @materialsLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Materiali'**
+  String get materialsLabel;
+
+  /// No description provided for @labourLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Lavorazioni'**
+  String get labourLabel;
+
+  /// No description provided for @timePerPiece.
+  ///
+  /// In it, this message translates to:
+  /// **'Tempo al pezzo'**
+  String get timePerPiece;
+
+  /// No description provided for @minutesShort.
+  ///
+  /// In it, this message translates to:
+  /// **'{minutes} min'**
+  String minutesShort(String minutes);
+
+  /// No description provided for @bomComponents.
+  ///
+  /// In it, this message translates to:
+  /// **'Componenti per {quantity}'**
+  String bomComponents(String quantity);
+
+  /// No description provided for @bomOperations.
+  ///
+  /// In it, this message translates to:
+  /// **'Fasi di lavoro'**
+  String get bomOperations;
+
+  /// No description provided for @optionalComponent.
+  ///
+  /// In it, this message translates to:
+  /// **'facoltativo'**
+  String get optionalComponent;
+
+  /// No description provided for @alternativeComponent.
+  ///
+  /// In it, this message translates to:
+  /// **'alternativa {group}'**
+  String alternativeComponent(String group);
+
+  /// No description provided for @scrapPercent.
+  ///
+  /// In it, this message translates to:
+  /// **'scarto {percent} %'**
+  String scrapPercent(String percent);
+
+  /// No description provided for @costsByCategory.
+  ///
+  /// In it, this message translates to:
+  /// **'Materiali per categoria'**
+  String get costsByCategory;
+
+  /// No description provided for @produce.
+  ///
+  /// In it, this message translates to:
+  /// **'Produci'**
+  String get produce;
+
+  /// No description provided for @quantityToProduce.
+  ///
+  /// In it, this message translates to:
+  /// **'Quantità da produrre'**
+  String get quantityToProduce;
+
+  /// No description provided for @requirementsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Cosa serve'**
+  String get requirementsTitle;
+
+  /// No description provided for @requirementLine.
+  ///
+  /// In it, this message translates to:
+  /// **'serve {needed} · ce ne sono {stock}'**
+  String requirementLine(String needed, String stock);
+
+  /// No description provided for @reservedLine.
+  ///
+  /// In it, this message translates to:
+  /// **'{quantity} già impegnati'**
+  String reservedLine(String quantity);
+
+  /// No description provided for @shortageLine.
+  ///
+  /// In it, this message translates to:
+  /// **'mancano {quantity}'**
+  String shortageLine(String quantity);
+
+  /// No description provided for @allAvailable.
+  ///
+  /// In it, this message translates to:
+  /// **'C\'è tutto: si può produrre.'**
+  String get allAvailable;
+
+  /// No description provided for @somethingMissing.
+  ///
+  /// In it, this message translates to:
+  /// **'Manca qualcosa: guarda i componenti in rosso.'**
+  String get somethingMissing;
+
+  /// No description provided for @produceNow.
+  ///
+  /// In it, this message translates to:
+  /// **'Produci adesso'**
+  String get produceNow;
+
+  /// No description provided for @saveAsDraft.
+  ///
+  /// In it, this message translates to:
+  /// **'Crea in bozza'**
+  String get saveAsDraft;
+
+  /// No description provided for @productionRecorded.
+  ///
+  /// In it, this message translates to:
+  /// **'Produzione registrata: {number}'**
+  String productionRecorded(String number);
+
+  /// No description provided for @draftOrderCreated.
+  ///
+  /// In it, this message translates to:
+  /// **'Ordine {number} in bozza: i componenti sono impegnati'**
+  String draftOrderCreated(String number);
+
+  /// No description provided for @configurableNote.
+  ///
+  /// In it, this message translates to:
+  /// **'Distinta configurabile: dall\'app si produce la configurazione predefinita. Per scegliere le varianti usa il gestionale web.'**
+  String get configurableNote;
+
+  /// No description provided for @draftBomNote.
+  ///
+  /// In it, this message translates to:
+  /// **'Distinta in bozza: si produce solo dalla versione rilasciata.'**
+  String get draftBomNote;
+
+  /// No description provided for @confirmProduction.
+  ///
+  /// In it, this message translates to:
+  /// **'Conferma la produzione'**
+  String get confirmProduction;
+
+  /// No description provided for @confirmProductionMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'I componenti escono dal magazzino e il prodotto entra. Confermi?'**
+  String get confirmProductionMessage;
+
+  /// No description provided for @actualCostPerPiece.
+  ///
+  /// In it, this message translates to:
+  /// **'Costo effettivo al pezzo'**
+  String get actualCostPerPiece;
+
+  /// No description provided for @materialsUsed.
+  ///
+  /// In it, this message translates to:
+  /// **'Materiali prelevati'**
+  String get materialsUsed;
+
+  /// No description provided for @materialsReserved.
+  ///
+  /// In it, this message translates to:
+  /// **'Materiali impegnati'**
+  String get materialsReserved;
+
+  /// No description provided for @stockEntryLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Movimento di magazzino'**
+  String get stockEntryLabel;
+
+  /// No description provided for @draftOrderNote.
+  ///
+  /// In it, this message translates to:
+  /// **'È una bozza: i componenti sono impegnati ma il magazzino non è ancora cambiato.'**
+  String get draftOrderNote;
+
+  /// No description provided for @reversedNote.
+  ///
+  /// In it, this message translates to:
+  /// **'Produzione stornata: {reason}'**
+  String reversedNote(String reason);
+
+  /// No description provided for @itemBom.
+  ///
+  /// In it, this message translates to:
+  /// **'Distinta base'**
+  String get itemBom;
+
+  /// No description provided for @productionOf.
+  ///
+  /// In it, this message translates to:
+  /// **'{quantity} di {item}'**
+  String productionOf(String quantity, String item);
 }
 
 class _AppLocalizationsDelegate

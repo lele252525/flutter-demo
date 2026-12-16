@@ -34,6 +34,9 @@ class FakeStockRepository implements StockRepository {
     _FakeItem('MONT-NER', 'Montatura Classic - Nero', price: 120, cost: 45,
         barcodes: {'8000000000048': 'Pz'}, stock: {'Negozio': 4}, variantOf: 'MONT', value: 'Nero'),
     _FakeItem('MONT-BLU', 'Montatura Classic - Blu', price: 120, cost: 45, stock: {'Negozio': 1}, variantOf: 'MONT', value: 'Blu'),
+    // per la produzione: l'occhiale da vista si monta in negozio (distinta nel finto gestionale)
+    _FakeItem('LENTE-ORG', 'Lente organica', price: 30, cost: 12, stock: {'Negozio': 10}),
+    _FakeItem('OCC-VISTA', 'Occhiale da vista completo', price: 180, cost: 0, stock: {}),
   ];
 
   final List<(String, StockMovement)> _movements = [];
@@ -164,6 +167,45 @@ class FakeStockRepository implements StockRepository {
     }
     return (number: number, total: total);
   }
+
+  // ---------- usati dal finto gestionale della produzione ----------
+
+  /// Nome di un articolo; errore 404 se non esiste.
+  String fakeName(String code) => _find(code).name;
+
+  /// Costo medio attuale di un articolo.
+  double fakeCost(String code) => _find(code).cost;
+
+  /// Giacenza in un magazzino (null = tutti).
+  double fakeStock(String code, [String? warehouse]) {
+    final item = _find(code);
+    return warehouse == null ? item.totalQty : item.stock[warehouse] ?? 0;
+  }
+
+  /// Movimento di un articolo semplice (niente lotti né seriali): [qty] negativa = esce.
+  /// In entrata con [rate] il costo medio si ricalcola.
+  void fakeMove(String code, String warehouse, double qty, {double? rate, required String document}) {
+    final item = _find(code);
+    if (qty > 0 && rate != null) {
+      final before = item.totalQty;
+      item.cost = before + qty <= 0 ? rate : (before * item.cost + qty * rate) / (before + qty);
+    }
+    item.stock[warehouse] = (item.stock[warehouse] ?? 0) + qty;
+    _movements.add((
+      code,
+      StockMovement(
+        date: _now(),
+        warehouse: warehouse,
+        quantity: qty,
+        balance: item.stock[warehouse]!,
+        document: document,
+        isStocktake: false,
+      ),
+    ));
+  }
+
+  /// Numero del prossimo movimento di magazzino.
+  String fakeEntryNumber() => 'MAT-STE-${_now().year}-${(++_counter).toString().padLeft(5, '0')}';
 
   StockItem _row(_FakeItem i) {
     final variants = _items.where((v) => v.variantOf == i.code).toList();

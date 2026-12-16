@@ -42,6 +42,25 @@ public class Lookups {
         model.addAttribute("itemOptions", activeItems());
     }
 
+    /** Gruppo nell'albero delle categorie: profondità 1 = macrocategoria (la radice è esclusa). */
+    public record GroupOption(String name, int depth, boolean isGroup) {
+        public String label() {
+            return "\u00a0\u00a0".repeat(Math.max(0, depth - 1)) + name;
+        }
+    }
+
+    /** Le categorie in ordine d'albero, con la profondità per il rientro nelle tendine. */
+    public List<GroupOption> categoryTree() {
+        List<GroupOption> out = new java.util.ArrayList<>();
+        java.util.Deque<Integer> open = new java.util.ArrayDeque<>();
+        for (SetupService.ItemGroup g : setup.itemGroups()) {
+            while (!open.isEmpty() && open.peek() < g.lft()) open.pop();
+            if (g.parentItemGroup() != null) out.add(new GroupOption(g.name(), open.size(), g.isGroup()));
+            open.push(g.rgt());
+        }
+        return out;
+    }
+
     public List<ItemRepository.ItemRow> activeItems() {
         return items.search(null, null, false, 500);
     }

@@ -26,6 +26,11 @@
     <a class="sub" th:href="@{/gestionale/riordino}" th:classappend="${attivo == 'riordino'} ? 'active'">Riordino</a>
     <a class="sub" th:href="@{/gestionale/anzianita}" th:classappend="${attivo == 'anzianita'} ? 'active'">Anzianità della merce</a>
     <a class="sub" th:href="@{/gestionale/registro}" th:classappend="${attivo == 'registro'} ? 'active'">Registro di magazzino</a>
+    <span class="nav-head">Produzione</span>
+    <a class="sub" th:href="@{/gestionale/distinte}" th:classappend="${attivo == 'distinte'} ? 'active'">Distinte base</a>
+    <a class="sub" th:href="@{/gestionale/produzione}" th:classappend="${attivo == 'produzione'} ? 'active'">Ordini di produzione</a>
+    <a class="sub" th:href="@{/gestionale/piano}" th:classappend="${attivo == 'piano'} ? 'active'">Piano dei fabbisogni</a>
+    <a class="sub" th:href="@{/gestionale/centri-lavoro}" th:classappend="${attivo == 'centri'} ? 'active'">Centri di lavoro</a>
     <span class="nav-head">Negozio</span>
     <a class="sub" th:href="@{/gestionale/impostazioni}"
        th:classappend="${attivo == 'impostazioni'} ? 'active'">Impostazioni</a>
