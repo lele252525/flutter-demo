@@ -5,6 +5,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${titolo} + ' · Gestionale'">Gestionale</title>
+  <!-- tema scelto nelle impostazioni (cookie): il CSS lo legge da qui -->
+  <meta name="tema" th:content="${@webTheme.current()}" content="chiaro">
   <link rel="stylesheet" th:href="@{/gestionale/static/gestionale.css}">
   <script th:src="@{/gestionale/static/gestionale.js}" defer></script>
 </head>
@@ -19,7 +21,7 @@
     <a th:href="@{/gestionale/inventari}" th:classappend="${attivo == 'inventari'} ? 'active'">Inventari</a>
     <a th:href="@{/gestionale/giacenze}" th:classappend="${attivo == 'giacenze'} ? 'active'">Giacenze</a>
     <a th:href="@{/gestionale/registro}" th:classappend="${attivo == 'registro'} ? 'active'">Registro di magazzino</a>
-    <a th:if="${user.isOwner()}" th:href="@{/gestionale/impostazioni}"
+    <a th:href="@{/gestionale/impostazioni}"
        th:classappend="${attivo == 'impostazioni'} ? 'active'">Impostazioni</a>
   </nav>
   <div class="rail-foot">

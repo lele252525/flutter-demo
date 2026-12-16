@@ -7,10 +7,27 @@
     <header class="page-head">
       <div>
         <h1>Impostazioni</h1>
-        <p class="muted">Solo il titolare può cambiarle.</p>
+        <p class="muted" th:if="${user.isOwner()}">L'aspetto lo sceglie ognuno per sé; il resto vale per tutto il negozio.</p>
       </div>
     </header>
     <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <section class="card narrow" id="aspetto">
+      <h2>Aspetto</h2>
+      <form class="form" th:action="@{/gestionale/impostazioni/tema}" method="post"
+            th:with="tema=${@webTheme.current()}">
+        <fieldset>
+          <legend>Tema</legend>
+          <label class="check"><input type="radio" name="tema" value="chiaro" th:checked="${tema == 'chiaro'}"> Chiaro</label>
+          <label class="check"><input type="radio" name="tema" value="scuro" th:checked="${tema == 'scuro'}"> Scuro</label>
+          <label class="check"><input type="radio" name="tema" value="sistema" th:checked="${tema == 'sistema'}"> Come il computer</label>
+          <span class="hint muted">Vale per te, su questo browser.</span>
+        </fieldset>
+        <div class="actions"><button class="btn btn-primary" type="submit">Salva</button></div>
+      </form>
+    </section>
+
+    <th:block th:if="${user.isOwner()}">
 
     <section class="card narrow" id="magazzino">
       <h2>Magazzino</h2>
@@ -161,6 +178,7 @@
         </form>
       </section>
     </div>
+    </th:block>
   </main>
   <aside th:replace="~{gestionale/frammenti :: menu('impostazioni')}"></aside>
 </div>

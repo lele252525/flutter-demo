@@ -19,7 +19,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** Impostazioni del gestionale (solo titolare: vedi WebSecurityConfig). */
+/**
+ * Impostazioni del gestionale. La pagina la vedono tutti (c'è il tema, vedi
+ * ThemeWebController); le impostazioni del negozio solo il titolare (WebSecurityConfig).
+ */
 @Controller
 @RequestMapping("/gestionale/impostazioni")
 public class SettingsWebController {
@@ -39,6 +42,10 @@ public class SettingsWebController {
 
     @GetMapping
     public String page(Model model) {
+        WebUser user = WebModelAdvice.current();
+        if (user == null || !user.isOwner()) {
+            return "gestionale/impostazioni"; // il commesso vede solo l'aspetto
+        }
         model.addAttribute("settings", settings.get());
         model.addAttribute("methodLocked", settings.hasLedgerForDefaultMethod());
         model.addAttribute("warehouses", warehouses.list());

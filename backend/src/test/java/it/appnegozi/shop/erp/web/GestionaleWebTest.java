@@ -167,8 +167,12 @@ class GestionaleWebTest {
     }
 
     @Test
-    void ilCommessoNonEntraNelleImpostazioniENonAnnulla() throws Exception {
-        mvc.perform(as("STAFF", get("/gestionale/impostazioni"))).andExpect(status().isForbidden());
+    void ilCommessoVedeSoloLAspettoENonAnnulla() throws Exception {
+        String staffPage = mvc.perform(as("STAFF", get("/gestionale/impostazioni"))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(staffPage).contains("Aspetto").doesNotContain("Magazzino predefinito");
+        mvc.perform(as("STAFF", post("/gestionale/impostazioni/magazzini")).with(csrf()).param("nome", "X"))
+                .andExpect(status().isForbidden());
         newItem("WEB-ANN", null);
         String location = mvc.perform(as("OWNER", post("/gestionale/movimenti/nuovo")).with(csrf())
                         .param("purpose", "Material Receipt").param("toWarehouse", "Negozio")
@@ -177,6 +181,30 @@ class GestionaleWebTest {
         mvc.perform(as("STAFF", post(location + "/annulla")).with(csrf())).andExpect(status().isForbidden());
         mvc.perform(as("OWNER", post(location + "/annulla")).with(csrf())).andExpect(status().is3xxRedirection());
         assertThat(page(location)).contains("Annullato");
+    }
+
+    @Test
+    void ilTemaEChiaroDiDefaultESiSceglieNelleImpostazioni() throws Exception {
+        assertThat(page("/gestionale")).contains("<meta name=\"tema\" content=\"chiaro\">");
+
+        var cookie = mvc.perform(as("STAFF", post("/gestionale/impostazioni/tema")).with(csrf()).param("tema", "scuro"))
+                .andExpect(redirectedUrl("/gestionale/impostazioni#aspetto"))
+                .andReturn().getResponse().getHeader("Set-Cookie");
+        assertThat(cookie).startsWith("gestionale_tema=scuro").contains("Path=/gestionale").contains("HttpOnly");
+
+        String dark = mvc.perform(as("OWNER", get("/gestionale/giacenze"))
+                        .cookie(new jakarta.servlet.http.Cookie("gestionale_tema", "scuro")))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(dark).contains("<meta name=\"tema\" content=\"scuro\">");
+
+        // un valore inventato nel cookie non rompe niente: torna chiaro
+        String odd = mvc.perform(as("OWNER", get("/gestionale"))
+                        .cookie(new jakarta.servlet.http.Cookie("gestionale_tema", "<script>")))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(odd).contains("<meta name=\"tema\" content=\"chiaro\">");
+        mvc.perform(as("OWNER", post("/gestionale/impostazioni/tema")).with(csrf()).param("tema", "viola"))
+                .andExpect(redirectedUrl("/gestionale/impostazioni#aspetto"))
+                .andExpect(result -> assertThat(result.getResponse().getHeader("Set-Cookie")).isNull());
     }
 
     @Test
