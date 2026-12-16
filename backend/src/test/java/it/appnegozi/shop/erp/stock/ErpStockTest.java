@@ -416,6 +416,308 @@ class ErpStockTest {
     }
 
     // =====================================================================
+    // Lotti e scadenze
+    // =====================================================================
+
+    @Test
+    void inUscitaSiPrendeIlLottoCheScadePrima() throws Exception {
+        String item = newItem(null, Map.of("is_stock_item", true, "has_batch_no", true, "has_expiry_date", true));
+        String l1 = "L1-" + item;
+        String l2 = "L2-" + item;
+        receiptBatch(item, "Negozio", 5, 10, l1, LocalDate.of(2027, 3, 1));
+        receiptBatch(item, "Negozio", 5, 10, l2, LocalDate.of(2027, 1, 15)); // entra dopo ma scade prima
+
+        JsonNode out = issue(item, "Negozio", 7);
+        assertThat(out.at("/items").size()).isEqualTo(2);
+        assertThat(out.at("/items/0/batch_no").asString()).isEqualTo(l2);
+        assertThat(out.at("/items/0/transfer_qty").asDouble()).isEqualTo(5.0);
+        assertThat(out.at("/items/1/batch_no").asString()).isEqualTo(l1);
+        assertThat(out.at("/items/1/transfer_qty").asDouble()).isEqualTo(2.0);
+
+        JsonNode batches = getJson("/api/manage/erp/batches?item=" + item);
+        assertThat(batches.size()).isEqualTo(1);
+        assertThat(batches.at("/0/batch_no").asString()).isEqualTo(l1);
+        assertThat(batches.at("/0/qty").asDouble()).isEqualTo(3.0);
+
+        // l'articolo nel dettaglio porta i suoi lotti
+        JsonNode detail = getJson("/api/manage/erp/items/" + item);
+        assertThat(detail.at("/batches/0/batch_no").asString()).isEqualTo(l1);
+    }
+
+    @Test
+    void unLottoNonVaSottoZero() throws Exception {
+        String item = newItem(null, Map.of("has_batch_no", true));
+        receiptBatch(item, "Negozio", 3, 10, "A-" + item, null);
+        receiptBatch(item, "Negozio", 5, 10, "B-" + item, null);
+        // l'articolo ne ha 8, ma il lotto A solo 3
+        as(STAFF, post("/api/manage/erp/stock-entries?submit=true").contentType(MediaType.APPLICATION_JSON)
+                .content(trackedJson(ISSUE, item, "Negozio", null, 4, null, "A-" + item, null, null)))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("Il lotto A-" + item
+                        + " in Negozio non basta: mancano 1")));
+        assertThat(balance(item, "Negozio").at("/bal_qty").asDouble()).isEqualTo(8.0);
+    }
+
+    @Test
+    void lottoAutomaticoConLaDurataDelProdotto() throws Exception {
+        String item = newItem(null, Map.of("has_batch_no", true, "create_new_batch", true, "has_expiry_date", true,
+                "shelf_life_in_days", 10));
+        JsonNode in = receipt(item, "Negozio", 4, 2);
+        String batch = in.at("/items/0/batch_no").asString();
+        assertThat(batch).startsWith("LOT-" + LocalDate.now(ZoneId.of("Europe/Rome")).getYear() + "-");
+        JsonNode b = getJson("/api/manage/erp/batches/" + batch);
+        assertThat(b.at("/expiry_date").asString())
+                .isEqualTo(LocalDate.now(ZoneId.of("Europe/Rome")).plusDays(10).toString());
+        // annullando il carico il lotto resta vuoto, non negativo
+        as(OWNER, post("/api/manage/erp/stock-entries/" + in.at("/name").asString() + "/cancel"))
+                .andExpect(status().isOk());
+        assertThat(getJson("/api/manage/erp/batches?item=" + item).size()).isZero();
+    }
+
+    @Test
+    void senzaLottoAutomaticoIlLottoVaIndicato() throws Exception {
+        String item = newItem(null, Map.of("has_batch_no", true));
+        entry(RECEIPT, null, item, null, "Negozio", 1, 1.0, true)
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.message").value("Riga 1: indica il lotto di " + item));
+    }
+
+    @Test
+    void laScadenzaRichiedeILotti() throws Exception {
+        as(OWNER, post("/api/manage/erp/items").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("item_code", "SCAD-" + UUID.randomUUID().toString().substring(0, 6),
+                        "item_name", "Latte", "has_expiry_date", true))))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.message").value("La scadenza si gestisce con i lotti: attiva anche la gestione a lotti"));
+    }
+
+    @Test
+    void inventarioDiUnLottoRegistraLaDifferenza() throws Exception {
+        String item = newItem(null, Map.of("has_batch_no", true));
+        String lot = "INV-" + item;
+        receiptBatch(item, "Negozio", 5, 10, lot, null);
+        JsonNode reco = read(as(STAFF, post("/api/manage/erp/stock-reconciliations?submit=true")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("set_warehouse", "Negozio", "items", List.of(
+                        Map.of("item_code", item, "qty", 3, "batch_no", lot),
+                        Map.of("item_code", item, "qty", 2, "valuation_rate", 10, "batch_no", "NEW-" + item))))))
+                .andExpect(status().isCreated()));
+        assertThat(reco.at("/items/0/current_qty").asDouble()).isEqualTo(5.0);
+        assertThat(reco.at("/items/1/current_qty").asDouble()).isEqualTo(0.0);
+        assertThat(balance(item, "Negozio").at("/bal_qty").asDouble()).isEqualTo(5.0); // 3 + 2
+        JsonNode batches = getJson("/api/manage/erp/batches?item=" + item);
+        assertThat(batches.size()).isEqualTo(2);
+    }
+
+    // =====================================================================
+    // Numeri di serie
+    // =====================================================================
+
+    @Test
+    void numeriDiSerieEntranoEdEscono() throws Exception {
+        String item = newItem(null, Map.of("has_serial_no", true));
+        String a = "SA-" + item;
+        String b = "SB-" + item;
+        read(as(STAFF, post("/api/manage/erp/stock-entries?submit=true").contentType(MediaType.APPLICATION_JSON)
+                .content(trackedJson(RECEIPT, item, null, "Negozio", 2, 100.0, null, null, a + "\n" + b)))
+                .andExpect(status().isCreated()));
+        assertThat(getJson("/api/manage/erp/serial-nos/" + a).at("/serial_no/status").asString()).isEqualTo("Active");
+        assertThat(getJson("/api/manage/erp/serial-nos/" + a).at("/serial_no/warehouse").asString()).isEqualTo("Negozio");
+
+        // lo stesso pezzo non entra due volte
+        as(STAFF, post("/api/manage/erp/stock-entries?submit=true").contentType(MediaType.APPLICATION_JSON)
+                .content(trackedJson(RECEIPT, item, null, "Negozio", 1, 100.0, null, null, a)))
+                .andExpect(status().isUnprocessableContent());
+
+        // il numero dei seriali deve tornare con la quantità
+        as(STAFF, post("/api/manage/erp/stock-entries?submit=true").contentType(MediaType.APPLICATION_JSON)
+                .content(trackedJson(ISSUE, item, "Negozio", null, 2, null, null, null, a)))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.message").value("Riga 1: hai indicato 1 numeri di serie per 2 pezzi di " + item));
+
+        // in uscita vanno indicati
+        entry(ISSUE, null, item, "Negozio", null, 1, null, true)
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.message").value("Riga 1: indica i numeri di serie dei pezzi di " + item + " che escono"));
+
+        JsonNode out = read(as(STAFF, post("/api/manage/erp/stock-entries?submit=true").contentType(MediaType.APPLICATION_JSON)
+                .content(trackedJson(ISSUE, item, "Negozio", null, 1, null, null, null, a)))
+                .andExpect(status().isCreated()));
+        JsonNode sa = getJson("/api/manage/erp/serial-nos/" + a);
+        assertThat(sa.at("/serial_no/status").asString()).isEqualTo("Inactive");
+        assertThat(sa.at("/history").size()).isEqualTo(2);
+        assertThat(getJson("/api/manage/erp/items/" + item).at("/serial_nos").size()).isEqualTo(1);
+
+        // annullando l'uscita il pezzo torna in negozio
+        as(OWNER, post("/api/manage/erp/stock-entries/" + out.at("/name").asString() + "/cancel")).andExpect(status().isOk());
+        assertThat(getJson("/api/manage/erp/serial-nos/" + a).at("/serial_no/status").asString()).isEqualTo("Active");
+    }
+
+    @Test
+    void numeriDiSerieAutomaticiDallaSerie() throws Exception {
+        String item = newItem(null, Map.of("has_serial_no", true, "serial_no_series", "T" + UUID.randomUUID()
+                .toString().substring(0, 5) + "-.####"));
+        JsonNode in = receipt(item, "Negozio", 3, 5);
+        assertThat(in.at("/items/0/serial_no").asString().split("\n")).hasSize(3);
+    }
+
+    @Test
+    void inventarioDeiNumeriDiSerie() throws Exception {
+        String item = newItem(null, Map.of("has_serial_no", true));
+        String a = "IA-" + item, b = "IB-" + item, c = "IC-" + item, d = "ID-" + item;
+        as(STAFF, post("/api/manage/erp/stock-entries?submit=true").contentType(MediaType.APPLICATION_JSON)
+                .content(trackedJson(RECEIPT, item, null, "Negozio", 3, 10.0, null, null, a + "\n" + b + "\n" + c)))
+                .andExpect(status().isCreated());
+        // si trovano A e D: B e C mancano, D è in più
+        JsonNode reco = read(as(STAFF, post("/api/manage/erp/stock-reconciliations?submit=true")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("set_warehouse", "Negozio", "items", List.of(
+                        Map.of("item_code", item, "qty", 2, "valuation_rate", 10, "serial_no", a + "\n" + d))))))
+                .andExpect(status().isCreated()));
+        assertThat(reco.at("/items/0/current_qty").asDouble()).isEqualTo(3.0);
+        assertThat(balance(item, "Negozio").at("/bal_qty").asDouble()).isEqualTo(2.0);
+        assertThat(getJson("/api/manage/erp/serial-nos/" + b).at("/serial_no/status").asString()).isEqualTo("Inactive");
+        assertThat(getJson("/api/manage/erp/serial-nos/" + d).at("/serial_no/status").asString()).isEqualTo("Active");
+    }
+
+    // =====================================================================
+    // Varianti
+    // =====================================================================
+
+    @Test
+    void modelloEVarianti() throws Exception {
+        String code = "MAG" + UUID.randomUUID().toString().substring(0, 5).toUpperCase();
+        as(OWNER, post("/api/manage/erp/items").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("item_code", code, "item_name", "Maglia", "has_variants", true,
+                        "standard_rate", 20, "attributes", List.of(Map.of("attribute", "Taglia"), Map.of("attribute", "Colore"))))))
+                .andExpect(status().isCreated());
+
+        JsonNode result = read(as(STAFF, post("/api/manage/erp/items/" + code + "/variants")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("attributes", Map.of("Taglia", List.of("S", "M"),
+                        "Colore", List.of("Nero"))))))
+                .andExpect(status().isOk()));
+        assertThat(result.at("/created").size()).isEqualTo(2);
+        assertThat(result.at("/created/0").asString()).isEqualTo(code + "-S-NER");
+
+        // una seconda volta: esistono già
+        JsonNode again = read(as(STAFF, post("/api/manage/erp/items/" + code + "/variants")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("attributes", Map.of("Taglia", List.of("S"),
+                        "Colore", List.of("Nero"))))))
+                .andExpect(status().isOk()));
+        assertThat(again.at("/created").size()).isZero();
+        assertThat(again.at("/existing/0").asString()).isEqualTo(code + "-S-NER");
+
+        JsonNode variant = getJson("/api/manage/erp/items/" + code + "-M-NER");
+        assertThat(variant.at("/item/item_name").asString()).isEqualTo("Maglia - M - Nero");
+        assertThat(variant.at("/item/variant_of").asString()).isEqualTo(code);
+        assertThat(variant.at("/template_name").asString()).isEqualTo("Maglia");
+
+        // il modello non si carica, la variante sì
+        entry(RECEIPT, null, code, null, "Negozio", 1, 1.0, true)
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.message").value("Riga 1: " + code + " è un modello: scegli una delle sue varianti"));
+        receipt(code + "-M-NER", "Negozio", 3, 8);
+
+        JsonNode template = getJson("/api/manage/erp/items/" + code);
+        assertThat(template.at("/variants").size()).isEqualTo(2);
+        JsonNode list = getJson("/api/manage/erp/items?q=" + code + "&filter=TEMPLATES");
+        assertThat(list.size()).isEqualTo(1);
+        assertThat(list.at("/0/actual_qty").asDouble()).isEqualTo(3.0); // somma delle varianti
+        assertThat(list.at("/0/variant_count").asInt()).isEqualTo(2);
+
+        // la descrizione del modello passa alle varianti
+        Map<String, Object> update = new LinkedHashMap<>(Map.of("item_code", code, "item_name", "Maglia",
+                "has_variants", true, "description", "Cotone bio",
+                "attributes", List.of(Map.of("attribute", "Taglia"), Map.of("attribute", "Colore"))));
+        as(OWNER, put("/api/manage/erp/items/" + code).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(update))).andExpect(status().isOk());
+        assertThat(getJson("/api/manage/erp/items/" + code + "-S-NER").at("/item/description").asString())
+                .isEqualTo("Cotone bio");
+
+        // con le varianti gli attributi del modello non si cambiano
+        update.put("attributes", List.of(Map.of("attribute", "Taglia")));
+        as(OWNER, put("/api/manage/erp/items/" + code).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(update)))
+                .andExpect(status().isUnprocessableContent());
+    }
+
+    @Test
+    void unaVarianteHaValoriAmmessi() throws Exception {
+        String code = "MOD" + UUID.randomUUID().toString().substring(0, 5).toUpperCase();
+        as(OWNER, post("/api/manage/erp/items").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("item_code", code, "item_name", "Scarpa", "has_variants", true,
+                        "attributes", List.of(Map.of("attribute", "Taglia"))))))
+                .andExpect(status().isCreated());
+        as(STAFF, post("/api/manage/erp/items/" + code + "/variants").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("attributes", Map.of("Taglia", List.of("XXXL"))))))
+                .andExpect(status().isUnprocessableContent());
+    }
+
+    // =====================================================================
+    // Scorte, riordino, previsto, anzianità
+    // =====================================================================
+
+    @Test
+    void sottoscortaPropostaDiRiordino() throws Exception {
+        String item = newItem(null, Map.of("min_order_qty", 25, "lead_time_days", 7,
+                "reorder_levels", List.of(Map.of("warehouse", "Negozio", "warehouse_reorder_level", 10,
+                        "warehouse_reorder_qty", 20))));
+        receipt(item, "Negozio", 4, 1);
+        JsonNode rows = getJson("/api/manage/erp/reports/reorder");
+        JsonNode row = null;
+        for (JsonNode r : rows) if (r.at("/item_code").asString().equals(item)) row = r;
+        assertThat(row).isNotNull();
+        // manca 6 per il livello, si riordinano 20 ma il minimo è 25
+        assertThat(row.at("/suggested_qty").asDouble()).isEqualTo(25.0);
+        assertThat(row.at("/projected_qty").asDouble()).isEqualTo(4.0);
+
+        JsonNode below = getJson("/api/manage/erp/items?q=" + item + "&filter=BELOW_REORDER");
+        assertThat(below.size()).isEqualTo(1);
+        assertThat(below.at("/0/below_reorder").asBoolean()).isTrue();
+
+        JsonNode projected = getJson("/api/manage/erp/reports/projected-qty?item=" + item);
+        assertThat(projected.at("/0/shortage_qty").asDouble()).isEqualTo(6.0);
+        JsonNode detail = getJson("/api/manage/erp/items/" + item);
+        assertThat(detail.at("/stock/0/reorder_level").asDouble()).isEqualTo(10.0);
+
+        receipt(item, "Negozio", 10, 1);
+        assertThat(getJson("/api/manage/erp/items?q=" + item + "&filter=BELOW_REORDER").size()).isZero();
+    }
+
+    @Test
+    void scortaDiSicurezzaSuTuttiIMagazzini() throws Exception {
+        String item = newItem(null, Map.of("safety_stock", 5));
+        receipt(item, "Negozio", 2, 1);
+        JsonNode rows = getJson("/api/manage/erp/reports/reorder");
+        JsonNode row = null;
+        for (JsonNode r : rows) if (r.at("/item_code").asString().equals(item)) row = r;
+        assertThat(row).isNotNull();
+        assertThat(row.at("/warehouse").isNull()).isTrue();
+        assertThat(row.at("/suggested_qty").asDouble()).isEqualTo(3.0);
+    }
+
+    @Test
+    void anzianitaDellaMerce() throws Exception {
+        String item = newItem(null);
+        LocalDate today = LocalDate.now(ZoneId.of("Europe/Rome"));
+        entry(RECEIPT, today.minusDays(100), item, null, "Negozio", 5, 10.0, true).andExpect(status().isCreated());
+        entry(RECEIPT, today.minusDays(10), item, null, "Negozio", 5, 10.0, true).andExpect(status().isCreated());
+        issue(item, "Negozio", 3); // escono 3 dei più vecchi
+        JsonNode rows = getJson("/api/manage/erp/reports/stock-ageing?warehouse=Negozio");
+        JsonNode row = null;
+        for (JsonNode r : rows) if (r.at("/item_code").asString().equals(item)) row = r;
+        assertThat(row).isNotNull();
+        assertThat(row.at("/qty").asDouble()).isEqualTo(7.0);
+        assertThat(row.at("/range1").asDouble()).isEqualTo(5.0);
+        assertThat(row.at("/range4").asDouble()).isEqualTo(2.0);
+        assertThat(row.at("/oldest_date").asString()).isEqualTo(today.minusDays(100).toString());
+        // (2 x 100 + 5 x 10) / 7
+        assertThat(row.at("/average_age").asDouble()).isCloseTo(35.7, within(0.01));
+    }
+
+    // =====================================================================
     // Aiuti
     // =====================================================================
 
@@ -473,6 +775,30 @@ class ErpStockTest {
         if (from != null) body.put("from_warehouse", from);
         if (to != null) body.put("to_warehouse", to);
         body.put("items", new ArrayList<>(List.of(row)));
+        return json.writeValueAsString(body);
+    }
+
+    JsonNode receiptBatch(String item, String warehouse, double qty, double rate, String batch, LocalDate expiry)
+            throws Exception {
+        return read(as(STAFF, post("/api/manage/erp/stock-entries?submit=true").contentType(MediaType.APPLICATION_JSON)
+                .content(trackedJson(RECEIPT, item, null, warehouse, qty, rate, batch, expiry, null)))
+                .andExpect(status().isCreated()));
+    }
+
+    String trackedJson(String purpose, String item, String from, String to, double qty, Double rate, String batch,
+                       LocalDate expiry, String serials) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("item_code", item);
+        row.put("qty", qty);
+        if (rate != null) row.put("basic_rate", rate);
+        if (batch != null) row.put("batch_no", batch);
+        if (expiry != null) row.put("expiry_date", expiry.toString());
+        if (serials != null) row.put("serial_no", serials);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("purpose", purpose);
+        if (from != null) body.put("from_warehouse", from);
+        if (to != null) body.put("to_warehouse", to);
+        body.put("items", List.of(row));
         return json.writeValueAsString(body);
     }
 

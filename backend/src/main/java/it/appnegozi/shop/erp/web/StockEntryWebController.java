@@ -157,7 +157,7 @@ public class StockEntryWebController {
             String typed = r.getItem() == null ? null : r.getItem().strip();
             boolean isCode = typed != null && items.find(typed).isPresent();
             return new StockEntry.Row(isCode ? typed : null, isCode ? null : typed, null, null, r.getQty(),
-                    r.getUom(), r.getRate(), false);
+                    r.getUom(), r.getRate(), false, r.getBatchNo(), r.getExpiryDate(), r.getSerialNo());
         }).toList();
         return new StockEntry.Form(form.getPurpose(), form.isSetPostingTime(), form.getPostingDate(),
                 form.getPostingTime(), form.getFromWarehouse(), form.getToWarehouse(), form.getRemarks(), rows);
@@ -178,6 +178,9 @@ public class StockEntryWebController {
             row.setQty(d.qty());
             row.setUom(d.uom());
             row.setRate(d.sWarehouse() == null ? d.basicRate() : null);
+            row.setBatchNo(d.batchNo());
+            row.setExpiryDate(d.expiryDate());
+            row.setSerialNo(d.serialNo());
             f.getRows().add(row);
         }
         return f;

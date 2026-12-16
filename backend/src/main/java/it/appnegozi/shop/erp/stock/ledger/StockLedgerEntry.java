@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -39,6 +40,10 @@ public class StockLedgerEntry {
     /** Gamba in entrata di un trasferimento: il costo si prende dalla gamba in uscita. */
     public boolean recalculateRate;
     public boolean isCancelled;
+    /** Lotto (Batch) della voce, se l'articolo è gestito a lotti. */
+    public String batchNo;
+    /** Numeri di serie della voce: tanti quanti i pezzi ({@code |actualQty|}). */
+    public List<String> serialNos;
     public OffsetDateTime creation;
 
     public LocalDateTime postingDatetime() {
@@ -65,6 +70,8 @@ public class StockLedgerEntry {
         c.stockQueue = stockQueue;
         c.stockUom = stockUom;
         c.recalculateRate = recalculateRate;
+        c.batchNo = batchNo;
+        c.serialNos = serialNos;
         return c;
     }
 }

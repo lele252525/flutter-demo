@@ -113,9 +113,21 @@ void main() {
 
     final result = await repository.receive(
       warehouse: const Warehouse('Negozio'),
-      lines: const [
-        ReceiptLine(itemCode: 'MONT-RB01', itemName: 'Montatura', uom: 'Pz', units: ['Pz'], quantity: 3, unitCost: 45),
-        ReceiptLine(itemCode: 'LENTI', itemName: 'Lenti', uom: 'Conf', units: ['Pz', 'Conf'], quantity: 2),
+      lines: [
+        const ReceiptLine(id: 1, itemCode: 'MONT-RB01', itemName: 'Montatura', uom: 'Pz', units: ['Pz'], quantity: 3, unitCost: 45),
+        const ReceiptLine(id: 2, itemCode: 'LENTI', itemName: 'Lenti', uom: 'Conf', units: ['Pz', 'Conf'], quantity: 2),
+        ReceiptLine(
+          id: 3,
+          itemCode: 'COLLIRIO',
+          itemName: 'Collirio',
+          uom: 'Pz',
+          units: ['Pz'],
+          quantity: 2,
+          hasBatch: true,
+          batchNo: ' L-77 ',
+          expiryDate: DateTime(2027, 3, 9),
+          serials: ['A1', 'A2'],
+        ),
       ],
       notes: '  bolla 123 ',
     );
@@ -129,6 +141,14 @@ void main() {
       'items': [
         {'item_code': 'MONT-RB01', 'qty': 3, 'uom': 'Pz', 'basic_rate': 45},
         {'item_code': 'LENTI', 'qty': 2, 'uom': 'Conf'}, // senza costo: lo decide il gestionale
+        {
+          'item_code': 'COLLIRIO',
+          'qty': 2,
+          'uom': 'Pz',
+          'batch_no': 'L-77',
+          'expiry_date': '2027-03-09',
+          'serial_no': 'A1\nA2',
+        },
       ],
     });
     expect(result.number, 'MAT-STE-2026-00007');

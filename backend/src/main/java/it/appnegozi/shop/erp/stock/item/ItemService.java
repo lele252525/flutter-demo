@@ -5,10 +5,14 @@
  * Copyright (c) Frappe Technologies Pvt. Ltd. and Contributors.
  * Licenza GNU GPL v3, vedi backend/LICENSE.
  * Modificato: traduzione in Java; nome = codice articolo (niente naming series per gli
- * articoli); niente varianti, lotti, seriali, tasse e riordino (per ora).
+ * articoli); niente tasse. Varianti, lotti, seriali e riordino da item.py: validate_has_variants,
+ * validate_variant_attributes, validate_stock_exists_for_template_item, validate_reorder_level,
+ * validate_warehouse_for_reorder, check_if_linked_doc_exists (has_batch_no/has_serial_no),
+ * update_variants.
  */
 package it.appnegozi.shop.erp.stock.item;
 
+import it.appnegozi.shop.erp.stock.variant.ItemAttributeService;
 import it.appnegozi.shop.erp.core.DocumentNotFound;
 import it.appnegozi.shop.erp.core.ValidationError;
 import it.appnegozi.shop.erp.setup.SetupService;
@@ -38,17 +42,19 @@ public class ItemService {
     private final StockSettingsRepository settings;
     private final PriceService prices;
     private final StockReconciliationService reconciliations;
+    private final ItemAttributeService attributes;
     private final Clock clock;
 
     public ItemService(ItemRepository repository, SetupService setup, WarehouseService warehouses,
                        StockSettingsRepository settings, PriceService prices,
-                       StockReconciliationService reconciliations, Clock clock) {
+                       StockReconciliationService reconciliations, ItemAttributeService attributes, Clock clock) {
         this.repository = repository;
         this.setup = setup;
         this.warehouses = warehouses;
         this.settings = settings;
         this.prices = prices;
         this.reconciliations = reconciliations;
+        this.attributes = attributes;
         this.clock = clock;
     }
 
@@ -58,6 +64,22 @@ public class ItemService {
 
     public List<ItemRepository.ItemRow> search(String text, String itemGroup, boolean includeDisabled, int limit) {
         return repository.search(text, itemGroup, includeDisabled, Math.min(Math.max(limit, 1), 500));
+    }
+
+    /** Elenco con filtro (sottoscorta, in scadenza entro {@code expiryWarningDays}, modelli). */
+    public List<ItemRepository.ItemRow> search(String text, String itemGroup, boolean includeDisabled,
+                                               ItemRepository.Filter filter, boolean withVariants, int limit) {
+        int days = settings.get().expiryWarningDaysOrDefault();
+        return repository.search(text, itemGroup, includeDisabled, filter, withVariants,
+                LocalDate.now(clock).plusDays(days), Math.min(Math.max(limit, 1), 500));
+    }
+
+    public List<ItemRepository.ItemRow> variants(String template) {
+        return repository.variants(template);
+    }
+
+    public List<ItemRepository.StockRow> stock(String itemCode) {
+        return repository.stock(itemCode);
     }
 
     /** Articolo dal codice a barre (scanner): l'articolo e l'unità della confezione. */
@@ -98,13 +120,16 @@ public class ItemService {
             }
         }
         repository.update(item);
+        if (item.template()) {
+            repository.copyTemplateToVariants(item);
+        }
         return get(itemCode);
     }
 
     @Transactional
     public Item setDisabled(String itemCode, boolean disabled) {
         Item current = get(itemCode);
-        return update(itemCode, copyWithDisabled(current, disabled));
+        return update(itemCode, current.withDisabled(disabled));
     }
 
     /** {@code on_trash}: si elimina solo un articolo mai usato nei documenti. */
@@ -113,6 +138,9 @@ public class ItemService {
         get(itemCode);
         if (repository.isUsedInDocuments(itemCode)) {
             throw new ValidationError("L'articolo " + itemCode + " è usato in alcuni documenti: si può solo disattivare");
+        }
+        if (repository.hasVariants(itemCode)) {
+            throw new ValidationError("Il modello " + itemCode + " ha delle varianti: elimina prima quelle");
         }
         repository.delete(itemCode);
     }
@@ -157,11 +185,105 @@ public class ItemService {
         List<Item.UomConversion> uoms = validateUoms(form.uoms(), stockUom, current);
         List<Item.Barcode> barcodes = validateBarcodes(code, form.barcodes(), uoms);
 
+        // ---- lotti e numeri di serie ----
+        boolean batch = form.batched();
+        boolean serial = form.serialized();
+        boolean expiry = Boolean.TRUE.equals(form.hasExpiryDate());
+        boolean newBatch = Boolean.TRUE.equals(form.createNewBatch());
+        if ((batch || serial) && !form.stockItem()) {
+            throw new ValidationError("Lotti e numeri di serie valgono solo per gli articoli di magazzino");
+        }
+        if (expiry && !batch) {
+            throw new ValidationError("La scadenza si gestisce con i lotti: attiva anche la gestione a lotti");
+        }
+        if (newBatch && !batch) {
+            throw new ValidationError("Il lotto automatico richiede la gestione a lotti");
+        }
+        Integer shelfLife = expiry ? form.shelfLifeInDays() : null;
+        if (shelfLife != null && shelfLife <= 0) {
+            throw new ValidationError("La durata del prodotto deve essere di almeno un giorno");
+        }
+        if (serial && setup.requireEnabledUom(stockUom).mustBeWholeNumber() == false) {
+            throw new ValidationError("Un articolo con numeri di serie si conta a pezzi: scegli un'unità senza decimali");
+        }
+
+        // ---- varianti (validate_has_variants, validate_variant_attributes) ----
+        boolean template = form.template();
+        String variantOf = blank(form.variantOf()) ? null : form.variantOf().strip();
+        List<Item.VariantAttribute> attrs = new ArrayList<>();
+        if (template && variantOf != null) {
+            throw new ValidationError("Un modello non può essere a sua volta una variante");
+        }
+        if (template) {
+            Set<String> seen = new HashSet<>();
+            for (Item.VariantAttribute a : form.attributesOrEmpty()) {
+                if (a == null || blank(a.attribute())) continue;
+                String name = attributes.get(a.attribute().strip()).name();
+                if (!seen.add(name)) {
+                    throw new ValidationError("L'attributo " + name + " compare più volte");
+                }
+                attrs.add(new Item.VariantAttribute(name, null));
+            }
+            if (attrs.isEmpty()) {
+                throw new ValidationError("Un modello con varianti ha bisogno di almeno un attributo (es. Taglia)");
+            }
+            if (!barcodes.isEmpty()) {
+                throw new ValidationError("I codici a barre si mettono sulle varianti, non sul modello");
+            }
+            if (form.openingStock() != null && form.openingStock() > 0) {
+                throw new ValidationError("Il modello non ha giacenza: si caricano le varianti");
+            }
+        } else if (variantOf != null) {
+            Item parent = repository.find(variantOf)
+                    .orElseThrow(() -> new ValidationError("Il modello " + variantOf + " non esiste"));
+            if (!parent.template()) {
+                throw new ValidationError(variantOf + " non è un modello con varianti");
+            }
+            for (Item.VariantAttribute ta : parent.attributesOrEmpty()) {
+                String value = form.attributesOrEmpty().stream()
+                        .filter(a -> a != null && ta.attribute().equals(a.attribute())).map(Item.VariantAttribute::attributeValue)
+                        .findFirst().orElse(null);
+                attrs.add(new Item.VariantAttribute(ta.attribute(), attributes.validateValue(ta.attribute(), value)));
+            }
+            repository.variantWith(variantOf, attrs, code).ifPresent(other -> {
+                throw new ValidationError("Esiste già la variante " + other + " con gli stessi valori");
+            });
+        }
+
+        // ---- scorte e riordino (validate_reorder_level, validate_warehouse_for_reorder) ----
+        double safety = form.safetyStock() == null ? 0 : form.safetyStock();
+        int leadTime = form.leadTimeDays() == null ? 0 : form.leadTimeDays();
+        double minOrder = form.minOrderQty() == null ? 0 : form.minOrderQty();
+        if (safety < 0 || minOrder < 0 || leadTime < 0) {
+            throw new ValidationError("Scorta di sicurezza, tempo di riordino e quantità minima non possono essere negativi");
+        }
+        List<Item.Reorder> reorder = new ArrayList<>();
+        Set<String> reorderWarehouses = new HashSet<>();
+        for (Item.Reorder r : form.reorderOrEmpty()) {
+            if (r == null || blank(r.warehouse())) continue;
+            String wh = r.warehouse().strip();
+            if (!reorderWarehouses.add(wh)) {
+                throw new ValidationError("Il magazzino " + wh + " compare più volte nei livelli di riordino");
+            }
+            warehouses.validateForTransaction(wh);
+            if (r.warehouseReorderLevel() < 0 || r.warehouseReorderQty() < 0) {
+                throw new ValidationError("Livello e quantità di riordino non possono essere negativi");
+            }
+            String type = blank(r.materialRequestType()) ? "Purchase" : r.materialRequestType();
+            if (!Item.REORDER_TYPES.contains(type)) {
+                throw new ValidationError("Tipo di riordino non valido: " + type);
+            }
+            reorder.add(new Item.Reorder(wh, r.warehouseReorderLevel(), r.warehouseReorderQty(), type));
+        }
+
         return new Item(code, itemName, itemGroup, stockUom, brand, blank(form.description()) ? null : form.description(),
                 blank(form.image()) ? null : form.image(), form.stockItem(), Boolean.TRUE.equals(form.disabled()),
                 method, form.valuationRate() == null ? 0.0 : form.valuationRate(),
                 form.standardRate() == null ? 0.0 : form.standardRate(), Boolean.TRUE.equals(form.allowNegativeStock()),
-                defaultWarehouse, barcodes, uoms, form.openingStock());
+                defaultWarehouse, barcodes, uoms, form.openingStock(),
+                batch, batch && newBatch, batch ? blankToNull(form.batchNumberSeries()) : null, expiry, shelfLife,
+                serial, serial ? blankToNull(form.serialNoSeries()) : null,
+                template, variantOf, attrs, safety, leadTime, minOrder, reorder);
     }
 
     /**
@@ -231,11 +353,27 @@ public class ItemService {
      * (si può solo passare alla media mobile).
      */
     private void cantChange(Item current, Item updated) {
+        // un modello con varianti resta modello, con gli stessi attributi (validate_has_variants)
+        if (current.template() && repository.hasVariants(current.itemCode())) {
+            if (!updated.template()) {
+                throw new ValidationError("Il modello " + current.itemCode() + " ha delle varianti: non si può trasformare"
+                        + " in un articolo normale");
+            }
+            if (!Objects.equals(current.attributesOrEmpty(), updated.attributesOrEmpty())) {
+                throw new ValidationError("Il modello " + current.itemCode() + " ha delle varianti: gli attributi non"
+                        + " si cambiano");
+            }
+        }
         if (!repository.hasLedgerEntries(current.itemCode())) {
             return;
         }
         List<String> changed = new ArrayList<>();
         if (current.stockItem() != updated.stockItem()) changed.add("articolo di magazzino");
+        if (current.batched() != updated.batched()) changed.add("gestione a lotti");
+        if (current.serialized() != updated.serialized()) changed.add("numeri di serie");
+        if (current.template() != updated.template()) changed.add("modello con varianti");
+        if (!Objects.equals(current.variantOf(), updated.variantOf())) changed.add("modello della variante");
+        if (!Objects.equals(current.attributesOrEmpty(), updated.attributesOrEmpty())) changed.add("valori degli attributi");
         if (!Objects.equals(current.stockUom(), updated.stockUom())) changed.add("unità di magazzino");
         if (!Objects.equals(current.valuationMethod(), updated.valuationMethod())
                 && !StockSettings.MOVING_AVERAGE.equals(updated.valuationMethod())) {
@@ -255,6 +393,14 @@ public class ItemService {
                             LocalDate.now(clock), null));
         }
         if (form.openingStock() != null && form.openingStock() > 0 && item.stockItem()) {
+            if (item.serialized()) {
+                throw new ValidationError("Per un articolo con numeri di serie la giacenza iniziale si fa con un carico,"
+                        + " indicando i numeri dei pezzi");
+            }
+            if (item.batched() && !Boolean.TRUE.equals(item.createNewBatch())) {
+                throw new ValidationError("Per un articolo a lotti la giacenza iniziale si fa con un carico,"
+                        + " indicando il lotto (oppure attiva il lotto automatico)");
+            }
             if (item.valuationRate() == null || item.valuationRate() <= 0) {
                 throw new ValidationError("Per la giacenza iniziale indica anche il costo dell'articolo");
             }
@@ -266,13 +412,12 @@ public class ItemService {
         }
     }
 
-    private static Item copyWithDisabled(Item i, boolean disabled) {
-        return new Item(i.itemCode(), i.itemName(), i.itemGroup(), i.stockUom(), i.brand(), i.description(), i.image(),
-                i.isStockItem(), disabled, i.valuationMethod(), i.valuationRate(), i.standardRate(),
-                i.allowNegativeStock(), i.defaultWarehouse(), i.barcodes(), i.uoms(), null);
-    }
 
     private static boolean blank(String value) {
         return value == null || value.isBlank();
+    }
+
+    private static String blankToNull(String value) {
+        return blank(value) ? null : value.strip();
     }
 }

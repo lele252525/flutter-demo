@@ -35,7 +35,7 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
     final initial = widget.initialItem;
     if (initial != null) {
       // dopo il primo disegno: il provider non si modifica durante il build
-      WidgetsBinding.instance.addPostFrameCallback((_) => _viewModel.addItemCode(initial));
+      WidgetsBinding.instance.addPostFrameCallback((_) => _addCode(initial));
     }
   }
 
@@ -72,7 +72,32 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
       useSafeArea: true,
       builder: (_) => const _ItemSearchSheet(),
     );
-    if (code != null) await _viewModel.addItemCode(code);
+    if (code != null) await _addCode(code);
+  }
+
+  /// Aggiunge un articolo; se è un modello (es. una maglia) fa scegliere la variante.
+  Future<void> _addCode(String code) async {
+    final item = await _viewModel.addItemCode(code);
+    if (!item.isTemplate || !mounted) return;
+    final variant = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      builder: (_) => _VariantSheet(template: item),
+    );
+    if (variant != null) await _viewModel.addItemCode(variant);
+  }
+
+  /// Lettura continua dei numeri di serie di una riga: ogni codice letto è un pezzo.
+  Future<void> _scanSerials(ReceiptLine line) async {
+    final l10n = AppLocalizations.of(context);
+    await Navigator.of(context).push<void>(MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => BarcodeScannerScreen(
+        onCode: (code) async => _viewModel.addSerial(line.id, code)
+            ? (message: l10n.serialAdded(code.trim()), ok: true)
+            : (message: l10n.serialDuplicate(code.trim()), ok: false),
+      ),
+    ));
   }
 
   Future<void> _confirm(Warehouse fallback) async {
@@ -182,13 +207,18 @@ class _ReceiptScreenState extends ConsumerState<ReceiptScreen> {
                           children: [
                             for (final (index, line) in state.lines.indexed)
                               _LineCard(
-                                key: ValueKey('${line.itemCode}|${line.uom}'),
+                                key: ValueKey(line.id),
                                 line: line,
                                 onQuantity: (q) => _viewModel.setQuantity(index, q),
                                 onStep: (delta) => _viewModel.changeQuantity(index, delta),
                                 onUnit: (u) => _viewModel.setUnit(index, u),
                                 onCost: (c) => _viewModel.setUnitCost(index, c),
                                 onRemove: () => _viewModel.remove(index),
+                                onBatch: (b) => _viewModel.setBatch(index, b),
+                                onExpiry: (d) => _viewModel.setExpiry(index, d),
+                                onAddSerial: (s) => _viewModel.addSerial(line.id, s),
+                                onRemoveSerial: (s) => _viewModel.removeSerial(line.id, s),
+                                onScanSerials: () => _scanSerials(line),
                               ),
                             Padding(
                               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -238,6 +268,11 @@ class _LineCard extends StatefulWidget {
     required this.onUnit,
     required this.onCost,
     required this.onRemove,
+    required this.onBatch,
+    required this.onExpiry,
+    required this.onAddSerial,
+    required this.onRemoveSerial,
+    required this.onScanSerials,
   });
 
   final ReceiptLine line;
@@ -246,6 +281,13 @@ class _LineCard extends StatefulWidget {
   final ValueChanged<String> onUnit;
   final ValueChanged<double?> onCost;
   final VoidCallback onRemove;
+  final ValueChanged<String?> onBatch;
+  final ValueChanged<DateTime?> onExpiry;
+
+  /// false se il numero c'è già.
+  final bool Function(String serial) onAddSerial;
+  final ValueChanged<String> onRemoveSerial;
+  final VoidCallback onScanSerials;
 
   @override
   State<_LineCard> createState() => _LineCardState();
@@ -254,6 +296,8 @@ class _LineCard extends StatefulWidget {
 class _LineCardState extends State<_LineCard> {
   late final _qty = TextEditingController(text: _plain(widget.line.quantity));
   late final _cost = TextEditingController(text: widget.line.unitCost == null ? '' : _plain(widget.line.unitCost!));
+  late final _batch = TextEditingController(text: widget.line.batchNo ?? '');
+  final _serial = TextEditingController();
 
   static String _plain(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
@@ -271,7 +315,32 @@ class _LineCardState extends State<_LineCard> {
   void dispose() {
     _qty.dispose();
     _cost.dispose();
+    _batch.dispose();
+    _serial.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickExpiry() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: widget.line.expiryDate ?? now.add(const Duration(days: 180)),
+      firstDate: now.subtract(const Duration(days: 365)),
+      lastDate: DateTime(now.year + 15),
+      helpText: AppLocalizations.of(context).chooseExpiry,
+    );
+    if (picked != null) widget.onExpiry(picked);
+  }
+
+  void _typeSerial() {
+    final l10n = AppLocalizations.of(context);
+    final value = _serial.text.trim();
+    if (value.isEmpty) return;
+    if (widget.onAddSerial(value)) {
+      _serial.clear();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.serialDuplicate(value))));
+    }
   }
 
   @override
@@ -346,9 +415,147 @@ class _LineCardState extends State<_LineCard> {
                 onChanged: (text) => widget.onCost(text.trim().isEmpty ? null : _parse(text)),
               ),
             ),
+            if (line.hasBatch) _batchFields(context, l10n),
+            if (line.hasSerial) _serialFields(context, l10n),
           ],
         ),
       ),
+    );
+  }
+  /// Lotto (nuovo o esistente) e, per gli articoli che scadono, la scadenza.
+  Widget _batchFields(BuildContext context, AppLocalizations l10n) {
+    final line = widget.line;
+    final locale = Localizations.localeOf(context);
+    return Padding(
+      padding: const EdgeInsets.only(right: 8, top: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _batch,
+              textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(
+                labelText: l10n.batchLabel,
+                hintText: line.autoBatch ? l10n.batchAutoHint : l10n.batchRequiredHint,
+                isDense: true,
+              ),
+              onChanged: (text) => widget.onBatch(text.trim().isEmpty ? null : text.trim()),
+            ),
+          ),
+          if (line.hasExpiry) ...[
+            const SizedBox(width: 12),
+            TextButton.icon(
+              onPressed: _pickExpiry,
+              icon: const Icon(Icons.event),
+              label: Text(line.expiryDate == null ? l10n.expiryDate : formatDate(line.expiryDate!, locale)),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Numeri di serie: letti con la fotocamera o scritti, uno per pezzo.
+  Widget _serialFields(BuildContext context, AppLocalizations l10n) {
+    final line = widget.line;
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8, top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  line.serials.isEmpty && line.autoSerial
+                      ? '${l10n.serialNumbers} · ${l10n.serialsAutoHint}'
+                      : '${l10n.serialNumbers} · ${l10n.serialsOfQty(line.serials.length, line.quantity.round())}',
+                  style: text.labelLarge,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: widget.onScanSerials,
+                icon: const Icon(Icons.qr_code_scanner),
+                label: Text(l10n.scanShort),
+              ),
+            ],
+          ),
+          if (line.serials.isNotEmpty)
+            Wrap(
+              spacing: 6,
+              runSpacing: 2,
+              children: [
+                for (final s in line.serials)
+                  InputChip(
+                    label: Text(s),
+                    onDeleted: () => widget.onRemoveSerial(s),
+                    deleteButtonTooltipMessage: l10n.removeSerial(s),
+                  ),
+              ],
+            ),
+          TextField(
+            controller: _serial,
+            decoration: InputDecoration(
+              hintText: l10n.typeSerial,
+              isDense: true,
+              suffixIcon: IconButton(
+                tooltip: l10n.add,
+                icon: const Icon(Icons.add),
+                onPressed: _typeSerial,
+              ),
+            ),
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _typeSerial(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Le varianti di un modello: si sceglie quella da caricare.
+class _VariantSheet extends StatelessWidget {
+  const _VariantSheet({required this.template});
+
+  final ItemDetail template;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final locale = Localizations.localeOf(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          child: Text(l10n.chooseVariant, style: Theme.of(context).textTheme.titleLarge),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(template.name, style: Theme.of(context).textTheme.bodyMedium),
+        ),
+        if (template.variants.isEmpty)
+          Padding(padding: const EdgeInsets.all(16), child: Text(l10n.noVariants))
+        else
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final v in template.variants)
+                  ListTile(
+                    title: Text(v.name),
+                    subtitle: Text(v.code),
+                    trailing: Text('${formatQuantity(v.quantity, locale)} ${v.stockUom}'),
+                    onTap: () => Navigator.of(context).pop(v.code),
+                  ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 8),
+      ],
     );
   }
 }

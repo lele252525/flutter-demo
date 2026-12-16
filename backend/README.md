@@ -56,6 +56,11 @@ Logica tradotta da ERPNext (vedi `NOTICE.md`), package `it.appnegozi.shop.erp`.
 | `/api/manage/erp/stock-entries` (`?submit=true`), `.../{n}/submit`, `.../{n}/cancel` | Carichi, scarichi, trasferimenti |
 | `/api/manage/erp/stock-reconciliations` | Inventari e giacenza iniziale |
 | `GET /api/manage/erp/reports/stock-balance`, `.../stock-ledger` | Giacenze e registro di magazzino |
+| `GET /api/manage/erp/items?filter=BELOW_REORDER\|EXPIRING\|TEMPLATES` | Sottoscorta, lotti in scadenza, modelli |
+| `/api/manage/erp/batches` (`?expiring=true`), `.../batches/{lotto}` | Lotti con giacenza e scadenza |
+| `/api/manage/erp/serial-nos`, `.../serial-nos/{numero}` | Numeri di serie con la loro storia |
+| `/api/manage/erp/item-attributes`, `POST .../items/{modello}/variants` | Attributi e creazione delle varianti |
+| `GET /api/manage/erp/reports/reorder`, `.../projected-qty`, `.../stock-ageing` | Riordino, disponibilità prevista, anzianità |
 
 Annullare un documento confermato è riservato al titolare.
 
@@ -63,7 +68,10 @@ Annullare un documento confermato è riservato al titolare.
 
 Pagine per il commerciante: scrivania, articoli, movimenti (con lettore di codici a barre
 USB: scrive il codice e preme Invio), inventari, giacenze (scaricabili per Excel), registro
-di magazzino, impostazioni (solo titolare). Si entra con le stesse credenziali dell'app.
+di magazzino, lotti e scadenze, numeri di serie, riordino, disponibilità, anzianità della merce,
+impostazioni (solo titolare, con gli attributi delle varianti). Nella scheda articolo: lotti,
+seriali, modello con creazione delle varianti, scorte e livelli di riordino. Si entra con le
+stesse credenziali dell'app.
 
 JSON in `snake_case` (`tenant_id`, `category_id`), come i modelli dell'app.
 Errori: `{"code": "...", "message": "...", "fields": {...}}`.
@@ -76,7 +84,7 @@ Requisiti: JDK 21, Docker Desktop avviato.
 docker compose up -d            # dalla cartella principale: Postgres sulla porta 5433
 cd backend
 .\mvnw.cmd spring-boot:run      # profilo dev, porta 8082 (serve il microservizio su 8081)
-.\mvnw.cmd test                 # 69 test con database di negozio in Docker
+.\mvnw.cmd test                 # 85 test con database di negozio in Docker
 ```
 
 ## Produzione
@@ -91,4 +99,4 @@ cd backend
 - Rileggere periodicamente l'indirizzo del database (oggi resta in memoria fino al riavvio).
 - Chiudere del tutto le pool dei negozi inattivi da molto tempo (oggi restano senza connessioni aperte).
 - Modifica ed eliminazione dei prodotti, promozioni, immagini, notifiche push.
-- Gestionale: giacenze e carico con lo scanner nell'app; poi acquisti, vendite e cassa (da ERPNext).
+- Gestionale: distinta base e produzione, acquisti e fornitori, vendite e DDT (blocchi 2–4 di D36).

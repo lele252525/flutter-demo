@@ -34,10 +34,13 @@
       </div>
 
       <h2>Merce contata</h2>
-      <p class="muted small">Codice articolo o codice a barre (Invio porta alla quantità). Il costo vuoto lascia quello attuale.</p>
+      <p class="muted small">Codice articolo o codice a barre (Invio porta alla quantità). Il costo vuoto lascia quello attuale.
+        Articoli a lotti: una riga per lotto. Articoli con numeri di serie: elenca i pezzi trovati,
+        quelli che mancano escono dal magazzino.</p>
       <table class="rows">
         <thead><tr><th class="w-item">Articolo o codice a barre</th><th>Magazzino</th><th class="w-num">Quantità contata</th>
-          <th class="w-num">Costo unitario (€)</th><th class="w-x"></th></tr></thead>
+          <th class="w-num">Costo unitario (€)</th><th class="w-lot">Lotto</th><th class="w-date">Scadenza</th>
+          <th class="w-serial">Numeri di serie trovati</th><th class="w-x"></th></tr></thead>
         <tbody id="righe">
         <tr th:each="r, i : *{rows}">
           <td class="w-item"><input class="scan" list="articoli" th:field="*{rows[__${i.index}__].item}" aria-label="Articolo" autocomplete="off"></td>
@@ -48,6 +51,10 @@
           <td class="w-num"><input class="qty" type="number" step="any" min="0" th:field="*{rows[__${i.index}__].qty}" aria-label="Quantità contata"></td>
           <td class="w-num"><input type="number" step="any" min="0" th:field="*{rows[__${i.index}__].rate}" aria-label="Costo unitario"
               th:placeholder="${opening} ? 'obbligatorio' : 'invariato'"></td>
+          <td class="w-lot"><input th:field="*{rows[__${i.index}__].batchNo}" aria-label="Lotto" autocomplete="off"></td>
+          <td class="w-date"><input type="date" th:field="*{rows[__${i.index}__].expiryDate}" aria-label="Scadenza del lotto nuovo"></td>
+          <td class="w-serial"><textarea class="serials" rows="1" th:field="*{rows[__${i.index}__].serialNo}" aria-label="Numeri di serie trovati"
+              placeholder="uno per riga"></textarea></td>
           <td class="w-x"><button class="row-x" type="button" aria-label="Togli la riga">×</button></td>
         </tr>
         </tbody>

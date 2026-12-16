@@ -252,6 +252,13 @@ code { overflow-wrap: anywhere; }
 .rows .w-item { width: 40%; }
 .rows .w-num { width: 13%; }
 .rows .w-x { width: 44px; }
+.rows .w-lot { width: 13%; }
+.rows .w-date { width: 11%; }
+.rows .w-serial { width: 17%; }
+.rows textarea.serials {
+  font: 14px/1.4 var(--mono); color: var(--ink); background: var(--bg); width: 100%; min-height: 40px; padding: 9px 10px;
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 2px; resize: vertical; field-sizing: content; max-height: 160px; }
+.rows textarea.serials:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
 .rows input.scan { font-family: var(--mono); }
 .row-x { min-height: 40px; width: 40px; border: 0; background: none; color: var(--soft); font-size: 20px; cursor: pointer; }
 .row-x:hover { color: var(--danger); }
@@ -295,3 +302,37 @@ code { overflow-wrap: anywhere; }
 /* Le cifre non vanno a capo: gli importi usano un corpo più piccolo */
 .stat-value { white-space: nowrap; }
 .stat-value.money { font-size: clamp(28px, 3.2vw, 40px); line-height: 1.15; }
+
+/* ================= Magazzino avanzato ================= */
+
+/* Menu a sezioni */
+.rail { overflow-y: auto; }
+.rail nav .nav-head { font-size: 12.5px; color: var(--soft); text-transform: uppercase; letter-spacing: .07em; padding: 20px 0 6px; }
+.rail nav .nav-head + a { border-top: 1px solid var(--rule); }
+.rail nav a.sub { min-height: 40px; padding: 8px 0; }
+
+/* Lotto, scadenza e seriali sotto il nome dell'articolo */
+.trace { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; font-size: 13.5px; color: var(--soft); }
+.trace a { font-family: var(--mono); font-size: 13px; }
+
+/* In scadenza / sottoscorta: punto ambra */
+.badge-warn::before { background: light-dark(#b45309, #fbbf24); }
+.badge-warn { color: light-dark(#92400e, #fcd34d); }
+.flag { display: inline-block; font-size: 12.5px; color: var(--soft); border: 1px solid var(--rule); border-radius: 2px;
+  padding: 0 6px; margin-left: 6px; vertical-align: 1px; white-space: nowrap; }
+.flag-warn { color: light-dark(#92400e, #fcd34d); border-color: currentColor; }
+
+/* Linguette sopra le tabelle (Tutti / Sottoscorta / ...) */
+.tabs { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 20px; border-bottom: 1px solid var(--rule); }
+.tabs a { color: var(--soft); padding: 8px 0; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs a:hover { color: var(--ink); text-decoration: none; }
+.tabs a.active { color: var(--ink); border-color: var(--accent); font-weight: 600; }
+
+/* Scelta dei valori delle varianti */
+.choices { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 14px; }
+.choices label.check { margin: 0; }
+.attr-block { padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.attr-block h3 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+.serial-grid { columns: 4 160px; gap: 24px; font-family: var(--mono); font-size: 14px; list-style: none; padding: 0; margin: 0 0 12px; }
+.serial-grid li { padding: 3px 0; break-inside: avoid; }
+.sub-title { font-family: var(--serif); font-size: 19px; font-weight: 600; margin: 28px 0 6px; }

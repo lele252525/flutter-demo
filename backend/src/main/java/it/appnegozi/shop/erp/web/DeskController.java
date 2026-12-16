@@ -26,21 +26,36 @@ public class DeskController {
     private final SetupService setup;
     private final Lookups lookups;
     private final Fmt fmt;
+    private final it.appnegozi.shop.erp.stock.report.PlanningReports planning;
+    private final it.appnegozi.shop.erp.stock.batch.BatchService batches;
+    private final it.appnegozi.shop.erp.stock.StockSettingsRepository settings;
 
     public DeskController(DeskQueries desk, StockEntryService entries, StockReports reports, SetupService setup,
-                          Lookups lookups, Fmt fmt) {
+                          Lookups lookups, Fmt fmt, it.appnegozi.shop.erp.stock.report.PlanningReports planning,
+                          it.appnegozi.shop.erp.stock.batch.BatchService batches,
+                          it.appnegozi.shop.erp.stock.StockSettingsRepository settings) {
         this.desk = desk;
         this.entries = entries;
         this.reports = reports;
         this.setup = setup;
         this.lookups = lookups;
         this.fmt = fmt;
+        this.planning = planning;
+        this.batches = batches;
+        this.settings = settings;
     }
 
     @GetMapping({"/gestionale", "/gestionale/"})
     public String desk(Model model) {
         model.addAttribute("numbers", desk.numbers());
         model.addAttribute("recent", entries.list(null, null, null, 8));
+        // da guardare: cosa riordinare, cosa scade
+        int warning = settings.get().expiryWarningDaysOrDefault();
+        var expiring = batches.stock(null, null, warning, false);
+        model.addAttribute("toReorder", planning.reorder(null, null).size());
+        model.addAttribute("expired", expiring.stream().filter(it.appnegozi.shop.erp.stock.batch.BatchService.BatchStock::expired).count());
+        model.addAttribute("expiring", expiring.stream().filter(b -> !b.expired()).count());
+        model.addAttribute("warningDays", warning);
         return "gestionale/scrivania";
     }
 

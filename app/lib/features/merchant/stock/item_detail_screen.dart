@@ -8,6 +8,7 @@ import 'package:app_negozi/core/utils/formatters.dart';
 import 'package:app_negozi/core/widgets/error_view.dart';
 import 'package:app_negozi/data/models/stock.dart';
 import 'package:app_negozi/features/merchant/stock/stock_providers.dart';
+import 'package:app_negozi/features/merchant/stock/stock_screen.dart' show expiryText;
 
 /// Scheda di un articolo: giacenza per magazzino, prezzi, codici, ultimi movimenti.
 class ItemDetailScreen extends ConsumerWidget {
@@ -68,6 +69,29 @@ class _ItemBody extends ConsumerWidget {
             children: [
               Text(item.code, style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
               if (item.brand != null) Text(item.brand!, style: text.bodyMedium),
+              // come si gestisce: modello, variante, lotti, seriali
+              if (item.isTemplate || item.variantOf != null || item.hasBatch || item.hasSerial)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      if (item.isTemplate)
+                        Chip(label: Text('${l10n.templateBadge} · ${l10n.variantCount(item.variants.length)}')),
+                      if (item.variantOf case final template?)
+                        ActionChip(
+                          avatar: const Icon(Icons.account_tree_outlined, size: 18),
+                          label: Text(l10n.variantOf(item.templateName ?? template)),
+                          onPressed: () => context.push(Routes.stockItem(template)),
+                        ),
+                      for (final a in item.attributes)
+                        if (a.value != null) Chip(label: Text('${a.attribute}: ${a.value}')),
+                      if (item.hasBatch) Chip(label: Text(item.hasExpiry ? '${l10n.batchTracked} · ${l10n.withExpiry}' : l10n.batchTracked)),
+                      if (item.hasSerial) Chip(label: Text(l10n.serialTracked)),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 16),
               Row(
                 children: [
@@ -86,15 +110,73 @@ class _ItemBody extends ConsumerWidget {
         if (item.description case final description? when description.isNotEmpty)
           Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: Text(description)),
 
-        if (item.isStockItem) ...[
+        if (item.isStockItem && !item.isTemplate) ...[
           _Section(l10n.itemStock),
           if (item.stock.isEmpty) ListTile(title: Text(l10n.noStock)),
           for (final s in item.stock)
             ListTile(
-              leading: const Icon(Icons.warehouse_outlined),
+              leading: Icon(Icons.warehouse_outlined, color: s.belowReorder ? scheme.error : null),
               title: Text(s.warehouse),
-              subtitle: Text('${l10n.unitCost} ${formatPrice(s.unitCost, locale)}'),
-              trailing: Text(qty(s.quantity), style: text.titleMedium),
+              subtitle: Text([
+                '${l10n.unitCost} ${formatPrice(s.unitCost, locale)}',
+                if (s.projectedQuantity != s.quantity) l10n.projectedStock(qty(s.projectedQuantity)),
+                if (s.reorderLevel case final level?) l10n.reorderBelow(qty(level)),
+              ].join(' · ')),
+              trailing: Text(qty(s.quantity),
+                  style: text.titleMedium?.copyWith(color: s.belowReorder ? scheme.error : null)),
+            ),
+        ],
+
+        if (item.hasBatch) ...[
+          _Section(l10n.itemBatches),
+          if (item.batches.isEmpty) ListTile(title: Text(l10n.noBatches)),
+          for (final b in item.batches)
+            ListTile(
+              leading: Icon(b.expired ? Icons.event_busy : Icons.event_available,
+                  color: b.expired ? scheme.error : null),
+              title: Text('${l10n.batchLabel} ${b.batchNo}'),
+              subtitle: Text([
+                b.warehouse,
+                if (b.expiryDate case final expiry?) l10n.expiresOn(formatDate(expiry, locale)),
+              ].join(' · ')),
+              trailing: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(qty(b.quantity), style: text.titleMedium),
+                  if (b.expiryDate != null)
+                    Text(expiryText(l10n, b.daysToExpiry),
+                        style: text.bodySmall?.copyWith(color: b.expired ? scheme.error : null)),
+                ],
+              ),
+            ),
+        ],
+
+        if (item.hasSerial) ...[
+          _Section(l10n.itemSerials(item.serialNos.length)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final s in item.serialNos)
+                  Chip(label: Text(s.serial, style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]))),
+              ],
+            ),
+          ),
+        ],
+
+        if (item.isTemplate) ...[
+          _Section(l10n.itemVariants),
+          if (item.variants.isEmpty) ListTile(title: Text(l10n.noVariants)),
+          for (final v in item.variants)
+            ListTile(
+              title: Text(v.name),
+              subtitle: Text(v.belowReorder ? '${v.code} · ${l10n.belowReorder}' : v.code),
+              trailing: Text(qty(v.quantity),
+                  style: text.titleMedium?.copyWith(color: v.quantity <= 0 ? scheme.error : null)),
+              onTap: () => context.push(Routes.stockItem(v.code)),
             ),
         ],
 

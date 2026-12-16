@@ -2,7 +2,8 @@
  * Tradotto da ERPNext (erpnext/stock/doctype/stock_entry/stock_entry.json,
  * stock_entry_detail/stock_entry_detail.json). Copyright (c) Frappe Technologies Pvt. Ltd.
  * and Contributors. Licenza GNU GPL v3, vedi backend/LICENSE.
- * Modificato: record Java con i soli campi di carico, scarico e trasferimento.
+ * Modificato: record Java con i soli campi di carico, scarico e trasferimento; lotto,
+ * scadenza del lotto nuovo e numeri di serie sulla riga come in ERPNext v14.
  */
 package it.appnegozi.shop.erp.stock.entry;
 
@@ -57,7 +58,17 @@ public record StockEntry(
             double valuationRate,
             double amount,
             boolean allowZeroValuationRate,
-            String barcode) {
+            String barcode,
+            String batchNo,
+            LocalDate expiryDate,
+            /** numeri di serie, uno per riga */
+            String serialNo) {
+
+        public Detail withTracking(String batch, String serials) {
+            return new Detail(name, idx, itemCode, itemName, sWarehouse, tWarehouse, qty, uom, stockUom,
+                    conversionFactor, transferQty, basicRate, basicAmount, valuationRate, amount,
+                    allowZeroValuationRate, barcode, batch, expiryDate, serials);
+        }
     }
 
     /** Il modulo che arriva dall'app o dal web. */
@@ -81,6 +92,15 @@ public record StockEntry(
             Double qty,
             String uom,
             Double basicRate,
-            Boolean allowZeroValuationRate) {
+            Boolean allowZeroValuationRate,
+            String batchNo,
+            LocalDate expiryDate,
+            String serialNo) {
+
+        /** Riga senza lotto e numeri di serie. */
+        public Row(String itemCode, String barcode, String sWarehouse, String tWarehouse, Double qty, String uom,
+                   Double basicRate, Boolean allowZeroValuationRate) {
+            this(itemCode, barcode, sWarehouse, tWarehouse, qty, uom, basicRate, allowZeroValuationRate, null, null, null);
+        }
     }
 }

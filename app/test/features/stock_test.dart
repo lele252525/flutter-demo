@@ -14,7 +14,8 @@ import 'package:app_negozi/features/merchant/stock/stock_screen.dart';
 
 /// Magazzino nell'app, con il magazzino finto (niente server).
 /// Dati finti: occhiali (6 Pz, codice 8001234567897), lenti (scatola "Conf" da 30,
-/// codice 8000000000017), astuccio (esaurito).
+/// codice 8000000000017, sottoscorta), astuccio (esaurito), collirio a lotti (LOT-A1
+/// scade fra 12 giorni), cuffie con numeri di serie, montatura modello con due varianti.
 void main() {
   group('ViewModel del carico', () {
     late ProviderContainer container;
@@ -69,6 +70,80 @@ void main() {
       expect(items.firstWhere((i) => i.code == 'ASTUCCIO').quantity, 10);
       expect(items.firstWhere((i) => i.code == 'LENTI-GIORN').quantity, 390 + 30);
     });
+
+    test('un modello non si carica: torna la scheda per scegliere la variante', () async {
+      container.listen(receiptViewModelProvider, (_, _) {});
+      final item = await viewModel().addItemCode('MONT');
+
+      expect(item.isTemplate, isTrue);
+      expect(item.variants.map((v) => v.code), ['MONT-NER', 'MONT-BLU']);
+      expect(state().lines, isEmpty);
+    });
+
+    test('lotto e scadenza sulla riga; con il lotto scelto lo stesso articolo va su una riga nuova', () async {
+      container.listen(receiptViewModelProvider, (_, _) {});
+      await viewModel().addItemCode('COLLIRIO');
+      viewModel().setBatch(0, 'LOT-C3');
+      viewModel().setExpiry(0, DateTime(2027, 5, 1));
+      await viewModel().addBarcode('8000000000024'); // ancora il collirio
+
+      expect(state().lines, hasLength(2));
+      expect(state().lines[1].batchNo, 'LOT-C3');
+      expect(state().lines[1].toJson()['expiry_date'], '2027-05-01');
+      expect(state().lines[0].batchNo, isNull);
+      expect(state().lines[0].id, isNot(state().lines[1].id));
+    });
+
+    test('numeri di serie: la quantità segue i pezzi, niente doppioni', () async {
+      container.listen(receiptViewModelProvider, (_, _) {});
+      await viewModel().addItemCode('CUFFIE-BT');
+      final line = state().lines.single;
+      expect(line.quantity, 0); // si parte da zero: ogni numero letto è un pezzo
+
+      expect(viewModel().addSerial(line.id, 'CB-0003'), isTrue);
+      expect(viewModel().addSerial(line.id, ' CB-0004 '), isTrue);
+      expect(viewModel().addSerial(line.id, 'CB-0003'), isFalse);
+      expect(state().lines.single.serials, ['CB-0003', 'CB-0004']);
+      expect(state().lines.single.quantity, 2);
+
+      viewModel().removeSerial(line.id, 'CB-0003');
+      expect(state().lines.single.quantity, 1);
+
+      final result = await viewModel().submit(fallbackWarehouse: const Warehouse('Negozio'));
+      expect(result.number, startsWith('MAT-STE-'));
+      final detail = await repository.item('CUFFIE-BT');
+      expect(detail.serialNos.map((s) => s.serial), containsAll(['CB-0001', 'CB-0002', 'CB-0004']));
+    });
+
+    test('un numero di serie già in magazzino: il messaggio arriva e le righe restano', () async {
+      container.listen(receiptViewModelProvider, (_, _) {});
+      await viewModel().addItemCode('CUFFIE-BT');
+      viewModel().addSerial(state().lines.single.id, 'CB-0001');
+
+      await expectLater(
+        viewModel().submit(fallbackWarehouse: const Warehouse('Negozio')),
+        throwsA(isA<Exception>()),
+      );
+      expect(state().lines, hasLength(1));
+      expect(state().saving, isFalse);
+    });
+  });
+
+  group('Magazzino finto: filtri e scadenze', () {
+    test('sottoscorta, in scadenza e modelli', () async {
+      final repository = FakeStockRepository(delay: Duration.zero, now: () => DateTime(2026, 12, 16, 10));
+      final below = await repository.searchItems(filter: StockFilter.belowReorder);
+      expect(below.map((i) => i.code), ['LENTI-GIORN']);
+      final expiring = await repository.searchItems(filter: StockFilter.expiring);
+      expect(expiring.map((i) => i.code), ['COLLIRIO']);
+      final templates = await repository.searchItems(filter: StockFilter.templates);
+      expect(templates.single.quantity, 5); // somma delle varianti
+      expect(templates.single.variantCount, 2);
+
+      final batches = await repository.expiringBatches();
+      expect(batches.single.batchNo, 'LOT-A1');
+      expect(batches.single.daysToExpiry, 12);
+    });
   });
 
   Widget app(Widget home, FakeStockRepository repository) => ProviderScope(
@@ -107,6 +182,43 @@ void main() {
     await tester.tap(find.text('Lenti a contatto giornaliere'));
     await tester.pumpAndSettle();
     expect(find.text('scheda LENTI-GIORN'), findsOneWidget);
+  });
+
+  testWidgets('filtri: sottoscorta e lotti in scadenza', (tester) async {
+    await tester.pumpWidget(app(const StockScreen(), FakeStockRepository(delay: Duration.zero)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Sottoscorta').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Lenti a contatto giornaliere'), findsOneWidget);
+    expect(find.text('Occhiali da sole Aviator'), findsNothing);
+
+    await tester.tap(find.text('In scadenza'));
+    await tester.pumpAndSettle();
+    expect(find.text('Collirio idratante'), findsOneWidget);
+    expect(find.text('Lotto LOT-A1 · Negozio'), findsOneWidget);
+    expect(find.text('fra 12 giorni'), findsOneWidget);
+    expect(find.textContaining('LOT-B2'), findsNothing); // scade fra 200 giorni
+  });
+
+  testWidgets('carico di un modello: si sceglie la variante', (tester) async {
+    await tester.pumpWidget(app(const StockScreen(), FakeStockRepository(delay: Duration.zero)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Carica merce'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Cerca articolo'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'montatura');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Montatura Classic').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Scegli la variante'), findsOneWidget);
+    await tester.tap(find.text('Montatura Classic - Blu'));
+    await tester.pumpAndSettle();
+    expect(find.text('MONT-BLU'), findsOneWidget); // la riga del carico
+    expect(find.text('Conferma carico (1 riga)'), findsOneWidget);
   });
 
   testWidgets('carico dalla schermata: quantità con +, conferma, giacenza aggiornata', (tester) async {

@@ -59,9 +59,45 @@
         </label>
         <label class="check"><input type="checkbox" name="allowNegativeStock" value="true" th:checked="${settings.allowNegativeStock()}">
           Si può scaricare merce anche se risulta esaurita</label>
+        <label class="check"><input type="checkbox" name="autoBatchFefo" value="true" th:checked="${settings.fefo()}">
+          In uscita, se non si indica il lotto, prendere quello che scade prima</label>
+        <label>Avvisare delle scadenze con quanti giorni di anticipo
+          <input type="number" name="expiryWarningDays" min="0" step="1" th:value="${settings.expiryWarningDaysOrDefault()}">
+        </label>
         <div class="actions"><button class="btn btn-primary" type="submit">Salva</button></div>
       </form>
     </section>
+
+    <section class="card" id="attributi" th:if="${user.isOwner()}">
+      <h2>Attributi delle varianti</h2>
+      <p class="muted">Le caratteristiche che distinguono le varianti di un modello: taglia, colore, misura…
+        Ogni valore ha una sigla, che finisce nel codice della variante (es. MAGLIA-M-NER).</p>
+      <div class="attr-block" th:each="a : ${itemAttributes}">
+        <details>
+          <summary><strong th:text="${a.name()}">Taglia</strong>
+            <span class="muted small" th:if="${a.numericValues()}"
+                  th:text="' · da ' + ${@fmt.input(a.fromRange())} + ' a ' + ${@fmt.input(a.toRange())} + ', passo ' + ${@fmt.input(a.increment())}"></span>
+            <span class="muted small" th:unless="${a.numericValues()}"
+                  th:text="' · ' + ${@fmt.attributeSummary(a)}"></span></summary>
+          <form class="form" method="post" th:action="@{/gestionale/impostazioni/attributi}">
+            <input type="hidden" name="nome" th:value="${a.name()}">
+            <th:block th:replace="~{gestionale/frammenti :: campiAttributo(${a})}"></th:block>
+            <div class="actions">
+              <button class="btn btn-primary" type="submit">Salva</button>
+              <button class="btn btn-danger" type="submit" th:formaction="@{/gestionale/impostazioni/attributi/{n}/elimina(n=${a.name()})}"
+                      data-confirm="Eliminare l'attributo? Si può solo se nessun articolo lo usa.">Elimina</button>
+            </div>
+          </form>
+        </details>
+      </div>
+      <form class="form narrow" method="post" th:action="@{/gestionale/impostazioni/attributi}">
+        <h3 class="sub-title">Nuovo attributo</h3>
+        <label>Nome <input name="nome" required maxlength="140" placeholder="Es. Misura"></label>
+        <th:block th:replace="~{gestionale/frammenti :: campiAttributo(null)}"></th:block>
+        <div class="actions"><button class="btn" type="submit">Aggiungi l'attributo</button></div>
+      </form>
+    </section>
+
 
     <div class="grid-2 align-start">
       <section class="card" id="magazzini">

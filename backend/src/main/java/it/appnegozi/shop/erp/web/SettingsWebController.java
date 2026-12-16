@@ -31,13 +31,15 @@ public class SettingsWebController {
     private final SetupService setup;
     private final WarehouseService warehouses;
     private final PriceService prices;
+    private final it.appnegozi.shop.erp.stock.variant.ItemAttributeService attributes;
 
     public SettingsWebController(StockSettingsRepository settings, SetupService setup, WarehouseService warehouses,
-                                 PriceService prices) {
+                                 PriceService prices, it.appnegozi.shop.erp.stock.variant.ItemAttributeService attributes) {
         this.settings = settings;
         this.setup = setup;
         this.warehouses = warehouses;
         this.prices = prices;
+        this.attributes = attributes;
     }
 
     @GetMapping
@@ -53,6 +55,7 @@ public class SettingsWebController {
         model.addAttribute("brands", setup.brands());
         model.addAttribute("uoms", setup.uoms());
         model.addAttribute("priceLists", prices.priceLists());
+        model.addAttribute("itemAttributes", attributes.list());
         return "gestionale/impostazioni";
     }
 
@@ -61,7 +64,9 @@ public class SettingsWebController {
     public String saveStockSettings(@RequestParam String valuationMethod,
                                     @RequestParam(defaultValue = "false") boolean allowNegativeStock,
                                     @RequestParam String defaultWarehouse, @RequestParam String itemGroup,
-                                    @RequestParam String stockUom, RedirectAttributes flash) {
+                                    @RequestParam String stockUom,
+                                    @RequestParam(defaultValue = "false") boolean autoBatchFefo,
+                                    @RequestParam(defaultValue = "30") int expiryWarningDays, RedirectAttributes flash) {
         return run(flash, "#magazzino", "Impostazioni salvate", () -> {
             StockSettings current = settings.get();
             if (!current.valuationMethod().equals(valuationMethod) && settings.hasLedgerForDefaultMethod()) {
@@ -73,7 +78,11 @@ public class SettingsWebController {
             warehouses.validateForTransaction(defaultWarehouse);
             setup.itemGroup(itemGroup);
             setup.requireEnabledUom(stockUom);
-            settings.save(new StockSettings(itemGroup, stockUom, defaultWarehouse, valuationMethod, allowNegativeStock));
+            if (expiryWarningDays < 0) {
+                throw new ValidationError("I giorni di preavviso delle scadenze non possono essere negativi");
+            }
+            settings.save(new StockSettings(itemGroup, stockUom, defaultWarehouse, valuationMethod, allowNegativeStock,
+                    autoBatchFefo, expiryWarningDays));
             return null;
         });
     }
@@ -155,6 +164,33 @@ public class SettingsWebController {
             var l = prices.priceList(name);
             return prices.savePriceList(new PriceService.PriceList(name, l.currency(), l.buying(), l.selling(), attivo,
                     l.priceNotUomDependent()));
+        });
+    }
+
+    /** Attributo delle varianti: i valori arrivano come righe "Valore = SIGLA". */
+    @PostMapping("/attributi")
+    public String saveAttribute(@RequestParam String nome, @RequestParam(required = false) String valori,
+                                @RequestParam(defaultValue = "false") boolean numerico,
+                                @RequestParam(required = false) Double da, @RequestParam(required = false) Double a,
+                                @RequestParam(required = false) Double passo, RedirectAttributes flash) {
+        List<it.appnegozi.shop.erp.stock.variant.ItemAttributeService.Value> values = new java.util.ArrayList<>();
+        if (valori != null) {
+            for (String line : valori.split("\\R")) {
+                if (line.isBlank()) continue;
+                int eq = line.indexOf('=');
+                values.add(new it.appnegozi.shop.erp.stock.variant.ItemAttributeService.Value(
+                        (eq < 0 ? line : line.substring(0, eq)).strip(), eq < 0 ? null : line.substring(eq + 1).strip()));
+            }
+        }
+        return run(flash, "#attributi", "Attributo " + nome.strip() + " salvato", () -> attributes.save(
+                new it.appnegozi.shop.erp.stock.variant.ItemAttributeService.ItemAttribute(nome, numerico, da, a, passo, values)));
+    }
+
+    @PostMapping("/attributi/{name}/elimina")
+    public String deleteAttribute(@PathVariable String name, RedirectAttributes flash) {
+        return run(flash, "#attributi", "Attributo eliminato", () -> {
+            attributes.delete(name);
+            return null;
         });
     }
 

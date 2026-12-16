@@ -2,7 +2,7 @@
  * Tradotto da ERPNext (erpnext/stock/doctype/stock_reconciliation/stock_reconciliation.json,
  * stock_reconciliation_item/stock_reconciliation_item.json).
  * Copyright (c) Frappe Technologies Pvt. Ltd. and Contributors.
- * Licenza GNU GPL v3, vedi backend/LICENSE. Modificato: record Java senza lotti e seriali.
+ * Licenza GNU GPL v3, vedi backend/LICENSE. Modificato: record Java; lotto e seriali sulla riga (ERPNext v14).
  */
 package it.appnegozi.shop.erp.stock.reconciliation;
 
@@ -43,7 +43,19 @@ public record StockReconciliation(
             double currentValuationRate,
             double currentAmount,
             double quantityDifference,
-            double amountDifference) {
+            double amountDifference,
+            String batchNo,
+            LocalDate expiryDate,
+            /** numeri di serie contati, uno per riga */
+            String serialNo,
+            /** numeri di serie che risultavano prima dell'inventario */
+            String currentSerialNo) {
+
+        public Detail withBatch(String batch) {
+            return new Detail(name, idx, itemCode, itemName, warehouse, qty, valuationRate, amount, currentQty,
+                    currentValuationRate, currentAmount, quantityDifference, amountDifference, batch, expiryDate,
+                    serialNo, currentSerialNo);
+        }
     }
 
     public record Form(
@@ -56,6 +68,12 @@ public record StockReconciliation(
             List<Row> items) {
     }
 
-    public record Row(String itemCode, String barcode, String warehouse, Double qty, Double valuationRate) {
+    public record Row(String itemCode, String barcode, String warehouse, Double qty, Double valuationRate,
+                      String batchNo, LocalDate expiryDate, String serialNo) {
+
+        /** Riga senza lotto e numeri di serie. */
+        public Row(String itemCode, String barcode, String warehouse, Double qty, Double valuationRate) {
+            this(itemCode, barcode, warehouse, qty, valuationRate, null, null, null);
+        }
     }
 }

@@ -12,3 +12,6 @@ String formatQuantity(double quantity, Locale locale) =>
 /// Data e ora brevi: "15/12/2026 17:17".
 String formatDateTime(DateTime date, Locale locale) =>
     DateFormat.yMd(locale.toString()).add_Hm().format(date);
+
+/// Solo la data: "15/12/2026".
+String formatDate(DateTime date, Locale locale) => DateFormat.yMd(locale.toString()).format(date);

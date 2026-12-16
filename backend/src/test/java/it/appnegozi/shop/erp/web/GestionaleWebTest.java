@@ -35,6 +35,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -122,7 +123,12 @@ class GestionaleWebTest {
                 "/gestionale/movimenti/nuovo?tipo=scarico", "/gestionale/movimenti/nuovo?tipo=trasferimento",
                 "/gestionale/inventari", "/gestionale/inventari/nuovo", "/gestionale/inventari/nuovo?iniziale=true",
                 "/gestionale/giacenze", "/gestionale/giacenze?zero=true", "/gestionale/registro",
-                "/gestionale/impostazioni")) {
+                "/gestionale/impostazioni", "/gestionale/lotti", "/gestionale/lotti?vista=scadenza",
+                "/gestionale/lotti?vista=scaduti", "/gestionale/lotti?vista=tutti", "/gestionale/seriali",
+                "/gestionale/seriali?stato=tutti", "/gestionale/riordino", "/gestionale/disponibilita",
+                "/gestionale/disponibilita?mancanti=true", "/gestionale/anzianita",
+                "/gestionale/articoli?filtro=sottoscorta", "/gestionale/articoli?filtro=scadenza",
+                "/gestionale/articoli?filtro=modelli")) {
             assertThat(page(url)).as(url).contains("Bottega di prova");
         }
     }
@@ -164,6 +170,61 @@ class GestionaleWebTest {
         String csv = mvc.perform(as("OWNER", get("/gestionale/giacenze.csv"))).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         assertThat(csv).contains("WEB-CAF;Caffè WEB-CAF;Prodotti;Negozio;10;Pz");
+    }
+
+    @Test
+    void lottiSerialiEVariantiDalGestionale() throws Exception {
+        // articolo a lotti con scadenza e riordino, dal modulo
+        mvc.perform(as("OWNER", post("/gestionale/articoli/nuovo")).with(csrf())
+                        .param("itemCode", "WEB-LAT").param("itemName", "Latte fresco").param("stockItem", "true")
+                        .param("hasBatchNo", "true").param("hasExpiryDate", "true")
+                        .param("reorderLevels[0].warehouse", "Negozio").param("reorderLevels[0].warehouseReorderLevel", "10")
+                        .param("reorderLevels[0].warehouseReorderQty", "24").param("reorderLevels[0].materialRequestType", "Purchase"))
+                .andExpect(status().is3xxRedirection());
+        String in = mvc.perform(as("STAFF", post("/gestionale/movimenti/nuovo")).with(csrf())
+                        .param("purpose", "Material Receipt").param("toWarehouse", "Negozio")
+                        .param("rows[0].item", "WEB-LAT").param("rows[0].qty", "6").param("rows[0].rate", "1")
+                        .param("rows[0].batchNo", "L-WEB-1").param("rows[0].expiryDate", "2099-01-31")
+                        .param("azione", "conferma"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(page(in)).contains("Lotto L-WEB-1", "31/01/2099");
+        assertThat(page("/gestionale/lotti/L-WEB-1")).contains("Latte fresco", "6 Pz", "Movimenti del lotto");
+        assertThat(page("/gestionale/articoli/WEB-LAT")).contains("Lotti in magazzino", "L-WEB-1", "A lotti con scadenza");
+        assertThat(page("/gestionale/riordino")).contains("Latte fresco", "24 Pz");
+        assertThat(page("/gestionale/articoli?filtro=sottoscorta")).contains("Latte fresco");
+        assertThat(page("/gestionale")).contains("Da guardare", "1 articolo da riordinare");
+
+        // numeri di serie
+        mvc.perform(as("OWNER", post("/gestionale/articoli/nuovo")).with(csrf())
+                        .param("itemCode", "WEB-TEL").param("itemName", "Telefono").param("stockItem", "true")
+                        .param("hasSerialNo", "true"))
+                .andExpect(status().is3xxRedirection());
+        mvc.perform(as("STAFF", post("/gestionale/movimenti/nuovo")).with(csrf())
+                        .param("purpose", "Material Receipt").param("toWarehouse", "Negozio")
+                        .param("rows[0].item", "WEB-TEL").param("rows[0].qty", "2").param("rows[0].rate", "100")
+                        .param("rows[0].serialNo", "IMEI-1\nIMEI-2").param("azione", "conferma"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(page("/gestionale/seriali")).contains("IMEI-1", "IMEI-2", "In magazzino");
+        assertThat(page("/gestionale/seriali/IMEI-1")).contains("Storia del pezzo", "Entrato");
+        assertThat(page("/gestionale/articoli/WEB-TEL")).contains("Numeri di serie in magazzino (2)");
+
+        // attributo nuovo dalle impostazioni, modello e varianti
+        mvc.perform(as("OWNER", post("/gestionale/impostazioni/attributi")).with(csrf())
+                        .param("nome", "Gusto").param("valori", "Fragola = FRA\nLimone"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(page("/gestionale/impostazioni")).contains("Gusto", "Fragola, Limone");
+        mvc.perform(as("OWNER", post("/gestionale/articoli/nuovo")).with(csrf())
+                        .param("itemCode", "GEL").param("itemName", "Gelato").param("stockItem", "true")
+                        .param("hasVariants", "true").param("attributes[0].attribute", "Gusto"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(page("/gestionale/articoli/GEL")).contains("Crea le varianti", "Fragola", "Limone");
+        mvc.perform(as("STAFF", post("/gestionale/articoli/GEL/varianti")).with(csrf())
+                        .param("valore", "Gusto|Fragola").param("valore", "Gusto|Limone"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("ok", "Create 2 varianti"));
+        assertThat(page("/gestionale/articoli/GEL")).contains("Gelato - Fragola", "GEL-FRA", "GEL-LIMONE");
+        assertThat(page("/gestionale/articoli/GEL-FRA")).contains("Variante di", "Gusto: Fragola");
+        assertThat(page("/gestionale/articoli?filtro=modelli")).contains("Gelato", "modello · 2 varianti");
     }
 
     @Test

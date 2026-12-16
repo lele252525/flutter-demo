@@ -304,4 +304,171 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get scanShort => 'Leggi codice';
+
+  @override
+  String get filterAll => 'Tutti';
+
+  @override
+  String get filterBelowReorder => 'Sottoscorta';
+
+  @override
+  String get filterExpiring => 'In scadenza';
+
+  @override
+  String get filterTemplates => 'Modelli';
+
+  @override
+  String get belowReorder => 'Sottoscorta';
+
+  @override
+  String get templateBadge => 'Modello';
+
+  @override
+  String get batchBadge => 'Lotti';
+
+  @override
+  String get serialBadge => 'Seriali';
+
+  @override
+  String variantCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count varianti',
+      one: '1 variante',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String variantOf(String name) {
+    return 'Variante di $name';
+  }
+
+  @override
+  String get batchTracked => 'A lotti';
+
+  @override
+  String get withExpiry => 'Con scadenza';
+
+  @override
+  String get serialTracked => 'Con numeri di serie';
+
+  @override
+  String get itemBatches => 'Lotti in magazzino';
+
+  @override
+  String get noBatches => 'Nessun lotto con merce';
+
+  @override
+  String itemSerials(int count) {
+    return 'Numeri di serie in magazzino ($count)';
+  }
+
+  @override
+  String get itemVariants => 'Varianti';
+
+  @override
+  String get noVariants =>
+      'Il modello non ha ancora varianti: si creano nel gestionale web.';
+
+  @override
+  String expiresOn(String date) {
+    return 'Scade il $date';
+  }
+
+  @override
+  String expiresIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'fra $days giorni',
+      one: 'scade domani',
+      zero: 'scade oggi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String expiredAgo(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'scaduto da $days giorni',
+      one: 'scaduto ieri',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noExpiry => 'Senza scadenza';
+
+  @override
+  String projectedStock(String qty) {
+    return 'Previsto $qty';
+  }
+
+  @override
+  String reorderBelow(String qty) {
+    return 'riordino sotto $qty';
+  }
+
+  @override
+  String get noExpiringBatches => 'Nessun lotto in scadenza. Bene così!';
+
+  @override
+  String get noBelowReorder => 'Nessun articolo da riordinare.';
+
+  @override
+  String get batchLabel => 'Lotto';
+
+  @override
+  String get batchAutoHint => 'Vuoto = lotto automatico';
+
+  @override
+  String get batchRequiredHint => 'Codice del lotto';
+
+  @override
+  String get expiryDate => 'Scadenza';
+
+  @override
+  String get chooseExpiry => 'Scegli la scadenza';
+
+  @override
+  String get serialNumbers => 'Numeri di serie';
+
+  @override
+  String serialsOfQty(int count, int qty) {
+    return '$count di $qty';
+  }
+
+  @override
+  String get serialsAutoHint => 'Vuoti: si numerano da soli';
+
+  @override
+  String get scanSerials => 'Leggi i numeri di serie';
+
+  @override
+  String get typeSerial => 'Scrivi un numero di serie';
+
+  @override
+  String get add => 'Aggiungi';
+
+  @override
+  String serialAdded(String serial) {
+    return 'Aggiunto il numero $serial';
+  }
+
+  @override
+  String serialDuplicate(String serial) {
+    return '$serial c\'è già';
+  }
+
+  @override
+  String removeSerial(String serial) {
+    return 'Togli $serial';
+  }
+
+  @override
+  String get chooseVariant => 'Scegli la variante';
 }

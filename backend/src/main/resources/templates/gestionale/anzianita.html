@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Anzianità della merce')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Anzianità della merce</h1>
+        <p class="muted">Da quanto tempo è ferma la merce in magazzino. Si conta come se uscisse sempre la più vecchia.</p>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <div class="stats">
+      <div class="stat"><span class="stat-value money" th:text="${@fmt.money(totalValue)}">0</span><span class="stat-label">Valore in magazzino</span></div>
+      <div class="stat" th:classappend="${staleValue > 0} ? 'stat-warn'"><span class="stat-value money" th:text="${@fmt.money(staleValue)}">0</span>
+        <span class="stat-label">Ferma da più di 90 giorni</span></div>
+      <div class="stat"><span class="stat-value" th:text="${rows.size()}">0</span><span class="stat-label">Articoli per magazzino</span></div>
+    </div>
+
+    <form class="filters" method="get" th:action="@{/gestionale/anzianita}">
+      <label>Alla data <input type="date" name="data" th:value="${data}"></label>
+      <label>Gruppo
+        <select name="gruppo">
+          <option value="">Tutti</option>
+          <option th:each="g : ${groups}" th:value="${g.name()}" th:text="${g.name()}" th:selected="${g.name() == gruppo}">Prodotti</option>
+        </select>
+      </label>
+      <label>Magazzino
+        <select name="magazzino">
+          <option value="">Tutti</option>
+          <option th:each="w : ${warehouses}" th:value="${w.name()}" th:text="${w.name()}" th:selected="${w.name() == magazzino}">Negozio</option>
+        </select>
+      </label>
+      <button class="btn" type="submit">Calcola</button>
+    </form>
+
+    <p class="muted" th:if="${rows.isEmpty()}">Nessuna merce in magazzino.</p>
+    <div class="table-wrap" th:unless="${rows.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Articolo</th><th>Magazzino</th><th class="num">Quantità</th><th class="num">Valore</th>
+          <th class="num">Età media</th><th class="num">0–30 gg</th><th class="num">31–60</th><th class="num">61–90</th>
+          <th class="num">Oltre 90</th><th>Dal</th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${rows}">
+          <td><a th:href="@{/gestionale/articoli/{c}(c=${r.itemCode()})}" th:text="${r.itemName()}">articolo</a></td>
+          <td th:text="${r.warehouse()}">Negozio</td>
+          <td class="num" th:text="${@fmt.qty(r.qty())} + ' ' + ${r.stockUom()}">0</td>
+          <td class="num" th:text="${@fmt.money(r.value())}">0</td>
+          <td class="num" th:classappend="${r.averageAge() > 90} ? 'minus'" th:text="${#numbers.formatDecimal(r.averageAge(), 1, 0)} + ' gg'">0</td>
+          <td class="num" th:text="${r.range1() > 0} ? ${@fmt.qty(r.range1())} : ''"></td>
+          <td class="num" th:text="${r.range2() > 0} ? ${@fmt.qty(r.range2())} : ''"></td>
+          <td class="num" th:text="${r.range3() > 0} ? ${@fmt.qty(r.range3())} : ''"></td>
+          <td class="num" th:classappend="${r.range4() > 0} ? 'minus'" th:text="${r.range4() > 0} ? ${@fmt.qty(r.range4())} : ''"></td>
+          <td class="nowrap" th:text="${@fmt.date(r.oldestDate())}"></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('anzianita')}"></aside>
+</div>
+</body>
+</html>

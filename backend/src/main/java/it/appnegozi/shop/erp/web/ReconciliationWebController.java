@@ -89,6 +89,9 @@ public class ReconciliationWebController {
             row.setWarehouse(d.warehouse());
             row.setQty(d.qty());
             row.setRate(d.valuationRate());
+            row.setBatchNo(d.batchNo());
+            row.setExpiryDate(d.expiryDate());
+            row.setSerialNo(d.serialNo());
             form.getRows().add(row);
         }
         model.addAttribute("form", form.withBlankRows(3));
@@ -159,7 +162,7 @@ public class ReconciliationWebController {
             String typed = r.getItem() == null ? null : r.getItem().strip();
             boolean isCode = typed != null && items.find(typed).isPresent();
             return new StockReconciliation.Row(isCode ? typed : null, isCode ? null : typed, r.getWarehouse(),
-                    r.getQty(), r.getRate());
+                    r.getQty(), r.getRate(), r.getBatchNo(), r.getExpiryDate(), r.getSerialNo());
         }).toList();
         return new StockReconciliation.Form(form.getPurpose(), form.isSetPostingTime(), form.getPostingDate(),
                 form.getPostingTime(), form.getToWarehouse(), form.getRemarks(), rows);

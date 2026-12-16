@@ -34,7 +34,8 @@ public class StockReconciliationAmounts implements VoucherRateUpdater {
 
     @Override
     public void afterRepost(StockLedgerEntry sle, double previousQty, double previousRate) {
-        if (sle.voucherDetailNo != null) {
+        // le righe di lotti e seriali registrano differenze: i loro valori "prima" li calcola il documento
+        if (sle.voucherDetailNo != null && sle.batchNo == null && (sle.serialNos == null || sle.serialNos.isEmpty())) {
             repository.updateCurrent(sle.voucherDetailNo, previousQty, previousRate,
                     flt(previousQty * previousRate, CURRENCY_PRECISION));
         }

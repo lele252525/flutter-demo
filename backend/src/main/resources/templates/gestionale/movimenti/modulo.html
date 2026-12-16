@@ -46,7 +46,9 @@
       <table class="rows">
         <thead><tr>
           <th class="w-item">Articolo o codice a barre</th><th class="w-num">Quantità</th><th>Unità</th>
-          <th class="w-num" th:if="${receipt}">Costo unitario (€)</th><th class="w-x"></th>
+          <th class="w-num" th:if="${receipt}">Costo unitario (€)</th>
+          <th class="w-lot">Lotto</th><th class="w-date" th:if="${receipt}">Scadenza</th><th class="w-serial">Numeri di serie</th>
+          <th class="w-x"></th>
         </tr></thead>
         <tbody id="righe">
         <tr th:each="r, i : *{rows}">
@@ -58,6 +60,11 @@
           </select></td>
           <td class="w-num" th:if="${receipt}"><input type="number" step="any" min="0" th:field="*{rows[__${i.index}__].rate}"
               aria-label="Costo unitario" placeholder="automatico"></td>
+          <td class="w-lot"><input th:field="*{rows[__${i.index}__].batchNo}" aria-label="Lotto" autocomplete="off"
+              th:placeholder="${receipt} ? 'nuovo o automatico' : 'scade prima'"></td>
+          <td class="w-date" th:if="${receipt}"><input type="date" th:field="*{rows[__${i.index}__].expiryDate}" aria-label="Scadenza del lotto"></td>
+          <td class="w-serial"><textarea class="serials" rows="1" th:field="*{rows[__${i.index}__].serialNo}" aria-label="Numeri di serie"
+              th:placeholder="${receipt} ? 'uno per riga, o automatici' : 'uno per riga'"></textarea></td>
           <td class="w-x"><button class="row-x" type="button" aria-label="Togli la riga">×</button></td>
         </tr>
         </tbody>
@@ -72,7 +79,9 @@
       <div class="form-foot">
         <button class="btn btn-primary" type="submit" name="azione" value="conferma">Conferma e aggiorna il magazzino</button>
         <button class="btn" type="submit" name="azione" value="bozza">Salva come bozza</button>
-        <span class="hint" th:if="${receipt}">Senza costo si usa l'ultimo costo d'acquisto dell'articolo.</span>
+        <span class="hint" th:if="${receipt}">Senza costo si usa l'ultimo costo d'acquisto dell'articolo.
+          Lotto e numeri di serie servono solo per gli articoli che li gestiscono.</span>
+        <span class="hint" th:unless="${receipt}">Senza lotto si prende quello che scade prima (anche dividendo la riga).</span>
       </div>
     </form>
   </main>

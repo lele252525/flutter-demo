@@ -12,7 +12,25 @@ public record StockSettings(
         String stockUom,
         String defaultWarehouse,
         String valuationMethod,
-        boolean allowNegativeStock) {
+        boolean allowNegativeStock,
+        /** In uscita, se non si indica il lotto, si sceglie quello che scade prima (FEFO). */
+        Boolean autoBatchFefo,
+        /** Quanti giorni prima della scadenza un lotto risulta "in scadenza". */
+        Integer expiryWarningDays) {
+
+    /** Impostazioni del magazzino senza le scelte su lotti e scadenze (valori predefiniti). */
+    public StockSettings(String itemGroup, String stockUom, String defaultWarehouse, String valuationMethod,
+                         boolean allowNegativeStock) {
+        this(itemGroup, stockUom, defaultWarehouse, valuationMethod, allowNegativeStock, true, 30);
+    }
+
+    public boolean fefo() {
+        return autoBatchFefo == null || autoBatchFefo;
+    }
+
+    public int expiryWarningDaysOrDefault() {
+        return expiryWarningDays == null ? 30 : expiryWarningDays;
+    }
 
     public static final String FIFO = "FIFO";
     public static final String MOVING_AVERAGE = "Moving Average";

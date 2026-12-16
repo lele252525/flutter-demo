@@ -36,7 +36,8 @@ public class StockReconciliationRepository {
         return jdbc.sql("""
                         select name, idx, item_code, item_name, warehouse, qty::float8, valuation_rate::float8,
                                amount::float8, current_qty::float8, current_valuation_rate::float8,
-                               current_amount::float8, quantity_difference::float8, amount_difference::float8
+                               current_amount::float8, quantity_difference::float8, amount_difference::float8,
+                               batch_no, expiry_date, serial_no, current_serial_no
                         from stock_reconciliation_item where parent = :p order by idx""")
                 .param("p", parent).query(StockReconciliation.Detail.class).list();
     }
@@ -74,15 +75,17 @@ public class StockReconciliationRepository {
             jdbc.sql("""
                             insert into stock_reconciliation_item (name, parent, idx, item_code, item_name, warehouse, qty,
                                 valuation_rate, amount, current_qty, current_valuation_rate, current_amount,
-                                quantity_difference, amount_difference)
+                                quantity_difference, amount_difference, batch_no, expiry_date, serial_no, current_serial_no)
                             values (:name, :parent, :idx, :item, :itemName, :wh, :qty, :rate, :amount, :cqty, :crate,
-                                :camount, :qdiff, :adiff)""")
+                                :camount, :qdiff, :adiff, :batch, :expiry, :serial, :cserial)""")
                     .param("name", d.name()).param("parent", r.name()).param("idx", d.idx())
                     .param("item", d.itemCode()).param("itemName", d.itemName()).param("wh", d.warehouse())
                     .param("qty", d.qty()).param("rate", d.valuationRate()).param("amount", d.amount())
                     .param("cqty", d.currentQty()).param("crate", d.currentValuationRate())
                     .param("camount", d.currentAmount()).param("qdiff", d.quantityDifference())
                     .param("adiff", d.amountDifference())
+                    .param("batch", d.batchNo()).param("expiry", d.expiryDate()).param("serial", d.serialNo())
+                    .param("cserial", d.currentSerialNo())
                     .update();
         }
     }

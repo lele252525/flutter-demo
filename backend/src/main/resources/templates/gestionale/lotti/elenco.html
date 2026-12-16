@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Lotti e scadenze')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Lotti e scadenze</h1>
+        <p class="muted">La merce a lotti, magazzino per magazzino. In uscita, se non si indica il lotto,
+          si prende quello che scade prima.</p>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <nav class="tabs" aria-label="Quali lotti">
+      <a th:href="@{/gestionale/lotti(articolo=${articolo},magazzino=${magazzino})}" th:classappend="${vista == 'giacenza'} ? 'active'">Con merce</a>
+      <a th:href="@{/gestionale/lotti(vista='scadenza',articolo=${articolo},magazzino=${magazzino})}" th:classappend="${vista == 'scadenza'} ? 'active'"
+         th:text="'In scadenza (' + ${warningDays} + ' giorni)'">In scadenza</a>
+      <a th:href="@{/gestionale/lotti(vista='scaduti',articolo=${articolo},magazzino=${magazzino})}" th:classappend="${vista == 'scaduti'} ? 'active'">Scaduti</a>
+      <a th:href="@{/gestionale/lotti(vista='tutti',articolo=${articolo},magazzino=${magazzino})}" th:classappend="${vista == 'tutti'} ? 'active'">Anche finiti</a>
+    </nav>
+
+    <form class="filters" method="get" th:action="@{/gestionale/lotti}">
+      <input type="hidden" name="vista" th:value="${vista}">
+      <label>Articolo <input type="search" name="articolo" th:value="${articolo}" placeholder="Codice articolo"></label>
+      <label>Magazzino
+        <select name="magazzino" data-autosubmit>
+          <option value="">Tutti</option>
+          <option th:each="w : ${warehouses}" th:value="${w.name()}" th:text="${w.name()}" th:selected="${w.name() == magazzino}">Negozio</option>
+        </select>
+      </label>
+      <button class="btn" type="submit">Filtra</button>
+    </form>
+
+    <p class="muted" th:if="${rows.isEmpty()}">Nessun lotto.</p>
+    <div class="table-wrap" th:unless="${rows.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Lotto</th><th>Articolo</th><th>Magazzino</th><th class="num">Quantità</th>
+          <th>Prodotto il</th><th>Scadenza</th><th></th></tr></thead>
+        <tbody>
+        <tr th:each="b : ${rows}">
+          <td><a class="mono" th:href="@{/gestionale/lotti/{n}(n=${b.batchNo()})}" th:text="${b.batchNo()}">LOT</a>
+            <span class="flag" th:if="${b.disabled()}">disattivato</span></td>
+          <td><a th:href="@{/gestionale/articoli/{c}(c=${b.itemCode()})}" th:text="${b.itemName()}">articolo</a>
+            <span class="muted small" th:text="${b.itemCode()}">codice</span></td>
+          <td th:text="${b.warehouse()} ?: '—'">Negozio</td>
+          <td class="num" th:text="${@fmt.qty(b.qty())} + ' ' + ${b.stockUom()}">0</td>
+          <td class="nowrap" th:text="${@fmt.date(b.manufacturingDate())}"></td>
+          <td class="nowrap" th:text="${b.expiryDate()} ? ${@fmt.date(b.expiryDate())} : 'non scade'">data</td>
+          <td><span th:if="${b.expiryDate()}" th:class="${@fmt.expiryClass(b.daysToExpiry(), warningDays)}"
+                    th:text="${@fmt.expiry(b.daysToExpiry())}">fra 10 giorni</span></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('lotti')}"></aside>
+</div>
+</body>
+</html>

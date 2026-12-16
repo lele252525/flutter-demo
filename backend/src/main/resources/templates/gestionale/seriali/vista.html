@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${serial.name()})}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="@{/gestionale/seriali}">← Numeri di serie</a></p>
+        <h1 class="mono" th:text="${serial.name()}">SN</h1>
+        <p class="muted">
+          <a th:href="@{/gestionale/articoli/{c}(c=${serial.itemCode()})}" th:text="${serial.itemName()}">articolo</a> ·
+          <span th:class="${serial.status() == 'Active'} ? 'badge badge-ok' : 'badge'" th:text="${@fmt.serialStatus(serial.status())}">stato</span>
+          <span th:if="${serial.warehouse()}" th:text="' in ' + ${serial.warehouse()}"></span>
+        </p>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <dl class="facts">
+      <div><dt>Entrato</dt><dd th:text="${serial.purchaseDate()} ? ${@fmt.date(serial.purchaseDate())} : '—'">data</dd></div>
+      <div><dt>Con il documento</dt><dd th:text="${serial.purchaseDocumentNo()} ?: '—'">doc</dd></div>
+      <div><dt>Uscito</dt><dd th:text="${serial.deliveryDate()} ? ${@fmt.date(serial.deliveryDate())} : '—'">data</dd></div>
+      <div><dt>Lotto</dt><dd>
+        <a th:if="${serial.batchNo()}" th:href="@{/gestionale/lotti/{b}(b=${serial.batchNo()})}" th:text="${serial.batchNo()}">lotto</a>
+        <span th:unless="${serial.batchNo()}">—</span></dd></div>
+    </dl>
+
+    <form class="form card narrow" method="post" th:action="@{/gestionale/seriali/{n}(n=${serial.name()})}">
+      <h2>Garanzia e note</h2>
+      <label>Garanzia fino al <input type="date" name="garanzia" th:value="${serial.warrantyExpiryDate()}"></label>
+      <label>Note <textarea name="descrizione" rows="2" th:text="${serial.description()}"></textarea></label>
+      <div class="actions"><button class="btn btn-primary" type="submit">Salva</button></div>
+    </form>
+
+    <section class="card">
+      <h2>Storia del pezzo</h2>
+      <p class="muted" th:if="${history.isEmpty()}">Nessun movimento.</p>
+      <table class="table" th:unless="${history.isEmpty()}">
+        <thead><tr><th>Data</th><th></th><th>Magazzino</th><th>Documento</th></tr></thead>
+        <tbody><tr th:each="m : ${history}">
+          <td class="nowrap" th:text="${@fmt.date(m.postingDate())} + ' ' + ${@fmt.time(m.postingTime())}">data</td>
+          <td th:class="${m.inward()} ? 'plus' : 'minus'" th:text="${m.inward()} ? 'Entrato' : 'Uscito'">Entrato</td>
+          <td th:text="${m.warehouse()}">Negozio</td>
+          <td><a th:href="${m.voucherType() == 'Stock Reconciliation'} ? @{/gestionale/inventari/{n}(n=${m.voucherNo()})} : @{/gestionale/movimenti/{n}(n=${m.voucherNo()})}"
+                 th:text="${@fmt.voucher(m.voucherType())} + ' ' + ${m.voucherNo()}">doc</a></td>
+        </tr></tbody>
+      </table>
+    </section>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('seriali')}"></aside>
+</div>
+</body>
+</html>

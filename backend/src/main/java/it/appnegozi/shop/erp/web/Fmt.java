@@ -89,6 +89,59 @@ public class Fmt {
         };
     }
 
+    /** Numeri di serie (o altro testo) uno per riga → elenco. */
+    public java.util.List<String> lines(String text) {
+        if (text == null || text.isBlank()) return java.util.List.of();
+        return java.util.Arrays.stream(text.split("[\\s,;]+")).filter(t -> !t.isBlank()).toList();
+    }
+
+    /** Valori di un attributo per il modulo: "Nero = NER", uno per riga. */
+    public String attributeValues(it.appnegozi.shop.erp.stock.variant.ItemAttributeService.ItemAttribute a) {
+        return String.join("\n", a.valuesOrEmpty().stream()
+                .map(v -> v.attributeValue() + " = " + v.abbr()).toList());
+    }
+
+    /** "Nero, Bianco, Blu". */
+    public String attributeSummary(it.appnegozi.shop.erp.stock.variant.ItemAttributeService.ItemAttribute a) {
+        return String.join(", ", a.valuesOrEmpty().stream()
+                .map(it.appnegozi.shop.erp.stock.variant.ItemAttributeService.Value::attributeValue).toList());
+    }
+
+    /** Stato del numero di serie. */
+    public String serialStatus(String status) {
+        return switch (status == null ? "" : status) {
+            case "Active" -> "In magazzino";
+            case "Delivered" -> "Consegnato";
+            case "Expired" -> "Garanzia scaduta";
+            default -> "Uscito";
+        };
+    }
+
+    /** Tipo di riordino. */
+    public String reorderType(String type) {
+        return switch (type == null ? "" : type) {
+            case "Transfer" -> "Trasferimento";
+            case "Manufacture" -> "Produzione";
+            default -> "Acquisto";
+        };
+    }
+
+    /** "fra 12 giorni", "oggi", "scaduto da 3 giorni". */
+    public String expiry(Integer days) {
+        if (days == null) return "";
+        if (days == 0) return "scade oggi";
+        if (days == 1) return "scade domani";
+        if (days > 0) return "fra " + days + " giorni";
+        return days == -1 ? "scaduto ieri" : "scaduto da " + (-days) + " giorni";
+    }
+
+    /** Classe del badge della scadenza: scaduto, in scadenza, lontano. */
+    public String expiryClass(Integer days, int warningDays) {
+        if (days == null) return "badge";
+        if (days < 0) return "badge badge-off";
+        return days <= warningDays ? "badge badge-warn" : "badge badge-ok";
+    }
+
     /** Segno esplicito per le quantità del registro: +3, −2. */
     public String signedQty(double value) {
         return (value > 0 ? "+" : value < 0 ? "−" : "") + qty(Math.abs(value));

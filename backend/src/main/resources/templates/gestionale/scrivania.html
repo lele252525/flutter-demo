@@ -31,6 +31,21 @@
       </a>
     </div>
 
+    <section class="card" th:if="${toReorder > 0 or expired > 0 or expiring > 0}">
+      <h2>Da guardare</h2>
+      <ul class="list-inline">
+        <li th:if="${toReorder > 0}"><span><span class="badge badge-warn"></span>
+          <span th:text="${toReorder == 1} ? '1 articolo da riordinare' : ${toReorder} + ' articoli da riordinare'">articoli da riordinare</span></span>
+          <a th:href="@{/gestionale/riordino}">Vedi il riordino</a></li>
+        <li th:if="${expired > 0}"><span><span class="badge badge-off"></span>
+          <span th:text="${expired == 1} ? '1 lotto scaduto ancora in magazzino' : ${expired} + ' lotti scaduti ancora in magazzino'">lotti scaduti</span></span>
+          <a th:href="@{/gestionale/lotti(vista='scaduti')}">Vedi i lotti</a></li>
+        <li th:if="${expiring > 0}"><span><span class="badge badge-warn"></span>
+          <span th:text="${expiring == 1} ? '1 lotto scade entro ' + ${warningDays} + ' giorni' : ${expiring} + ' lotti scadono entro ' + ${warningDays} + ' giorni'">in scadenza</span></span>
+          <a th:href="@{/gestionale/lotti(vista='scadenza')}">Vedi le scadenze</a></li>
+      </ul>
+    </section>
+
     <div class="quick">
       <a class="btn btn-primary" th:href="@{/gestionale/movimenti/nuovo(tipo='carico')}">Carica merce</a>
       <a class="btn" th:href="@{/gestionale/movimenti/nuovo(tipo='scarico')}">Scarica merce</a>

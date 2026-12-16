@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Riordino')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Riordino</h1>
+        <p class="muted">Gli articoli sotto il livello di riordino o la scorta di sicurezza, con quanto ordinare.
+          Si conta la merce prevista: quella in magazzino più quella ordinata, meno quella già impegnata.</p>
+      </div>
+      <a class="btn" th:href="@{/gestionale/disponibilita}">Disponibilità per magazzino</a>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <form class="filters" method="get" th:action="@{/gestionale/riordino}">
+      <label>Gruppo
+        <select name="gruppo" data-autosubmit>
+          <option value="">Tutti</option>
+          <option th:each="g : ${groups}" th:value="${g.name()}" th:text="${g.name()}" th:selected="${g.name() == gruppo}">Prodotti</option>
+        </select>
+      </label>
+      <label>Magazzino
+        <select name="magazzino" data-autosubmit>
+          <option value="">Tutti</option>
+          <option th:each="w : ${warehouses}" th:value="${w.name()}" th:text="${w.name()}" th:selected="${w.name() == magazzino}">Negozio</option>
+        </select>
+      </label>
+    </form>
+
+    <p class="muted" th:if="${rows.isEmpty()}">Niente da riordinare: tutti gli articoli sono sopra il livello.</p>
+    <div class="table-wrap" th:unless="${rows.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Articolo</th><th>Magazzino</th><th class="num">In magazzino</th><th class="num">Previsto</th>
+          <th class="num">Livello</th><th class="num">Da ordinare</th><th>Come</th><th class="num">Tempo</th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${rows}">
+          <td><a th:href="@{/gestionale/articoli/{c}(c=${r.itemCode()})}" th:text="${r.itemName()}">articolo</a>
+            <span class="muted small" th:text="${r.itemCode()}">codice</span></td>
+          <td th:text="${r.warehouse()} ?: 'Tutti (scorta di sicurezza)'">Negozio</td>
+          <td class="num" th:text="${@fmt.qty(r.actualQty())}">0</td>
+          <td class="num minus" th:text="${@fmt.qty(r.projectedQty())}">0</td>
+          <td class="num" th:text="${@fmt.qty(r.reorderLevel())}">0</td>
+          <td class="num"><strong th:text="${@fmt.qty(r.suggestedQty())} + ' ' + ${r.stockUom()}">0</strong></td>
+          <td th:text="${@fmt.reorderType(r.materialRequestType())}">Acquisto</td>
+          <td class="num" th:text="${r.leadTimeDays() > 0} ? ${r.leadTimeDays()} + ' gg' : ''"></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small">Da ordinare = il più grande tra la quantità di riordino e quello che manca per tornare al livello,
+      mai meno della quantità minima d'ordine dell'articolo. Livelli e scorte si impostano nella scheda dell'articolo.</p>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('riordino')}"></aside>
+</div>
+</body>
+</html>

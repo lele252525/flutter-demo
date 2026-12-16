@@ -42,7 +42,12 @@
           <th class="num">Costo unitario</th><th class="num">Differenza di valore</th></tr></thead>
         <tbody>
         <tr th:each="d : ${doc.items()}">
-          <td><a th:href="@{/gestionale/articoli/{c}(c=${d.itemCode()})}" th:text="${d.itemName()}">articolo</a></td>
+          <td><a th:href="@{/gestionale/articoli/{c}(c=${d.itemCode()})}" th:text="${d.itemName()}">articolo</a>
+            <span class="trace" th:if="${d.batchNo() != null or d.serialNo() != null}">
+              <a th:if="${d.batchNo()}" th:href="@{/gestionale/lotti/{b}(b=${d.batchNo()})}" th:text="'Lotto ' + ${d.batchNo()}">Lotto</a>
+              <span th:if="${d.expiryDate()}" th:text="'scade ' + ${@fmt.date(d.expiryDate())}">scade</span>
+              <a th:each="sn : ${@fmt.lines(d.serialNo())}" th:href="@{/gestionale/seriali/{s}(s=${sn})}" th:text="${sn}">SN</a>
+            </span></td>
           <td th:text="${d.warehouse()}">Negozio</td>
           <td class="num" th:text="${@fmt.qty(d.currentQty())}">0</td>
           <td class="num" th:text="${d.qty()} != null ? ${@fmt.qty(d.qty())} : 'invariata'">0</td>

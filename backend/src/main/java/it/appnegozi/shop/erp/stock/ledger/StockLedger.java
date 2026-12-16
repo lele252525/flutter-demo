@@ -77,8 +77,8 @@ public class StockLedger {
         }
         lock.acquire();
         for (StockLedgerEntry sle : entries) {
-            // le voci senza quantità si saltano, tranne gli inventari (fissano il saldo)
-            if (sle.actualQty == 0 && !STOCK_RECONCILIATION.equals(sle.voucherType)) {
+            // le voci senza quantità si saltano, tranne gli inventari che fissano il saldo
+            if (sle.actualQty == 0 && !imposesBalance(sle)) {
                 continue;
             }
             var item = repository.item(sle.itemCode).orElseThrow();
@@ -212,7 +212,7 @@ public class StockLedger {
                     sle.incomingRate = Math.abs(outward.stockValueDifference) / sle.actualQty);
         }
 
-        if (STOCK_RECONCILIATION.equals(sle.voucherType)) {
+        if (imposesBalance(sle)) {
             // l'inventario impone il saldo contato
             balance.valuationRate = sle.valuationRate;
             balance.qtyAfterTransaction = sle.qtyAfterTransaction;
@@ -255,6 +255,15 @@ public class StockLedger {
         if (updater != null) {
             updater.afterRepost(sle, previousQty, previousRate);
         }
+    }
+
+    /**
+     * L'inventario "impone" il saldo; quello di lotti e numeri di serie invece registra la
+     * differenza come un movimento normale (in ERPNext: {@code sle.batch_no or sle.serial_no}).
+     */
+    static boolean imposesBalance(StockLedgerEntry sle) {
+        return STOCK_RECONCILIATION.equals(sle.voucherType) && sle.batchNo == null
+                && (sle.serialNos == null || sle.serialNos.isEmpty());
     }
 
     /** {@code get_moving_average_values}: costo medio ponderato. */

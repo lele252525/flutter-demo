@@ -25,7 +25,8 @@ public class StockLedgerRepository {
     private static final String COLUMNS = """
             name, item_code, warehouse, posting_date, posting_time, voucher_type, voucher_no, voucher_detail_no,
             actual_qty, qty_after_transaction, incoming_rate, outgoing_rate, valuation_rate, stock_value,
-            stock_value_difference, stock_queue::text, stock_uom, recalculate_rate, is_cancelled, creation""";
+            stock_value_difference, stock_queue::text, stock_uom, recalculate_rate, is_cancelled, creation,
+            batch_no, array_to_string(serial_nos, E'\n') as serial_nos""";
 
     /** Ordine del registro: data e ora del documento, poi ordine di scrittura. */
     private static final String ORDER = " order by posting_datetime, creation";
@@ -59,10 +60,10 @@ public class StockLedgerRepository {
                         insert into stock_ledger_entry (item_code, warehouse, posting_date, posting_time, posting_datetime,
                             voucher_type, voucher_no, voucher_detail_no, actual_qty, qty_after_transaction,
                             incoming_rate, outgoing_rate, valuation_rate, stock_value, stock_value_difference,
-                            stock_queue, stock_uom, recalculate_rate, is_cancelled)
+                            stock_queue, stock_uom, recalculate_rate, is_cancelled, batch_no, serial_nos)
                         values (:item, :warehouse, :date, :time, :datetime, :vtype, :vno, :vdetail, :qty, :qtyAfter,
                             :incoming, :outgoing, :valuation, :value, :svd, cast(:queue as jsonb), :uom,
-                            :recalculate, :cancelled)
+                            :recalculate, :cancelled, :batch, string_to_array(cast(:serials as text), E'\n'))
                         returning name, creation""")
                 .param("item", sle.itemCode)
                 .param("warehouse", sle.warehouse)
@@ -83,6 +84,8 @@ public class StockLedgerRepository {
                 .param("uom", sle.stockUom)
                 .param("recalculate", sle.recalculateRate)
                 .param("cancelled", sle.isCancelled)
+                .param("batch", sle.batchNo)
+                .param("serials", sle.serialNos == null || sle.serialNos.isEmpty() ? null : String.join("\n", sle.serialNos))
                 .query((rs, n) -> {
                     sle.name = rs.getObject(1, UUID.class);
                     sle.creation = rs.getObject(2, OffsetDateTime.class);
@@ -204,14 +207,19 @@ public class StockLedgerRepository {
                 .param("item", item).param("wh", warehouse).query(Boolean.class).single();
     }
 
-    /** {@code get_or_make_bin} + {@code update_bin_columns}: la giacenza attuale. */
+    /**
+     * {@code get_or_make_bin} + {@code update_bin_columns}: la giacenza attuale. La quantità
+     * prevista ({@code set_projected_qty}) tiene conto di ordinato, impegnato e pianificato.
+     */
     public void saveBin(String item, String warehouse, double qty, double valuationRate, double stockValue,
                         String stockUom) {
         jdbc.sql("""
                         insert into bin (item_code, warehouse, actual_qty, projected_qty, valuation_rate, stock_value, stock_uom)
                         values (:item, :wh, :qty, :qty, :rate, :value, :uom)
                         on conflict (item_code, warehouse) do update
-                        set actual_qty = excluded.actual_qty, projected_qty = excluded.projected_qty,
+                        set actual_qty = excluded.actual_qty,
+                            projected_qty = excluded.actual_qty + bin.ordered_qty + bin.indented_qty + bin.planned_qty
+                                            - bin.reserved_qty - bin.reserved_qty_for_production,
                             valuation_rate = excluded.valuation_rate, stock_value = excluded.stock_value,
                             stock_uom = excluded.stock_uom""")
                 .param("item", item).param("wh", warehouse).param("qty", qty).param("rate", valuationRate)
@@ -250,6 +258,9 @@ public class StockLedgerRepository {
         e.recalculateRate = rs.getBoolean("recalculate_rate");
         e.isCancelled = rs.getBoolean("is_cancelled");
         e.creation = rs.getObject("creation", OffsetDateTime.class);
+        e.batchNo = rs.getString("batch_no");
+        String serials = rs.getString("serial_nos");
+        e.serialNos = serials == null || serials.isEmpty() ? null : List.of(serials.split("\n"));
         return e;
     };
 }

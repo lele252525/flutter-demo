@@ -42,7 +42,12 @@
         <tbody>
         <tr th:each="d : ${doc.items()}">
           <td><a th:href="@{/gestionale/articoli/{c}(c=${d.itemCode()})}" th:text="${d.itemName()}">articolo</a>
-            <span class="muted small" th:text="${d.itemCode()}">codice</span></td>
+            <span class="muted small" th:text="${d.itemCode()}">codice</span>
+            <span class="trace" th:if="${d.batchNo() != null or d.serialNo() != null}">
+              <a th:if="${d.batchNo()}" th:href="@{/gestionale/lotti/{b}(b=${d.batchNo()})}" th:text="'Lotto ' + ${d.batchNo()}">Lotto</a>
+              <span th:if="${d.expiryDate()}" th:text="'scade ' + ${@fmt.date(d.expiryDate())}">scade</span>
+              <a th:each="sn : ${@fmt.lines(d.serialNo())}" th:href="@{/gestionale/seriali/{s}(s=${sn})}" th:text="${sn}">SN</a>
+            </span></td>
           <td class="num">
             <span th:text="${@fmt.qty(d.qty())} + ' ' + ${d.uom()}">1 Pz</span>
             <span class="muted small" th:if="${d.uom() != d.stockUom()}" th:text="'= ' + ${@fmt.qty(d.transferQty())} + ' ' + ${d.stockUom()}"></span>

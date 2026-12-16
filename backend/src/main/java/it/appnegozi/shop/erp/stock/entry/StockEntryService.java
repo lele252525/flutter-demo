@@ -9,6 +9,8 @@
  * Licenza GNU GPL v3, vedi backend/LICENSE.
  * Modificato: traduzione in Java; solo carico, scarico e trasferimento; niente contabilità
  * e costi aggiuntivi; nel trasferimento origine e destinazione devono essere diverse.
+ * Lotti e seriali come in ERPNext v14 (set_batch_nos, make_batches, validate_serialized_batch,
+ * get_auto_batch_nos con FEFO): una riga senza lotto in uscita si divide sui lotti che scadono prima.
  */
 package it.appnegozi.shop.erp.stock.entry;
 
@@ -18,6 +20,9 @@ import it.appnegozi.shop.erp.core.NamingSeries;
 import it.appnegozi.shop.erp.core.Posting;
 import it.appnegozi.shop.erp.core.ValidationError;
 import it.appnegozi.shop.erp.setup.SetupService;
+import it.appnegozi.shop.erp.stock.StockSettingsRepository;
+import it.appnegozi.shop.erp.stock.batch.BatchService;
+import it.appnegozi.shop.erp.stock.serial.SerialNoService;
 import it.appnegozi.shop.erp.stock.item.Item;
 import it.appnegozi.shop.erp.stock.item.ItemRepository;
 import it.appnegozi.shop.erp.stock.ledger.StockLedger;
@@ -27,8 +32,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static it.appnegozi.shop.erp.core.Flt.CURRENCY_PRECISION;
@@ -55,11 +65,15 @@ public class StockEntryService {
     private final SetupService setup;
     private final StockLedger ledger;
     private final NamingSeries naming;
+    private final BatchService batches;
+    private final SerialNoService serials;
+    private final StockSettingsRepository settings;
     private final Clock clock;
 
     public StockEntryService(StockEntryRepository repository, StockEntryAmounts amounts, ItemRepository items,
                              WarehouseService warehouses, SetupService setup, StockLedger ledger,
-                             NamingSeries naming, Clock clock) {
+                             NamingSeries naming, BatchService batches, SerialNoService serials,
+                             StockSettingsRepository settings, Clock clock) {
         this.repository = repository;
         this.amounts = amounts;
         this.items = items;
@@ -67,6 +81,9 @@ public class StockEntryService {
         this.setup = setup;
         this.ledger = ledger;
         this.naming = naming;
+        this.batches = batches;
+        this.serials = serials;
+        this.settings = settings;
         this.clock = clock;
     }
 
@@ -112,9 +129,12 @@ public class StockEntryService {
         // si rivalida come in ERPNext: la merce disponibile e i costi possono essere cambiati
         Posting posting = Posting.of(draft.setPostingTime(), draft.postingDate(), draft.postingTime(), clock);
         StockEntry entry = validate(name, toForm(draft), posting, DocStatus.SUBMITTED, draft.owner());
+        // make_batches / numeri di serie automatici: prima di scrivere il registro
+        entry = resolveTracking(entry);
         // le righe mantengono lo stesso identificativo: servono al registro
         repository.save(entry, false);
         ledger.makeSlEntries(slEntries(get(name)));
+        afterLedger(get(name));
         amounts.recalculateTotals(name);
         return get(name);
     }
@@ -128,6 +148,7 @@ public class StockEntryService {
         }
         repository.setDocstatus(name, DocStatus.CANCELLED.value());
         ledger.cancel(StockLedger.STOCK_ENTRY, name);
+        afterLedger(entry);
         return get(name);
     }
 
@@ -159,11 +180,18 @@ public class StockEntryService {
         if (MATERIAL_ISSUE.equals(purpose)) to = null;
 
         List<StockEntry.Detail> details = new ArrayList<>();
-        int idx = 1;
         List<StockEntry.Detail> previous = repository.details(name);
+        int rowNumber = 1;
         for (StockEntry.Row row : form.items()) {
-            UUID detailName = idx <= previous.size() ? previous.get(idx - 1).name() : UUID.randomUUID();
-            details.add(validateRow(detailName, idx++, row, purpose, from, to, posting, name));
+            // una riga può diventarne più di una (lotti scelti in automatico)
+            for (StockEntry.Detail d : validateRow(rowNumber++, row, purpose, from, to, posting, name)) {
+                int idx = details.size() + 1;
+                UUID detailName = idx <= previous.size() ? previous.get(idx - 1).name() : UUID.randomUUID();
+                details.add(new StockEntry.Detail(detailName, idx, d.itemCode(), d.itemName(), d.sWarehouse(),
+                        d.tWarehouse(), d.qty(), d.uom(), d.stockUom(), d.conversionFactor(), d.transferQty(),
+                        d.basicRate(), d.basicAmount(), d.valuationRate(), d.amount(), d.allowZeroValuationRate(),
+                        d.barcode(), d.batchNo(), d.expiryDate(), d.serialNo()));
+            }
         }
 
         double in = 0;
@@ -181,8 +209,8 @@ public class StockEntryService {
                 status.value(), owner, details);
     }
 
-    private StockEntry.Detail validateRow(UUID detailName, int idx, StockEntry.Row row, String purpose, String from,
-                                          String to, Posting posting, String voucherNo) {
+    private List<StockEntry.Detail> validateRow(int idx, StockEntry.Row row, String purpose, String from,
+                                                String to, Posting posting, String voucherNo) {
         String where = "Riga " + idx + ": ";
 
         // l'articolo si può indicare con il codice a barre (scan_barcode)
@@ -231,6 +259,9 @@ public class StockEntryService {
         if (!item.stockItem()) {
             throw new ValidationError(where + code + " non è un articolo di magazzino");
         }
+        if (item.template()) {
+            throw new ValidationError(where + code + " è un modello: scegli una delle sue varianti");
+        }
         double qty = row.qty() == null ? 0 : row.qty();
         if (qty < 0) {
             throw new ValidationError(where + "la quantità non può essere negativa");
@@ -263,7 +294,130 @@ public class StockEntryService {
             throw new ValidationError(where + "la quantità di " + code + " in " + item.stockUom() + " deve essere un numero intero");
         }
 
-        // calculate_rate_and_amount
+        // ---- lotti e numeri di serie (validate_serialized_batch, set_batch_nos) ----
+        String batch = blankToNull(row.batchNo());
+        LocalDate expiry = row.expiryDate();
+        List<String> serialList = SerialNoService.parse(row.serialNo());
+        if (!item.batched()) {
+            if (batch != null) {
+                throw new ValidationError(where + code + " non è gestito a lotti");
+            }
+            expiry = null;
+        }
+        if (!item.serialized() && !serialList.isEmpty()) {
+            throw new ValidationError(where + code + " non ha numeri di serie");
+        }
+        if (item.serialized()) {
+            if (transferQty != Math.rint(transferQty)) {
+                throw new ValidationError(where + "con i numeri di serie la quantità è un numero intero di pezzi");
+            }
+            if (!serialList.isEmpty() && serialList.size() != (int) transferQty) {
+                throw new ValidationError(where + "hai indicato " + serialList.size() + " numeri di serie per "
+                        + (long) transferQty + " pezzi di " + code);
+            }
+            if (serialList.isEmpty() && s != null) {
+                throw new ValidationError(where + "indica i numeri di serie dei pezzi di " + code + " che escono");
+            }
+            if (serialList.isEmpty() && (item.serialNoSeries() == null || item.serialNoSeries().isBlank())) {
+                throw new ValidationError(where + "indica i numeri di serie dei pezzi di " + code);
+            }
+            serials.validateBelongTo(code, serialList);
+        }
+        if (item.batched() && batch != null) {
+            var existing = batches.find(batch);
+            if (existing.isPresent()) {
+                if (!existing.get().item().equals(code)) {
+                    throw new ValidationError(where + "il lotto " + batch + " è di un altro articolo ("
+                            + existing.get().itemName() + ")");
+                }
+                if (existing.get().disabled()) {
+                    throw new ValidationError(where + "il lotto " + batch + " è disattivato");
+                }
+                expiry = existing.get().expiryDate();
+            } else {
+                if (s != null) {
+                    throw new ValidationError(where + "il lotto " + batch + " di " + code + " non esiste");
+                }
+                requireExpiry(where, item, expiry);
+            }
+        } else if (item.batched() && s == null) {
+            if (!Boolean.TRUE.equals(item.createNewBatch())) {
+                throw new ValidationError(where + "indica il lotto di " + code);
+            }
+            requireExpiry(where, item, expiry);
+        } else if (item.batched()) {
+            // get_auto_batch_nos (FEFO): la riga si divide sui lotti che scadono prima
+            if (!settings.get().fefo()) {
+                throw new ValidationError(where + "indica il lotto di " + code);
+            }
+            return fefoSplit(where, item, row, s, t, transferQty, serialList, posting, voucherNo);
+        }
+
+        return List.of(detail(where, item, row, s, t, qty, uom, conversionFactor, transferQty, posting, voucherNo,
+                batch, expiry, SerialNoService.join(serialList)));
+    }
+
+    /** Lotto nuovo senza scadenza: va indicata, a meno che non si calcoli dalla durata del prodotto. */
+    private static void requireExpiry(String where, Item item, LocalDate expiry) {
+        if (Boolean.TRUE.equals(item.hasExpiryDate()) && expiry == null && item.shelfLifeInDays() == null) {
+            throw new ValidationError(where + "indica la scadenza del lotto di " + item.itemCode());
+        }
+    }
+
+    /**
+     * Uscita senza lotto: si prende dai lotti disponibili a quel momento, prima quello che
+     * scade prima. Con i numeri di serie il lotto è quello in cui è entrato ogni pezzo.
+     */
+    private List<StockEntry.Detail> fefoSplit(String where, Item item, StockEntry.Row row, String s, String t,
+                                              double transferQty, List<String> serialList, Posting posting,
+                                              String voucherNo) {
+        String code = item.itemCode();
+        Map<String, List<String>> serialsByBatch = new LinkedHashMap<>();
+        if (item.serialized()) {
+            for (String sn : serialList) {
+                String b = serials.find(sn).map(SerialNoService.SerialNo::batchNo).orElse(null);
+                if (b == null) {
+                    throw new ValidationError(where + "il numero di serie " + sn + " non ha un lotto in " + s);
+                }
+                serialsByBatch.computeIfAbsent(b, k -> new ArrayList<>()).add(sn);
+            }
+        }
+        List<StockEntry.Detail> result = new ArrayList<>();
+        if (!serialsByBatch.isEmpty()) {
+            for (var e : serialsByBatch.entrySet()) {
+                result.add(detail(where, item, row, s, t, e.getValue().size(), item.stockUom(), 1, e.getValue().size(),
+                        posting, voucherNo, e.getKey(), null, SerialNoService.join(e.getValue())));
+            }
+            return result;
+        }
+        double remaining = transferQty;
+        for (BatchService.BatchStock b : batches.availableFefo(code, s, posting.datetime())) {
+            if (remaining <= 0) break;
+            double take = flt(Math.min(remaining, b.qty()), QTY_PRECISION);
+            if (take <= 0) continue;
+            if (take == transferQty) {
+                // un solo lotto basta: la riga resta com'era (unità comprese)
+                double qty = row.qty() == null ? 0 : row.qty();
+                return List.of(detail(where, item, row, s, t, qty, blankToNull(row.uom()) == null ? item.stockUom() : row.uom(),
+                        transferQty / qty, transferQty, posting, voucherNo, b.batchNo(), b.expiryDate(), null));
+            }
+            result.add(detail(where, item, row, s, t, take, item.stockUom(), 1, take, posting, voucherNo, b.batchNo(),
+                    b.expiryDate(), null));
+            remaining = flt(remaining - take, QTY_PRECISION);
+        }
+        if (remaining > 0) {
+            throw new ValidationError(where + "nei lotti di " + code + " in " + s + " mancano "
+                    + (remaining == Math.rint(remaining) ? String.valueOf((long) remaining) : String.valueOf(remaining))
+                    + " " + item.stockUom());
+        }
+        return result;
+    }
+
+    /** calculate_rate_and_amount per una riga già controllata. */
+    private StockEntry.Detail detail(String where, Item item, StockEntry.Row row, String s, String t, double qty,
+                                     String uom, double conversionFactor, double transferQty, Posting posting,
+                                     String voucherNo, String batch, LocalDate expiry, String serialText) {
+        String code = item.itemCode();
         boolean allowZero = Boolean.TRUE.equals(row.allowZeroValuationRate());
         double basicRate;
         if (s != null) {
@@ -282,8 +436,50 @@ public class StockEntryService {
             }
         }
         double basicAmount = flt(transferQty * basicRate, CURRENCY_PRECISION);
-        return new StockEntry.Detail(detailName, idx, code, item.itemName(), s, t, qty, uom, item.stockUom(),
-                conversionFactor, transferQty, basicRate, basicAmount, basicRate, basicAmount, allowZero, barcode);
+        return new StockEntry.Detail(null, 0, code, item.itemName(), s, t, qty, uom, item.stockUom(),
+                conversionFactor, transferQty, basicRate, basicAmount, basicRate, basicAmount, allowZero,
+                blankToNull(row.barcode()), batch, expiry, serialText);
+    }
+
+    /**
+     * {@code make_batches} e numeri di serie automatici, alla conferma: i lotti nuovi si creano
+     * (con il codice indicato o dalla serie dell'articolo), i pezzi senza numero lo ricevono.
+     */
+    private StockEntry resolveTracking(StockEntry entry) {
+        List<StockEntry.Detail> details = new ArrayList<>();
+        for (StockEntry.Detail d : entry.items()) {
+            Item item = items.find(d.itemCode()).orElseThrow();
+            String batch = d.batchNo();
+            String serialText = d.serialNo();
+            boolean inward = d.sWarehouse() == null;
+            if (item.batched() && inward && (batch == null || batches.find(batch).isEmpty())) {
+                batch = batches.create(item.itemCode(), batch, null, d.expiryDate(), StockLedger.STOCK_ENTRY,
+                        entry.name()).name();
+            }
+            if (item.serialized() && inward && SerialNoService.parse(serialText).isEmpty()) {
+                serialText = SerialNoService.join(serials.generate(item.itemCode(), (int) d.transferQty()));
+            }
+            details.add(d.withTracking(batch, serialText));
+        }
+        return new StockEntry(entry.name(), entry.stockEntryType(), entry.purpose(), entry.postingDate(),
+                entry.postingTime(), entry.setPostingTime(), entry.fromWarehouse(), entry.toWarehouse(), entry.remarks(),
+                entry.totalIncomingValue(), entry.totalOutgoingValue(), entry.valueDifference(), entry.totalAmount(),
+                entry.docstatus(), entry.owner(), details);
+    }
+
+    /** Dopo conferma o annullamento: nessun lotto sotto zero, ogni numero di serie al suo posto. */
+    private void afterLedger(StockEntry entry) {
+        Set<BatchService.BatchWarehouse> touched = new LinkedHashSet<>();
+        Set<String> serialNos = new LinkedHashSet<>();
+        for (StockEntry.Detail d : entry.items()) {
+            if (d.batchNo() != null) {
+                if (d.sWarehouse() != null) touched.add(new BatchService.BatchWarehouse(d.batchNo(), d.sWarehouse()));
+                if (d.tWarehouse() != null) touched.add(new BatchService.BatchWarehouse(d.batchNo(), d.tWarehouse()));
+            }
+            serialNos.addAll(SerialNoService.parse(d.serialNo()));
+        }
+        batches.validateBalances(touched);
+        serials.refresh(serialNos);
     }
 
     // =====================================================================
@@ -323,6 +519,9 @@ public class StockEntryService {
         sle.voucherNo = entry.name();
         sle.voucherDetailNo = d.name();
         sle.stockUom = d.stockUom();
+        sle.batchNo = d.batchNo();
+        List<String> serialList = SerialNoService.parse(d.serialNo());
+        sle.serialNos = serialList.isEmpty() ? null : serialList;
         return sle;
     }
 
@@ -337,7 +536,8 @@ public class StockEntryService {
     private static StockEntry.Form toForm(StockEntry e) {
         List<StockEntry.Row> rows = e.items().stream()
                 .map(d -> new StockEntry.Row(d.itemCode(), d.barcode(), d.sWarehouse(), d.tWarehouse(), d.qty(), d.uom(),
-                        d.sWarehouse() == null ? d.basicRate() : null, d.allowZeroValuationRate()))
+                        d.sWarehouse() == null ? d.basicRate() : null, d.allowZeroValuationRate(), d.batchNo(),
+                        d.expiryDate(), d.serialNo()))
                 .toList();
         return new StockEntry.Form(e.purpose(), e.setPostingTime(), e.postingDate(), e.postingTime(), e.fromWarehouse(),
                 e.toWarehouse(), e.remarks(), rows);

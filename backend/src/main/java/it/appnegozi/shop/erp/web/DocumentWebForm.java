@@ -31,6 +31,10 @@ public class DocumentWebForm {
         private String uom;
         private Double rate;
         private String warehouse;
+        private String batchNo;
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        private LocalDate expiryDate;
+        private String serialNo;
 
         public boolean isBlank() {
             return (item == null || item.isBlank()) && qty == null;
@@ -46,6 +50,12 @@ public class DocumentWebForm {
         public void setRate(Double rate) { this.rate = rate; }
         public String getWarehouse() { return warehouse; }
         public void setWarehouse(String warehouse) { this.warehouse = warehouse; }
+        public String getBatchNo() { return batchNo; }
+        public void setBatchNo(String batchNo) { this.batchNo = batchNo; }
+        public LocalDate getExpiryDate() { return expiryDate; }
+        public void setExpiryDate(LocalDate expiryDate) { this.expiryDate = expiryDate; }
+        public String getSerialNo() { return serialNo; }
+        public void setSerialNo(String serialNo) { this.serialNo = serialNo; }
     }
 
     /** Qualche riga vuota in fondo per scrivere (il JavaScript ne aggiunge altre). */

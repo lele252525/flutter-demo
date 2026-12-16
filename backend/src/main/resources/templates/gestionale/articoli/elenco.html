@@ -13,7 +13,16 @@
     </header>
     <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
 
+    <nav class="tabs" aria-label="Quali articoli">
+      <a th:href="@{/gestionale/articoli(q=${q},gruppo=${gruppo})}" th:classappend="${filtro == 'tutti'} ? 'active'">Tutti</a>
+      <a th:href="@{/gestionale/articoli(filtro='sottoscorta',q=${q},gruppo=${gruppo})}" th:classappend="${filtro == 'sottoscorta'} ? 'active'">Sottoscorta</a>
+      <a th:href="@{/gestionale/articoli(filtro='scadenza',q=${q},gruppo=${gruppo})}" th:classappend="${filtro == 'scadenza'} ? 'active'"
+         th:text="'In scadenza (' + ${warningDays} + ' giorni)'">In scadenza</a>
+      <a th:href="@{/gestionale/articoli(filtro='modelli',q=${q},gruppo=${gruppo})}" th:classappend="${filtro == 'modelli'} ? 'active'">Modelli con varianti</a>
+    </nav>
+
     <form class="filters" method="get" th:action="@{/gestionale/articoli}">
+      <input type="hidden" name="filtro" th:value="${filtro}">
       <label>Cerca <input type="search" name="q" th:value="${q}" placeholder="Nome, codice o codice a barre"></label>
       <label>Gruppo
         <select name="gruppo" data-autosubmit>
@@ -32,7 +41,13 @@
         <tbody>
         <tr th:each="r : ${rows}">
           <td><a th:href="@{/gestionale/articoli/{c}(c=${r.itemCode()})}" th:text="${r.itemName()}">nome</a>
-            <span class="muted small" th:text="${r.itemCode()}">codice</span></td>
+            <span class="muted small" th:text="${r.itemCode()}">codice</span>
+            <span class="flag" th:if="${r.hasVariants()}" th:text="'modello · ' + ${r.variantCount()} + ' varianti'">modello</span>
+            <span class="flag" th:if="${r.hasBatchNo()}">lotti</span>
+            <span class="flag" th:if="${r.hasSerialNo()}">seriali</span>
+            <span class="flag flag-warn" th:if="${r.belowReorder()}">sottoscorta</span>
+            <span class="flag flag-warn" th:if="${r.nextExpiry() != null and !r.nextExpiry().isAfter(expiryLimit)}"
+                  th:text="'scade il ' + ${@fmt.date(r.nextExpiry())}">scade</span></td>
           <td th:text="${r.itemGroup()}">gruppo</td>
           <td class="num" th:if="${r.isStockItem()}" th:classappend="${r.actualQty() <= 0} ? 'minus'"
               th:text="${@fmt.qty(r.actualQty())} + ' ' + ${r.stockUom()}">0</td>

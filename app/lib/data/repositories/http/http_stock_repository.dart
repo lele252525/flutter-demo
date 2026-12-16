@@ -14,10 +14,20 @@ class HttpStockRepository implements StockRepository {
   static const _base = '/api/manage/erp';
 
   @override
-  Future<List<StockItem>> searchItems({String? query}) async {
+  Future<List<StockItem>> searchItems({String? query, StockFilter filter = StockFilter.all}) async {
     final q = query?.trim() ?? '';
-    final response = await _call('GET', '$_base/items', query: {if (q.isNotEmpty) 'q': q, 'limit': '300'});
+    final response = await _call('GET', '$_base/items', query: {
+      if (q.isNotEmpty) 'q': q,
+      if (filter != StockFilter.all) 'filter': filter.apiValue,
+      'limit': '300',
+    });
     return [for (final json in _ok(response).jsonList) StockItem.fromJson(json as Map<String, dynamic>)];
+  }
+
+  @override
+  Future<List<BatchStock>> expiringBatches() async {
+    final response = await _call('GET', '$_base/batches', query: {'expiring': 'true'});
+    return [for (final json in _ok(response).jsonList) BatchStock.fromJson(json as Map<String, dynamic>)];
   }
 
   @override

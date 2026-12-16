@@ -75,11 +75,15 @@ La scheda **Magazzino** (subito dopo Catalogo) parla con il gestionale del backe
 (`/api/manage/erp`):
 
 - **elenco** con giacenza e prezzo, ricerca per nome, codice o codice a barre, esauriti in rosso;
+  filtri **Sottoscorta**, **In scadenza** (con i lotti che scadono a breve) e **Modelli**;
 - **lettura del codice a barre** con la fotocamera (pacchetto `mobile_scanner`): apre la scheda dell'articolo;
-- **scheda articolo**: giacenza per magazzino con il costo (FIFO/LIFO/medio), prezzi, codici, ultimi movimenti;
+- **scheda articolo**: giacenza per magazzino con il costo (FIFO/LIFO/medio), previsto e livello di riordino,
+  prezzi, codici, lotti con scadenza, numeri di serie, varianti del modello, ultimi movimenti;
 - **carico merce**: si leggono i codici uno dopo l'altro (lo stesso codice due volte = quantità +1,
   il codice della scatola aggiunge una confezione), si controllano quantità e costi e si conferma:
   la giacenza cambia subito. Uscendo senza confermare l'app chiede prima.
+  Un **modello** fa scegliere la variante; gli articoli **a lotti** chiedono lotto e scadenza
+  (o lo creano da soli); quelli **con numeri di serie** si leggono pezzo per pezzo con la fotocamera.
 
 Senza server (`flutter run` semplice) usa un magazzino finto in memoria.
 

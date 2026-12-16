@@ -144,5 +144,133 @@
   "cancel": "Annulla",
   "totalStock": "In magazzino",
   "torch": "Torcia",
-  "scanShort": "Leggi codice"
+  "scanShort": "Leggi codice",
+  "filterAll": "Tutti",
+  "filterBelowReorder": "Sottoscorta",
+  "filterExpiring": "In scadenza",
+  "filterTemplates": "Modelli",
+  "belowReorder": "Sottoscorta",
+  "templateBadge": "Modello",
+  "batchBadge": "Lotti",
+  "serialBadge": "Seriali",
+  "variantCount": "{count, plural, =1{1 variante} other{{count} varianti}}",
+  "@variantCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "variantOf": "Variante di {name}",
+  "@variantOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "batchTracked": "A lotti",
+  "withExpiry": "Con scadenza",
+  "serialTracked": "Con numeri di serie",
+  "itemBatches": "Lotti in magazzino",
+  "noBatches": "Nessun lotto con merce",
+  "itemSerials": "Numeri di serie in magazzino ({count})",
+  "@itemSerials": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "itemVariants": "Varianti",
+  "noVariants": "Il modello non ha ancora varianti: si creano nel gestionale web.",
+  "expiresOn": "Scade il {date}",
+  "@expiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "expiresIn": "{days, plural, =0{scade oggi} =1{scade domani} other{fra {days} giorni}}",
+  "@expiresIn": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "expiredAgo": "{days, plural, =1{scaduto ieri} other{scaduto da {days} giorni}}",
+  "@expiredAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "noExpiry": "Senza scadenza",
+  "projectedStock": "Previsto {qty}",
+  "@projectedStock": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "reorderBelow": "riordino sotto {qty}",
+  "@reorderBelow": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "noExpiringBatches": "Nessun lotto in scadenza. Bene così!",
+  "noBelowReorder": "Nessun articolo da riordinare.",
+  "batchLabel": "Lotto",
+  "batchAutoHint": "Vuoto = lotto automatico",
+  "batchRequiredHint": "Codice del lotto",
+  "expiryDate": "Scadenza",
+  "chooseExpiry": "Scegli la scadenza",
+  "serialNumbers": "Numeri di serie",
+  "serialsOfQty": "{count} di {qty}",
+  "@serialsOfQty": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "qty": {
+        "type": "int"
+      }
+    }
+  },
+  "serialsAutoHint": "Vuoti: si numerano da soli",
+  "scanSerials": "Leggi i numeri di serie",
+  "typeSerial": "Scrivi un numero di serie",
+  "add": "Aggiungi",
+  "serialAdded": "Aggiunto il numero {serial}",
+  "@serialAdded": {
+    "placeholders": {
+      "serial": {
+        "type": "String"
+      }
+    }
+  },
+  "serialDuplicate": "{serial} c'è già",
+  "@serialDuplicate": {
+    "placeholders": {
+      "serial": {
+        "type": "String"
+      }
+    }
+  },
+  "removeSerial": "Togli {serial}",
+  "@removeSerial": {
+    "placeholders": {
+      "serial": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseVariant": "Scegli la variante"
 }

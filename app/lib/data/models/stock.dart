@@ -7,6 +7,20 @@ library;
 
 double _num(Object? value) => (value as num?)?.toDouble() ?? 0;
 
+DateTime? _date(Object? value) => value == null ? null : DateTime.parse(value as String);
+
+/// Filtri dell'elenco articoli (parametro `filter` dell'API).
+enum StockFilter {
+  all('ALL'),
+  belowReorder('BELOW_REORDER'),
+  expiring('EXPIRING'),
+  templates('TEMPLATES');
+
+  const StockFilter(this.apiValue);
+
+  final String apiValue;
+}
+
 /// Una riga dell'elenco articoli, con la giacenza totale in tutti i magazzini.
 class StockItem {
   const StockItem({
@@ -19,6 +33,13 @@ class StockItem {
     required this.price,
     this.isStockItem = true,
     this.disabled = false,
+    this.hasBatch = false,
+    this.hasSerial = false,
+    this.isTemplate = false,
+    this.variantOf,
+    this.variantCount = 0,
+    this.belowReorder = false,
+    this.nextExpiry,
   });
 
   factory StockItem.fromJson(Map<String, dynamic> json) => StockItem(
@@ -31,6 +52,13 @@ class StockItem {
         price: _num(json['standard_rate']),
         isStockItem: json['is_stock_item'] as bool? ?? true,
         disabled: json['disabled'] as bool? ?? false,
+        hasBatch: json['has_batch_no'] as bool? ?? false,
+        hasSerial: json['has_serial_no'] as bool? ?? false,
+        isTemplate: json['has_variants'] as bool? ?? false,
+        variantOf: json['variant_of'] as String?,
+        variantCount: (json['variant_count'] as num?)?.toInt() ?? 0,
+        belowReorder: json['below_reorder'] as bool? ?? false,
+        nextExpiry: _date(json['next_expiry']),
       );
 
   final String code;
@@ -53,7 +81,63 @@ class StockItem {
   final bool isStockItem;
   final bool disabled;
 
+  /// Gestito a lotti / con numeri di serie.
+  final bool hasBatch;
+  final bool hasSerial;
+
+  /// Modello con varianti (es. una maglia in più taglie): non ha giacenza sua,
+  /// [quantity] è la somma delle varianti.
+  final bool isTemplate;
+
+  /// Codice del modello, se è una variante.
+  final String? variantOf;
+  final int variantCount;
+
+  /// Sotto il livello di riordino o la scorta di sicurezza.
+  final bool belowReorder;
+
+  /// Scadenza del primo lotto che scade (con merce).
+  final DateTime? nextExpiry;
+
   bool get isOutOfStock => isStockItem && quantity <= 0;
+}
+
+/// Un lotto con la sua giacenza in un magazzino.
+class BatchStock {
+  const BatchStock({
+    required this.batchNo,
+    required this.itemCode,
+    required this.itemName,
+    required this.warehouse,
+    required this.quantity,
+    required this.stockUom,
+    this.expiryDate,
+    this.daysToExpiry,
+  });
+
+  factory BatchStock.fromJson(Map<String, dynamic> json) => BatchStock(
+        batchNo: json['batch_no'] as String,
+        itemCode: json['item_code'] as String,
+        itemName: json['item_name'] as String,
+        warehouse: json['warehouse'] as String? ?? '',
+        quantity: _num(json['qty']),
+        stockUom: json['stock_uom'] as String? ?? '',
+        expiryDate: _date(json['expiry_date']),
+        daysToExpiry: (json['days_to_expiry'] as num?)?.toInt(),
+      );
+
+  final String batchNo;
+  final String itemCode;
+  final String itemName;
+  final String warehouse;
+  final double quantity;
+  final String stockUom;
+  final DateTime? expiryDate;
+
+  /// Giorni alla scadenza: negativo = già scaduto.
+  final int? daysToExpiry;
+
+  bool get expired => (daysToExpiry ?? 0) < 0;
 }
 
 /// Scheda completa di un articolo.
@@ -73,6 +157,20 @@ class ItemDetail {
     this.packs = const [],
     this.stock = const [],
     this.prices = const [],
+    this.hasBatch = false,
+    this.hasExpiry = false,
+    this.autoBatch = false,
+    this.hasSerial = false,
+    this.autoSerial = false,
+    this.isTemplate = false,
+    this.variantOf,
+    this.templateName,
+    this.attributes = const [],
+    this.batches = const [],
+    this.serialNos = const [],
+    this.variants = const [],
+    this.safetyStock = 0,
+    this.leadTimeDays = 0,
   });
 
   factory ItemDetail.fromJson(Map<String, dynamic> json) {
@@ -104,6 +202,10 @@ class ItemDetail {
             quantity: _num(s['actual_qty']),
             unitCost: _num(s['valuation_rate']),
             value: _num(s['stock_value']),
+            reserved: _num(s['reserved_qty']) + _num(s['reserved_qty_for_production']),
+            ordered: _num(s['ordered_qty']) + _num(s['planned_qty']),
+            projected: s.containsKey('projected_qty') ? _num(s['projected_qty']) : null,
+            reorderLevel: (s['reorder_level'] as num?)?.toDouble(),
           ),
       ],
       prices: [
@@ -115,6 +217,26 @@ class ItemDetail {
             selling: p['selling'] as bool? ?? false,
           ),
       ],
+      hasBatch: item['has_batch_no'] as bool? ?? false,
+      hasExpiry: item['has_expiry_date'] as bool? ?? false,
+      autoBatch: item['create_new_batch'] as bool? ?? false,
+      hasSerial: item['has_serial_no'] as bool? ?? false,
+      autoSerial: (item['serial_no_series'] as String? ?? '').isNotEmpty,
+      isTemplate: item['has_variants'] as bool? ?? false,
+      variantOf: item['variant_of'] as String?,
+      templateName: json['template_name'] as String?,
+      attributes: [
+        for (final a in item['attributes'] as List? ?? const [])
+          (attribute: a['attribute'] as String, value: a['attribute_value'] as String?),
+      ],
+      batches: [for (final b in json['batches'] as List? ?? const []) BatchStock.fromJson(b as Map<String, dynamic>)],
+      serialNos: [
+        for (final s in json['serial_nos'] as List? ?? const [])
+          (serial: s['name'] as String, warehouse: s['warehouse'] as String?),
+      ],
+      variants: [for (final v in json['variants'] as List? ?? const []) StockItem.fromJson(v as Map<String, dynamic>)],
+      safetyStock: _num(item['safety_stock']),
+      leadTimeDays: (item['lead_time_days'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -145,9 +267,38 @@ class ItemDetail {
 
   final List<({String priceList, String uom, double price, bool selling})> prices;
 
-  double get totalQuantity => stock.fold(0, (sum, s) => sum + s.quantity);
+  /// A lotti; con scadenza; lotto creato da solo a ogni carico.
+  final bool hasBatch;
+  final bool hasExpiry;
+  final bool autoBatch;
 
-  double get totalValue => stock.fold(0, (sum, s) => sum + s.value);
+  /// Con numeri di serie; [autoSerial] = si numerano da soli se non si scrivono.
+  final bool hasSerial;
+  final bool autoSerial;
+
+  /// Modello con varianti: non si carica, si caricano le [variants].
+  final bool isTemplate;
+  final String? variantOf;
+  final String? templateName;
+
+  /// Attributi: per il modello solo i nomi (Taglia, Colore), per la variante anche il valore.
+  final List<({String attribute, String? value})> attributes;
+
+  /// Lotti con merce.
+  final List<BatchStock> batches;
+
+  /// Numeri di serie dei pezzi in magazzino.
+  final List<({String serial, String? warehouse})> serialNos;
+
+  final List<StockItem> variants;
+  final double safetyStock;
+  final int leadTimeDays;
+
+  double get totalQuantity =>
+      isTemplate ? variants.fold(0, (sum, v) => sum + v.quantity) : stock.fold(0, (sum, s) => sum + s.quantity);
+
+  double get totalValue =>
+      isTemplate ? variants.fold(0, (sum, v) => sum + v.stockValue) : stock.fold(0, (sum, s) => sum + s.value);
 
   /// Unità che si possono usare in un movimento: quella di magazzino e le confezioni.
   List<String> get units => [stockUom, for (final p in packs) p.uom];
@@ -164,6 +315,10 @@ class WarehouseStock {
     required this.quantity,
     required this.unitCost,
     required this.value,
+    this.reserved = 0,
+    this.ordered = 0,
+    this.projected,
+    this.reorderLevel,
   });
 
   final String warehouse;
@@ -172,6 +327,20 @@ class WarehouseStock {
   /// Costo unitario attuale (FIFO, LIFO o medio, secondo l'articolo).
   final double unitCost;
   final double value;
+
+  /// Già promesso (ordini dei clienti, produzione) e in arrivo (ordini ai fornitori).
+  final double reserved;
+  final double ordered;
+
+  /// Quanto resterà: quantità + in arrivo − promesso. null = come [quantity].
+  final double? projected;
+
+  /// Sotto questo livello si propone di riordinare.
+  final double? reorderLevel;
+
+  double get projectedQuantity => projected ?? quantity;
+
+  bool get belowReorder => reorderLevel != null && projectedQuantity < reorderLevel!;
 }
 
 /// Un magazzino in cui si può caricare o scaricare merce.
@@ -229,14 +398,25 @@ class StockMovement {
 /// Una riga del carico che si sta preparando nell'app.
 class ReceiptLine {
   const ReceiptLine({
+    required this.id,
     required this.itemCode,
     required this.itemName,
     required this.uom,
     required this.units,
     this.quantity = 1,
     this.unitCost,
+    this.hasBatch = false,
+    this.hasExpiry = false,
+    this.autoBatch = false,
+    this.hasSerial = false,
+    this.autoSerial = false,
+    this.batchNo,
+    this.expiryDate,
+    this.serials = const [],
   });
 
+  /// Identifica la riga nello schermo (lo stesso articolo può stare su più righe, un lotto per riga).
+  final int id;
   final String itemCode;
   final String itemName;
 
@@ -251,13 +431,46 @@ class ReceiptLine {
   /// Costo unitario; null = lo decide il gestionale (ultimo costo d'acquisto).
   final double? unitCost;
 
-  ReceiptLine copyWith({String? uom, double? quantity, double? Function()? unitCost}) => ReceiptLine(
+  /// Come si traccia l'articolo (dalla sua scheda).
+  final bool hasBatch;
+  final bool hasExpiry;
+  final bool autoBatch;
+  final bool hasSerial;
+  final bool autoSerial;
+
+  /// Lotto: nuovo o già esistente; vuoto = automatico (se l'articolo lo prevede).
+  final String? batchNo;
+
+  /// Scadenza del lotto nuovo.
+  final DateTime? expiryDate;
+
+  /// Numeri di serie dei pezzi: tanti quanti la quantità.
+  final List<String> serials;
+
+  ReceiptLine copyWith({
+    String? uom,
+    double? quantity,
+    double? Function()? unitCost,
+    String? Function()? batchNo,
+    DateTime? Function()? expiryDate,
+    List<String>? serials,
+  }) =>
+      ReceiptLine(
+        id: id,
         itemCode: itemCode,
         itemName: itemName,
         uom: uom ?? this.uom,
         units: units,
         quantity: quantity ?? this.quantity,
         unitCost: unitCost != null ? unitCost() : this.unitCost,
+        hasBatch: hasBatch,
+        hasExpiry: hasExpiry,
+        autoBatch: autoBatch,
+        hasSerial: hasSerial,
+        autoSerial: autoSerial,
+        batchNo: batchNo != null ? batchNo() : this.batchNo,
+        expiryDate: expiryDate != null ? expiryDate() : this.expiryDate,
+        serials: serials ?? this.serials,
       );
 
   Map<String, dynamic> toJson() => {
@@ -265,6 +478,11 @@ class ReceiptLine {
         'qty': quantity,
         'uom': uom,
         if (unitCost != null) 'basic_rate': unitCost,
+        if (batchNo case final batch? when batch.trim().isNotEmpty) 'batch_no': batch.trim(),
+        if (expiryDate case final expiry?)
+          'expiry_date': '${expiry.year.toString().padLeft(4, '0')}-${expiry.month.toString().padLeft(2, '0')}'
+              '-${expiry.day.toString().padLeft(2, '0')}',
+        if (serials.isNotEmpty) 'serial_no': serials.join('\n'),
       };
 }
 

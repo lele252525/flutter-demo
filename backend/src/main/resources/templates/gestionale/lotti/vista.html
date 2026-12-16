@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Lotto ' + ${batch.name()})}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="@{/gestionale/lotti}">← Lotti e scadenze</a></p>
+        <h1 th:text="'Lotto ' + ${batch.name()}">Lotto</h1>
+        <p class="muted">
+          <a th:href="@{/gestionale/articoli/{c}(c=${batch.item()})}" th:text="${batch.itemName()}">articolo</a> ·
+          <span th:if="${batch.expiryDate()}" th:class="${@fmt.expiryClass(daysToExpiry, warningDays)}"
+                th:text="'Scade il ' + ${@fmt.date(batch.expiryDate())} + ' (' + ${@fmt.expiry(daysToExpiry)} + ')'">scade</span>
+          <span th:unless="${batch.expiryDate()}">Senza scadenza</span>
+          <span class="flag" th:if="${batch.disabled()}">disattivato</span>
+        </p>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <section class="card">
+      <h2>Giacenza</h2>
+      <p class="muted" th:if="${stock.isEmpty()}">Il lotto è finito.</p>
+      <table class="table" th:unless="${stock.isEmpty()}">
+        <thead><tr><th>Magazzino</th><th class="num">Quantità</th></tr></thead>
+        <tbody><tr th:each="s : ${stock}">
+          <td th:text="${s.warehouse()}">Negozio</td>
+          <td class="num" th:text="${@fmt.qty(s.qty())} + ' ' + ${s.stockUom()}">0</td>
+        </tr></tbody>
+      </table>
+    </section>
+
+    <form class="form card narrow" method="post" th:action="@{/gestionale/lotti/{n}(n=${batch.name()})}">
+      <h2>Dati del lotto</h2>
+      <div class="grid-2">
+        <label>Prodotto il <input type="date" name="produzione" th:value="${batch.manufacturingDate()}"></label>
+        <label>Scadenza <input type="date" name="scadenza" th:value="${batch.expiryDate()}"></label>
+      </div>
+      <label>Note <textarea name="descrizione" rows="2" th:text="${batch.description()}"></textarea></label>
+      <label class="check"><input type="checkbox" name="disattivato" value="true" th:checked="${batch.disabled()}">
+        Disattivato: non si usa più nei movimenti (es. lotto richiamato)</label>
+      <div class="actions"><button class="btn btn-primary" type="submit">Salva</button></div>
+    </form>
+
+    <section class="card" th:unless="${movements.isEmpty()}">
+      <h2>Movimenti del lotto</h2>
+      <table class="table">
+        <thead><tr><th>Data</th><th>Magazzino</th><th class="num">Quantità</th><th>Documento</th></tr></thead>
+        <tbody><tr th:each="m : ${movements}">
+          <td class="nowrap" th:text="${@fmt.date(m.postingDate())} + ' ' + ${@fmt.time(m.postingTime())}">data</td>
+          <td th:text="${m.warehouse()}">Negozio</td>
+          <td class="num" th:classappend="${m.actualQty() > 0} ? 'plus' : 'minus'" th:text="${@fmt.signedQty(m.actualQty())}">+1</td>
+          <td><a th:href="${m.voucherType() == 'Stock Reconciliation'} ? @{/gestionale/inventari/{n}(n=${m.voucherNo()})} : @{/gestionale/movimenti/{n}(n=${m.voucherNo()})}"
+                 th:text="${@fmt.voucher(m.voucherType())} + ' ' + ${m.voucherNo()}">doc</a></td>
+        </tr></tbody>
+      </table>
+    </section>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('lotti')}"></aside>
+</div>
+</body>
+</html>

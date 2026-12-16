@@ -15,10 +15,11 @@ public class StockSettingsRepository {
 
     public StockSettings get() {
         return jdbc.sql("""
-                        select item_group, stock_uom, default_warehouse, valuation_method, allow_negative_stock
+                        select item_group, stock_uom, default_warehouse, valuation_method, allow_negative_stock,
+                               auto_batch_fefo, expiry_warning_days
                         from stock_settings""")
                 .query((rs, n) -> new StockSettings(rs.getString(1), rs.getString(2), rs.getString(3),
-                        rs.getString(4), rs.getBoolean(5)))
+                        rs.getString(4), rs.getBoolean(5), rs.getBoolean(6), rs.getInt(7)))
                 .single();
     }
 
@@ -26,12 +27,15 @@ public class StockSettingsRepository {
         jdbc.sql("""
                         update stock_settings set item_group = :itemGroup, stock_uom = :stockUom,
                                default_warehouse = :warehouse, valuation_method = :method,
-                               allow_negative_stock = :negative""")
+                               allow_negative_stock = :negative, auto_batch_fefo = :fefo,
+                               expiry_warning_days = :days""")
                 .param("itemGroup", s.itemGroup())
                 .param("stockUom", s.stockUom())
                 .param("warehouse", s.defaultWarehouse())
                 .param("method", s.valuationMethod())
                 .param("negative", s.allowNegativeStock())
+                .param("fefo", s.fefo())
+                .param("days", s.expiryWarningDaysOrDefault())
                 .update();
     }
 

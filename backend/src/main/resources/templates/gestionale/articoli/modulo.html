@@ -11,6 +11,11 @@
         <p class="muted" th:if="${item}">
           <code th:text="${item.itemCode()}">codice</code> ·
           <span th:class="${item.disabled()} ? 'badge badge-off' : 'badge badge-ok'" th:text="${item.disabled()} ? 'Disattivato' : 'Attivo'">Attivo</span>
+          <span class="flag" th:if="${item.template()}" th:text="'Modello · ' + ${variants.size()} + ' varianti'">Modello</span>
+          <span class="flag" th:if="${template}">Variante di
+            <a th:href="@{/gestionale/articoli/{c}(c=${template.itemCode()})}" th:text="${template.itemName()}">modello</a></span>
+          <span class="flag" th:if="${item.batched()}" th:text="${item.hasExpiryDate()} ? 'A lotti con scadenza' : 'A lotti'">A lotti</span>
+          <span class="flag" th:if="${item.serialized()}">Con numeri di serie</span>
         </p>
       </div>
       <div class="doc-actions" th:if="${item}">
@@ -26,22 +31,89 @@
     </header>
     <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
 
-    <section class="card" th:if="${item != null and item.stockItem()}">
+    <section class="card" th:if="${item != null and item.stockItem() and !item.template()}">
       <h2>Giacenza</h2>
       <p class="muted" th:if="${stock.isEmpty()}">Nessuna merce in magazzino.</p>
-      <table class="table" th:unless="${stock.isEmpty()}">
-        <thead><tr><th>Magazzino</th><th class="num">Quantità</th><th class="num">Costo unitario</th><th class="num">Valore</th></tr></thead>
+      <div class="table-wrap" th:unless="${stock.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Magazzino</th><th class="num">Quantità</th><th class="num">Impegnato</th><th class="num">Ordinato</th>
+          <th class="num">Previsto</th><th class="num">Riordino sotto</th><th class="num">Costo unitario</th><th class="num">Valore</th></tr></thead>
         <tbody><tr th:each="s : ${stock}">
           <td th:text="${s.warehouse()}">Negozio</td>
-          <td class="num" th:text="${@fmt.qty(s.balQty())} + ' ' + ${s.stockUom()}">0</td>
-          <td class="num" th:text="${@fmt.rate(s.valRate())}">0</td>
-          <td class="num" th:text="${@fmt.money(s.balVal())}">0</td>
+          <td class="num" th:text="${@fmt.qty(s.actualQty())} + ' ' + ${item.stockUom()}">0</td>
+          <td class="num" th:text="${s.reservedQty() + s.reservedQtyForProduction() != 0} ? ${@fmt.qty(s.reservedQty() + s.reservedQtyForProduction())} : ''"></td>
+          <td class="num" th:text="${s.orderedQty() + s.plannedQty() != 0} ? ${@fmt.qty(s.orderedQty() + s.plannedQty())} : ''"></td>
+          <td class="num" th:classappend="${s.reorderLevel() != null and s.projectedQty() < s.reorderLevel()} ? 'minus'"
+              th:text="${@fmt.qty(s.projectedQty())}">0</td>
+          <td class="num" th:text="${s.reorderLevel()} != null ? ${@fmt.qty(s.reorderLevel())} : ''"></td>
+          <td class="num" th:text="${@fmt.rate(s.valuationRate())}">0</td>
+          <td class="num" th:text="${@fmt.money(s.stockValue())}">0</td>
         </tr></tbody>
       </table>
+      </div>
       <p class="actions">
         <a class="btn btn-small" th:href="@{/gestionale/movimenti/nuovo(tipo='carico')}">Carica merce</a>
         <a class="btn btn-small" th:href="@{/gestionale/registro(articolo=${item.itemCode()})}">Tutti i movimenti</a>
       </p>
+    </section>
+
+    <section class="card" id="lotti" th:if="${item != null and item.batched()}">
+      <h2>Lotti in magazzino</h2>
+      <p class="muted" th:if="${batches.isEmpty()}">Nessun lotto con merce.</p>
+      <table class="table" th:unless="${batches.isEmpty()}">
+        <thead><tr><th>Lotto</th><th>Magazzino</th><th class="num">Quantità</th><th>Scadenza</th><th></th></tr></thead>
+        <tbody><tr th:each="b : ${batches}">
+          <td><a class="mono" th:href="@{/gestionale/lotti/{n}(n=${b.batchNo()})}" th:text="${b.batchNo()}">LOT</a></td>
+          <td th:text="${b.warehouse()}">Negozio</td>
+          <td class="num" th:text="${@fmt.qty(b.qty())} + ' ' + ${b.stockUom()}">0</td>
+          <td class="nowrap" th:text="${b.expiryDate()} ? ${@fmt.date(b.expiryDate())} : 'non scade'">data</td>
+          <td><span th:if="${b.expiryDate()}" th:class="${@fmt.expiryClass(b.daysToExpiry(), warningDays)}"
+                    th:text="${@fmt.expiry(b.daysToExpiry())}">fra 10 giorni</span></td>
+        </tr></tbody>
+      </table>
+      <p class="actions"><a class="btn btn-small" th:href="@{/gestionale/lotti(articolo=${item.itemCode()},vista='tutti')}">Tutti i lotti</a></p>
+    </section>
+
+    <section class="card" id="seriali" th:if="${item != null and item.serialized()}">
+      <h2 th:text="'Numeri di serie in magazzino (' + ${serialNos.size()} + ')'">Numeri di serie</h2>
+      <p class="muted" th:if="${serialNos.isEmpty()}">Nessun pezzo in magazzino.</p>
+      <ul class="serial-grid" th:unless="${serialNos.isEmpty()}">
+        <li th:each="s : ${serialNos}"><a th:href="@{/gestionale/seriali/{n}(n=${s.name()})}" th:text="${s.name()}">SN</a>
+          <span class="muted small" th:text="${s.warehouse()}"></span></li>
+      </ul>
+      <p class="actions"><a class="btn btn-small" th:href="@{/gestionale/seriali(articolo=${item.itemCode()},stato='tutti')}">Storia di tutti i pezzi</a></p>
+    </section>
+
+    <section class="card" id="varianti" th:if="${item != null and item.template()}">
+      <h2>Varianti</h2>
+      <p class="muted" th:if="${variants.isEmpty()}">Nessuna variante: scegli qui sotto i valori e creale.</p>
+      <div class="table-wrap" th:unless="${variants.isEmpty()}">
+        <table class="table">
+          <thead><tr><th>Variante</th><th class="num">Giacenza</th><th class="num">Valore</th><th class="num">Prezzo</th><th>Stato</th></tr></thead>
+          <tbody><tr th:each="v : ${variants}">
+            <td><a th:href="@{/gestionale/articoli/{c}(c=${v.itemCode()})}" th:text="${v.itemName()}">variante</a>
+              <span class="muted small" th:text="${v.itemCode()}">codice</span>
+              <span class="flag flag-warn" th:if="${v.belowReorder()}">sottoscorta</span></td>
+            <td class="num" th:text="${@fmt.qty(v.actualQty())} + ' ' + ${v.stockUom()}">0</td>
+            <td class="num" th:text="${@fmt.money(v.stockValue())}">0</td>
+            <td class="num" th:text="${@fmt.money(v.standardRate())}">0</td>
+            <td><span th:class="${v.disabled()} ? 'badge badge-off' : 'badge badge-ok'" th:text="${v.disabled()} ? 'Disattivata' : 'Attiva'">Attiva</span></td>
+          </tr></tbody>
+        </table>
+      </div>
+      <form class="form" method="post" th:action="@{/gestionale/articoli/{c}/varianti(c=${item.itemCode()})}">
+        <h3 class="sub-title">Crea varianti</h3>
+        <p class="muted small">Spunta i valori: si crea una variante per ogni combinazione (es. 3 taglie × 2 colori = 6 varianti).
+          Codice e nome si compongono da soli, prezzo e dati comuni vengono dal modello.</p>
+        <div class="attr-block" th:each="entry : ${variantChoices}">
+          <h3 th:text="${entry.key}">Taglia</h3>
+          <div class="choices">
+            <label class="check" th:each="v : ${entry.value}">
+              <input type="checkbox" name="valore" th:value="${entry.key} + '|' + ${v}"> <span th:text="${v}">M</span></label>
+          </div>
+        </div>
+        <div class="actions"><button class="btn btn-primary" type="submit">Crea le varianti</button></div>
+      </form>
     </section>
 
     <form class="form card" method="post" th:object="${form}"
@@ -113,6 +185,85 @@
           <span class="hint">Serve anche il costo d'acquisto.</span>
         </label>
       </div>
+
+      <fieldset th:unless="*{hasVariants}">
+        <legend>Lotti e numeri di serie</legend>
+        <p class="hint">Si scelgono prima dei primi movimenti: dopo non si cambiano più.</p>
+      </fieldset>
+      <div class="grid-2" th:unless="*{hasVariants}">
+        <div>
+          <label class="check"><input type="checkbox" th:field="*{hasBatchNo}"> A lotti (alimentari, cosmetici, farmaci…)</label>
+          <label class="check indent"><input type="checkbox" th:field="*{createNewBatch}"> Lotto automatico a ogni carico</label>
+          <label class="check indent"><input type="checkbox" th:field="*{hasExpiryDate}"> Con data di scadenza</label>
+          <div class="grid-2 indent">
+            <label>Numerazione dei lotti <input th:field="*{batchNumberSeries}" placeholder="LOT-.YYYY.-" maxlength="140">
+              <span class="hint">.YYYY. = anno, ##### = numero</span></label>
+            <label>Durata (giorni) <input type="number" min="1" step="1" th:field="*{shelfLifeInDays}">
+              <span class="hint">Per calcolare la scadenza da sola.</span></label>
+          </div>
+        </div>
+        <div>
+          <label class="check"><input type="checkbox" th:field="*{hasSerialNo}"> Con numeri di serie (un numero per pezzo)</label>
+          <label class="indent">Numerazione automatica <input th:field="*{serialNoSeries}" placeholder="Es. SN-.#####" maxlength="140">
+            <span class="hint">Vuota: i numeri si scrivono o si leggono col lettore a ogni carico.</span></label>
+        </div>
+      </div>
+
+      <th:block th:if="*{variantOf}">
+        <input type="hidden" th:field="*{variantOf}">
+        <th:block th:each="a, i : *{attributes}">
+          <input type="hidden" th:field="*{attributes[__${i.index}__].attribute}">
+          <input type="hidden" th:field="*{attributes[__${i.index}__].attributeValue}">
+        </th:block>
+        <fieldset>
+          <legend>Variante</legend>
+          <p class="form-static"><span th:each="a : *{attributes}" class="flag" th:text="${a.attribute} + ': ' + ${a.attributeValue}">Taglia: M</span></p>
+        </fieldset>
+      </th:block>
+      <fieldset th:unless="*{variantOf}">
+        <legend>Varianti</legend>
+        <label class="check"><input type="checkbox" th:field="*{hasVariants}" data-toggle="attributi">
+          È un modello con varianti (es. una maglia in più taglie e colori)</label>
+        <div id="attributi" class="grid-3 indent">
+          <label th:each="a, i : *{attributes}"><span th:text="'Attributo ' + ${i.count}">Attributo</span>
+            <select th:field="*{attributes[__${i.index}__].attribute}">
+              <option value="">—</option>
+              <option th:each="at : ${attributes}" th:value="${at.name()}" th:text="${at.name()}">Taglia</option>
+            </select>
+          </label>
+        </div>
+        <p class="hint indent" th:if="${attributes.isEmpty()}">Prima crea gli attributi (Taglia, Colore…) nelle impostazioni.</p>
+      </fieldset>
+
+      <h2>Scorte e riordino</h2>
+      <div class="grid-3">
+        <label>Scorta di sicurezza
+          <input type="number" step="any" min="0" th:field="*{safetyStock}">
+          <span class="hint">Sotto questa quantità (in tutti i magazzini) l'articolo va riordinato.</span>
+        </label>
+        <label>Tempo di riordino (giorni) <input type="number" step="1" min="0" th:field="*{leadTimeDays}">
+          <span class="hint">Quanto ci mette ad arrivare.</span></label>
+        <label>Quantità minima d'ordine <input type="number" step="any" min="0" th:field="*{minOrderQty}"></label>
+      </div>
+      <p class="muted small">Livelli per magazzino: quando la merce prevista scende sotto il livello, si propone di riordinarne la quantità indicata.</p>
+      <table class="rows">
+        <thead><tr><th class="w-item">Magazzino</th><th class="w-num">Livello</th><th class="w-num">Quantità da riordinare</th><th>Come</th><th class="w-x"></th></tr></thead>
+        <tbody id="riordino">
+        <tr th:each="r, i : *{reorderLevels}">
+          <td class="w-item"><select th:field="*{reorderLevels[__${i.index}__].warehouse}" aria-label="Magazzino">
+            <option value="">—</option>
+            <option th:each="w : ${warehouses}" th:value="${w.name()}" th:text="${w.name()}">Negozio</option>
+          </select></td>
+          <td class="w-num"><input type="number" step="any" min="0" th:field="*{reorderLevels[__${i.index}__].warehouseReorderLevel}" aria-label="Livello di riordino"></td>
+          <td class="w-num"><input type="number" step="any" min="0" th:field="*{reorderLevels[__${i.index}__].warehouseReorderQty}" aria-label="Quantità da riordinare"></td>
+          <td><select th:field="*{reorderLevels[__${i.index}__].materialRequestType}" aria-label="Come si riordina">
+            <option th:each="t : ${reorderTypes}" th:value="${t}" th:text="${@fmt.reorderType(t)}">Acquisto</option>
+          </select></td>
+          <td class="w-x"><button class="row-x" type="button" aria-label="Togli la riga">×</button></td>
+        </tr>
+        </tbody>
+      </table>
+      <p><button class="btn btn-ghost" type="button" data-add-row="riordino">+ Aggiungi un magazzino</button></p>
 
       <h2>Codici a barre</h2>
       <table class="rows">

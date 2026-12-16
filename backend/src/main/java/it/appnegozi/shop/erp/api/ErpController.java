@@ -1,6 +1,8 @@
 package it.appnegozi.shop.erp.api;
 
 import it.appnegozi.shop.erp.setup.SetupService;
+import it.appnegozi.shop.erp.stock.batch.BatchService;
+import it.appnegozi.shop.erp.stock.serial.SerialNoService;
 import it.appnegozi.shop.erp.stock.StockSettings;
 import it.appnegozi.shop.erp.stock.StockSettingsRepository;
 import it.appnegozi.shop.erp.core.ValidationError;
@@ -52,15 +54,20 @@ public class ErpController {
     private final ItemService items;
     private final PriceService prices;
     private final StockReports reports;
+    private final BatchService batches;
+    private final SerialNoService serials;
 
     public ErpController(SetupService setup, WarehouseService warehouses, StockSettingsRepository settings,
-                         ItemService items, PriceService prices, StockReports reports) {
+                         ItemService items, PriceService prices, StockReports reports, BatchService batches,
+                         SerialNoService serials) {
         this.setup = setup;
         this.warehouses = warehouses;
         this.settings = settings;
         this.items = items;
         this.prices = prices;
         this.reports = reports;
+        this.batches = batches;
+        this.serials = serials;
     }
 
     // ---------- Impostazioni di magazzino ----------
@@ -84,6 +91,9 @@ public class ErpController {
         if (body.defaultWarehouse() != null) warehouses.validateForTransaction(body.defaultWarehouse());
         if (body.stockUom() != null) setup.requireEnabledUom(body.stockUom());
         if (body.itemGroup() != null) setup.itemGroup(body.itemGroup());
+        if (body.expiryWarningDays() != null && body.expiryWarningDays() < 0) {
+            throw new ValidationError("I giorni di preavviso delle scadenze non possono essere negativi");
+        }
         settings.save(body);
         return settings.get();
     }
@@ -177,16 +187,27 @@ public class ErpController {
 
     // ---------- Articoli ----------
 
+    /**
+     * Elenco articoli. {@code filter}: ALL, BELOW_REORDER (sottoscorta), EXPIRING (lotti in
+     * scadenza), TEMPLATES (modelli). {@code variants=false}: le varianti solo dentro il modello.
+     */
     @GetMapping("/items")
     public List<ItemRepository.ItemRow> items(@RequestParam(required = false) String q,
                                               @RequestParam(required = false) String group,
                                               @RequestParam(defaultValue = "false") boolean all,
+                                              @RequestParam(defaultValue = "ALL") ItemRepository.Filter filter,
+                                              @RequestParam(defaultValue = "true") boolean variants,
                                               @RequestParam(defaultValue = "200") int limit) {
-        return items.search(q, group, all, limit);
+        return items.search(q, group, all, filter, variants, limit);
     }
 
-    /** Articolo con giacenze per magazzino e prezzi. */
-    public record ItemDetail(Item item, List<ItemRepository.StockRow> stock, List<PriceService.ItemPrice> prices) {
+    /**
+     * Articolo con giacenze per magazzino (impegnato, ordinato, previsto, riordino), prezzi,
+     * lotti con giacenza, numeri di serie presenti e, per un modello, le varianti.
+     */
+    public record ItemDetail(Item item, List<ItemRepository.StockRow> stock, List<PriceService.ItemPrice> prices,
+                             List<BatchService.BatchStock> batches, List<SerialNoService.SerialNo> serialNos,
+                             List<ItemRepository.ItemRow> variants, String templateName) {
     }
 
     @GetMapping("/items/{code}")
@@ -223,13 +244,12 @@ public class ErpController {
     }
 
     private ItemDetail detail(String code) {
-        return new ItemDetail(items.get(code), itemStock(code), prices.itemPrices(code, null));
-    }
-
-    private List<ItemRepository.StockRow> itemStock(String code) {
-        return reports.stockBalance(null, null, null, code, false).stream()
-                .map(r -> new ItemRepository.StockRow(r.warehouse(), r.balQty(), r.valRate(), r.balVal()))
-                .toList();
+        Item item = items.get(code);
+        return new ItemDetail(item, items.stock(code), prices.itemPrices(code, null),
+                item.batched() ? batches.stock(code, null, null, false) : List.of(),
+                item.serialized() ? serials.list(code, null, "Active", null, 1000) : List.of(),
+                item.template() ? items.variants(code) : List.of(),
+                item.variantOf() == null ? null : items.get(item.variantOf()).itemName());
     }
 
     // ---------- Listini e prezzi ----------

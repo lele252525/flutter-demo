@@ -634,6 +634,252 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Leggi codice'**
   String get scanShort;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutti'**
+  String get filterAll;
+
+  /// No description provided for @filterBelowReorder.
+  ///
+  /// In it, this message translates to:
+  /// **'Sottoscorta'**
+  String get filterBelowReorder;
+
+  /// No description provided for @filterExpiring.
+  ///
+  /// In it, this message translates to:
+  /// **'In scadenza'**
+  String get filterExpiring;
+
+  /// No description provided for @filterTemplates.
+  ///
+  /// In it, this message translates to:
+  /// **'Modelli'**
+  String get filterTemplates;
+
+  /// No description provided for @belowReorder.
+  ///
+  /// In it, this message translates to:
+  /// **'Sottoscorta'**
+  String get belowReorder;
+
+  /// No description provided for @templateBadge.
+  ///
+  /// In it, this message translates to:
+  /// **'Modello'**
+  String get templateBadge;
+
+  /// No description provided for @batchBadge.
+  ///
+  /// In it, this message translates to:
+  /// **'Lotti'**
+  String get batchBadge;
+
+  /// No description provided for @serialBadge.
+  ///
+  /// In it, this message translates to:
+  /// **'Seriali'**
+  String get serialBadge;
+
+  /// No description provided for @variantCount.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 variante} other{{count} varianti}}'**
+  String variantCount(int count);
+
+  /// No description provided for @variantOf.
+  ///
+  /// In it, this message translates to:
+  /// **'Variante di {name}'**
+  String variantOf(String name);
+
+  /// No description provided for @batchTracked.
+  ///
+  /// In it, this message translates to:
+  /// **'A lotti'**
+  String get batchTracked;
+
+  /// No description provided for @withExpiry.
+  ///
+  /// In it, this message translates to:
+  /// **'Con scadenza'**
+  String get withExpiry;
+
+  /// No description provided for @serialTracked.
+  ///
+  /// In it, this message translates to:
+  /// **'Con numeri di serie'**
+  String get serialTracked;
+
+  /// No description provided for @itemBatches.
+  ///
+  /// In it, this message translates to:
+  /// **'Lotti in magazzino'**
+  String get itemBatches;
+
+  /// No description provided for @noBatches.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun lotto con merce'**
+  String get noBatches;
+
+  /// No description provided for @itemSerials.
+  ///
+  /// In it, this message translates to:
+  /// **'Numeri di serie in magazzino ({count})'**
+  String itemSerials(int count);
+
+  /// No description provided for @itemVariants.
+  ///
+  /// In it, this message translates to:
+  /// **'Varianti'**
+  String get itemVariants;
+
+  /// No description provided for @noVariants.
+  ///
+  /// In it, this message translates to:
+  /// **'Il modello non ha ancora varianti: si creano nel gestionale web.'**
+  String get noVariants;
+
+  /// No description provided for @expiresOn.
+  ///
+  /// In it, this message translates to:
+  /// **'Scade il {date}'**
+  String expiresOn(String date);
+
+  /// No description provided for @expiresIn.
+  ///
+  /// In it, this message translates to:
+  /// **'{days, plural, =0{scade oggi} =1{scade domani} other{fra {days} giorni}}'**
+  String expiresIn(int days);
+
+  /// No description provided for @expiredAgo.
+  ///
+  /// In it, this message translates to:
+  /// **'{days, plural, =1{scaduto ieri} other{scaduto da {days} giorni}}'**
+  String expiredAgo(int days);
+
+  /// No description provided for @noExpiry.
+  ///
+  /// In it, this message translates to:
+  /// **'Senza scadenza'**
+  String get noExpiry;
+
+  /// No description provided for @projectedStock.
+  ///
+  /// In it, this message translates to:
+  /// **'Previsto {qty}'**
+  String projectedStock(String qty);
+
+  /// No description provided for @reorderBelow.
+  ///
+  /// In it, this message translates to:
+  /// **'riordino sotto {qty}'**
+  String reorderBelow(String qty);
+
+  /// No description provided for @noExpiringBatches.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun lotto in scadenza. Bene così!'**
+  String get noExpiringBatches;
+
+  /// No description provided for @noBelowReorder.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun articolo da riordinare.'**
+  String get noBelowReorder;
+
+  /// No description provided for @batchLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Lotto'**
+  String get batchLabel;
+
+  /// No description provided for @batchAutoHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Vuoto = lotto automatico'**
+  String get batchAutoHint;
+
+  /// No description provided for @batchRequiredHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Codice del lotto'**
+  String get batchRequiredHint;
+
+  /// No description provided for @expiryDate.
+  ///
+  /// In it, this message translates to:
+  /// **'Scadenza'**
+  String get expiryDate;
+
+  /// No description provided for @chooseExpiry.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli la scadenza'**
+  String get chooseExpiry;
+
+  /// No description provided for @serialNumbers.
+  ///
+  /// In it, this message translates to:
+  /// **'Numeri di serie'**
+  String get serialNumbers;
+
+  /// No description provided for @serialsOfQty.
+  ///
+  /// In it, this message translates to:
+  /// **'{count} di {qty}'**
+  String serialsOfQty(int count, int qty);
+
+  /// No description provided for @serialsAutoHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Vuoti: si numerano da soli'**
+  String get serialsAutoHint;
+
+  /// No description provided for @scanSerials.
+  ///
+  /// In it, this message translates to:
+  /// **'Leggi i numeri di serie'**
+  String get scanSerials;
+
+  /// No description provided for @typeSerial.
+  ///
+  /// In it, this message translates to:
+  /// **'Scrivi un numero di serie'**
+  String get typeSerial;
+
+  /// No description provided for @add.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiungi'**
+  String get add;
+
+  /// No description provided for @serialAdded.
+  ///
+  /// In it, this message translates to:
+  /// **'Aggiunto il numero {serial}'**
+  String serialAdded(String serial);
+
+  /// No description provided for @serialDuplicate.
+  ///
+  /// In it, this message translates to:
+  /// **'{serial} c\'è già'**
+  String serialDuplicate(String serial);
+
+  /// No description provided for @removeSerial.
+  ///
+  /// In it, this message translates to:
+  /// **'Togli {serial}'**
+  String removeSerial(String serial);
+
+  /// No description provided for @chooseVariant.
+  ///
+  /// In it, this message translates to:
+  /// **'Scegli la variante'**
+  String get chooseVariant;
 }
 
 class _AppLocalizationsDelegate

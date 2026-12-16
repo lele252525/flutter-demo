@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Disponibilità')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="@{/gestionale/riordino}">← Riordino</a></p>
+        <h1>Disponibilità</h1>
+        <p class="muted">Per ogni articolo e magazzino: quanto c'è, quanto è in arrivo, quanto è già impegnato e quanto resterà.</p>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <form class="filters" method="get" th:action="@{/gestionale/disponibilita}">
+      <label>Articolo <input type="search" name="articolo" th:value="${articolo}" placeholder="Codice articolo"></label>
+      <label>Gruppo
+        <select name="gruppo" data-autosubmit>
+          <option value="">Tutti</option>
+          <option th:each="g : ${groups}" th:value="${g.name()}" th:text="${g.name()}" th:selected="${g.name() == gruppo}">Prodotti</option>
+        </select>
+      </label>
+      <label>Magazzino
+        <select name="magazzino" data-autosubmit>
+          <option value="">Tutti</option>
+          <option th:each="w : ${warehouses}" th:value="${w.name()}" th:text="${w.name()}" th:selected="${w.name() == magazzino}">Negozio</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="mancanti" value="true" th:checked="${mancanti}"> Solo sotto il livello</label>
+      <button class="btn" type="submit">Filtra</button>
+    </form>
+
+    <p class="muted" th:if="${rows.isEmpty()}">Nessun articolo.</p>
+    <div class="table-wrap" th:unless="${rows.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Articolo</th><th>Magazzino</th><th class="num">In magazzino</th><th class="num">Ordinato</th>
+          <th class="num">Da produrre</th><th class="num">Impegnato</th><th class="num">Per produzione</th>
+          <th class="num">Previsto</th><th class="num">Livello</th><th class="num">Manca</th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${rows}">
+          <td><a th:href="@{/gestionale/articoli/{c}(c=${r.itemCode()})}" th:text="${r.itemName()}">articolo</a></td>
+          <td th:text="${r.warehouse()}">Negozio</td>
+          <td class="num" th:text="${@fmt.qty(r.actualQty())}">0</td>
+          <td class="num" th:text="${@fmt.qty(r.orderedQty())}">0</td>
+          <td class="num" th:text="${@fmt.qty(r.plannedQty())}">0</td>
+          <td class="num" th:text="${@fmt.qty(r.reservedQty())}">0</td>
+          <td class="num" th:text="${@fmt.qty(r.reservedQtyForProduction())}">0</td>
+          <td class="num" th:classappend="${r.projectedQty() < 0} ? 'minus'"><strong th:text="${@fmt.qty(r.projectedQty())}">0</strong></td>
+          <td class="num" th:text="${r.reorderLevel()} != null ? ${@fmt.qty(r.reorderLevel())} : ''"></td>
+          <td class="num" th:classappend="${r.shortageQty() > 0} ? 'minus'" th:text="${r.shortageQty() > 0} ? ${@fmt.qty(r.shortageQty())} : ''"></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted small">Ordinato e impegnato si riempiono con gli ordini ai fornitori e dai clienti; da produrre
+      e per produzione con gli ordini di produzione.</p>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('riordino')}"></aside>
+</div>
+</body>
+</html>

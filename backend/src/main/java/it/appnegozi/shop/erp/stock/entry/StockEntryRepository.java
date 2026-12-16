@@ -19,7 +19,8 @@ public class StockEntryRepository {
     private static final String DETAIL = """
             name, idx, item_code, item_name, s_warehouse, t_warehouse, qty::float8, uom, stock_uom,
             conversion_factor::float8, transfer_qty::float8, basic_rate::float8, basic_amount::float8,
-            valuation_rate::float8, amount::float8, allow_zero_valuation_rate, barcode""";
+            valuation_rate::float8, amount::float8, allow_zero_valuation_rate, barcode, batch_no, expiry_date,
+            serial_no""";
 
     private final JdbcClient jdbc;
 
@@ -91,9 +92,9 @@ public class StockEntryRepository {
             jdbc.sql("""
                             insert into stock_entry_detail (name, parent, idx, item_code, item_name, s_warehouse, t_warehouse,
                                 qty, uom, stock_uom, conversion_factor, transfer_qty, basic_rate, basic_amount,
-                                valuation_rate, amount, allow_zero_valuation_rate, barcode)
+                                valuation_rate, amount, allow_zero_valuation_rate, barcode, batch_no, expiry_date, serial_no)
                             values (:name, :parent, :idx, :item, :itemName, :s, :t, :qty, :uom, :stockUom, :cf, :tq,
-                                :rate, :basicAmount, :valuation, :amount, :zero, :barcode)""")
+                                :rate, :basicAmount, :valuation, :amount, :zero, :barcode, :batch, :expiry, :serial)""")
                     .param("name", d.name()).param("parent", e.name()).param("idx", d.idx())
                     .param("item", d.itemCode()).param("itemName", d.itemName()).param("s", d.sWarehouse())
                     .param("t", d.tWarehouse()).param("qty", d.qty()).param("uom", d.uom())
@@ -101,6 +102,7 @@ public class StockEntryRepository {
                     .param("rate", d.basicRate()).param("basicAmount", d.basicAmount())
                     .param("valuation", d.valuationRate()).param("amount", d.amount())
                     .param("zero", d.allowZeroValuationRate()).param("barcode", d.barcode())
+                    .param("batch", d.batchNo()).param("expiry", d.expiryDate()).param("serial", d.serialNo())
                     .update();
         }
     }

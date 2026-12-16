@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Numeri di serie')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Numeri di serie</h1>
+        <p class="muted">Ogni pezzo con la sua storia: quando è entrato, dov'è, a chi è andato.</p>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <nav class="tabs" aria-label="Stato">
+      <a th:href="@{/gestionale/seriali(q=${q},articolo=${articolo},magazzino=${magazzino})}" th:classappend="${stato == 'Active'} ? 'active'">In magazzino</a>
+      <a th:href="@{/gestionale/seriali(stato='Delivered',q=${q},articolo=${articolo})}" th:classappend="${stato == 'Delivered'} ? 'active'">Consegnati</a>
+      <a th:href="@{/gestionale/seriali(stato='Inactive',q=${q},articolo=${articolo})}" th:classappend="${stato == 'Inactive'} ? 'active'">Usciti</a>
+      <a th:href="@{/gestionale/seriali(stato='tutti',q=${q},articolo=${articolo})}" th:classappend="${stato == 'tutti'} ? 'active'">Tutti</a>
+    </nav>
+
+    <form class="filters" method="get" th:action="@{/gestionale/seriali}">
+      <input type="hidden" name="stato" th:value="${stato}">
+      <label>Cerca <input class="mono" type="search" name="q" th:value="${q}" placeholder="Numero di serie"></label>
+      <label>Articolo <input type="search" name="articolo" th:value="${articolo}" placeholder="Codice articolo"></label>
+      <label>Magazzino
+        <select name="magazzino" data-autosubmit>
+          <option value="">Tutti</option>
+          <option th:each="w : ${warehouses}" th:value="${w.name()}" th:text="${w.name()}" th:selected="${w.name() == magazzino}">Negozio</option>
+        </select>
+      </label>
+      <button class="btn" type="submit">Cerca</button>
+    </form>
+
+    <p class="muted" th:if="${rows.isEmpty()}">Nessun numero di serie.</p>
+    <div class="table-wrap" th:unless="${rows.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Numero di serie</th><th>Articolo</th><th>Stato</th><th>Magazzino</th><th>Entrato con</th><th>Garanzia</th></tr></thead>
+        <tbody>
+        <tr th:each="s : ${rows}">
+          <td><a class="mono" th:href="@{/gestionale/seriali/{n}(n=${s.name()})}" th:text="${s.name()}">SN</a></td>
+          <td><a th:href="@{/gestionale/articoli/{c}(c=${s.itemCode()})}" th:text="${s.itemName()}">articolo</a></td>
+          <td><span th:class="${s.status() == 'Active'} ? 'badge badge-ok' : 'badge'" th:text="${@fmt.serialStatus(s.status())}">stato</span></td>
+          <td th:text="${s.warehouse()} ?: '—'">Negozio</td>
+          <td class="small"><span th:if="${s.purchaseDocumentNo()}" th:text="${s.purchaseDocumentNo()} + ' del ' + ${@fmt.date(s.purchaseDate())}"></span></td>
+          <td class="nowrap" th:text="${@fmt.date(s.warrantyExpiryDate())}"></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('seriali')}"></aside>
+</div>
+</body>
+</html>

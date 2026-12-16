@@ -5,8 +5,9 @@
  * get_sle_for_items, update_rate_on_stock_reconciliation; erpnext/stock/doctype/item/item.py:
  * create_opening_stock_reconciliation). Copyright (c) Frappe Technologies Pvt. Ltd. and Contributors.
  * Licenza GNU GPL v3, vedi backend/LICENSE.
- * Modificato: traduzione in Java; niente lotti, seriali, dimensioni e "Adjustment Entry";
- * niente contabilità.
+ * Modificato: traduzione in Java; niente dimensioni, "Adjustment Entry" e contabilità.
+ * Lotti e seriali come in ERPNext v14 (get_sle_for_serialized_items, righe con batch_no): si
+ * registra la differenza come un movimento, invece di imporre il saldo dell'articolo.
  */
 package it.appnegozi.shop.erp.stock.reconciliation;
 
@@ -16,6 +17,8 @@ import it.appnegozi.shop.erp.core.NamingSeries;
 import it.appnegozi.shop.erp.core.Posting;
 import it.appnegozi.shop.erp.core.ValidationError;
 import it.appnegozi.shop.erp.setup.SetupService;
+import it.appnegozi.shop.erp.stock.batch.BatchService;
+import it.appnegozi.shop.erp.stock.serial.SerialNoService;
 import it.appnegozi.shop.erp.stock.item.Item;
 import it.appnegozi.shop.erp.stock.item.ItemRepository;
 import it.appnegozi.shop.erp.stock.ledger.StockLedger;
@@ -26,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -52,11 +56,14 @@ public class StockReconciliationService {
     private final StockLedger ledger;
     private final StockLedgerRepository ledgerRepository;
     private final NamingSeries naming;
+    private final BatchService batches;
+    private final SerialNoService serials;
     private final Clock clock;
 
     public StockReconciliationService(StockReconciliationRepository repository, ItemRepository items,
                                       WarehouseService warehouses, SetupService setup, StockLedger ledger,
-                                      StockLedgerRepository ledgerRepository, NamingSeries naming, Clock clock) {
+                                      StockLedgerRepository ledgerRepository, NamingSeries naming,
+                                      BatchService batches, SerialNoService serials, Clock clock) {
         this.repository = repository;
         this.items = items;
         this.warehouses = warehouses;
@@ -64,6 +71,8 @@ public class StockReconciliationService {
         this.ledger = ledger;
         this.ledgerRepository = ledgerRepository;
         this.naming = naming;
+        this.batches = batches;
+        this.serials = serials;
         this.clock = clock;
     }
 
@@ -107,8 +116,27 @@ public class StockReconciliationService {
         repository.save(reco, false);
         reco = get(name);
 
+        // lotti nuovi (codice indicato o automatico) prima di scrivere il registro
+        List<StockReconciliation.Detail> resolved = new ArrayList<>();
+        for (StockReconciliation.Detail row : reco.items()) {
+            Item item = items.find(row.itemCode()).orElseThrow();
+            if (item.batched() && (row.batchNo() == null || batches.find(row.batchNo()).isEmpty())) {
+                row = row.withBatch(batches.create(item.itemCode(), row.batchNo(), null, row.expiryDate(),
+                        StockLedger.STOCK_RECONCILIATION, name).name());
+            }
+            resolved.add(row);
+        }
+        reco = new StockReconciliation(reco.name(), reco.purpose(), reco.postingDate(), reco.postingTime(),
+                reco.setPostingTime(), reco.setWarehouse(), reco.differenceAmount(), reco.remarks(), reco.docstatus(),
+                reco.owner(), resolved);
+        repository.save(reco, false);
+
         List<StockLedgerEntry> entries = new ArrayList<>();
         for (StockReconciliation.Detail row : reco.items()) {
+            if (row.batchNo() != null || row.serialNo() != null || row.currentSerialNo() != null) {
+                entries.addAll(trackedEntries(reco, row, posting));
+                continue;
+            }
             var previous = ledgerRepository.lastOnOrBefore(row.itemCode(), row.warehouse(), posting.datetime());
             double qty = row.qty() != null ? row.qty() : previous.map(p -> p.qtyAfterTransaction).orElse(0.0);
             double rate = row.valuationRate() != null ? row.valuationRate() : previous.map(p -> p.valuationRate).orElse(0.0);
@@ -139,7 +167,70 @@ public class StockReconciliationService {
             throw new ValidationError("Nessuna voce di magazzino da registrare: le quantità e i costi non cambiano");
         }
         ledger.makeSlEntries(entries);
+        afterLedger(reco);
         return get(name);
+    }
+
+    /**
+     * Righe a lotti o con numeri di serie: si registra la differenza. Per i seriali escono i
+     * pezzi che non sono stati trovati ed entrano quelli nuovi (get_sle_for_serialized_items).
+     */
+    private List<StockLedgerEntry> trackedEntries(StockReconciliation reco, StockReconciliation.Detail row,
+                                                  Posting posting) {
+        List<StockLedgerEntry> result = new ArrayList<>();
+        double rate = row.valuationRate() == null ? 0 : row.valuationRate();
+        if (row.serialNo() != null || row.currentSerialNo() != null) {
+            List<String> counted = SerialNoService.parse(row.serialNo());
+            List<String> before = serials.inWarehouseAt(row.itemCode(), row.warehouse(), posting.datetime());
+            List<String> out = before.stream().filter(sn -> !counted.contains(sn)).toList();
+            List<String> in = counted.stream().filter(sn -> !before.contains(sn)).toList();
+            if (!out.isEmpty()) {
+                StockLedgerEntry sle = trackedSle(reco, row, -out.size(), 0);
+                sle.serialNos = out;
+                result.add(sle);
+            }
+            if (!in.isEmpty()) {
+                StockLedgerEntry sle = trackedSle(reco, row, in.size(), rate);
+                sle.serialNos = in;
+                result.add(sle);
+            }
+            return result;
+        }
+        double current = batches.qty(row.batchNo(), row.warehouse(), posting.datetime());
+        double delta = flt((row.qty() == null ? current : row.qty()) - current, QTY_PRECISION);
+        if (delta != 0) {
+            result.add(trackedSle(reco, row, delta, delta > 0 ? rate : 0));
+        }
+        return result;
+    }
+
+    private static StockLedgerEntry trackedSle(StockReconciliation reco, StockReconciliation.Detail row, double qty,
+                                               double incomingRate) {
+        StockLedgerEntry sle = new StockLedgerEntry();
+        sle.itemCode = row.itemCode();
+        sle.warehouse = row.warehouse();
+        sle.postingDate = reco.postingDate();
+        sle.postingTime = reco.postingTime();
+        sle.voucherType = StockLedger.STOCK_RECONCILIATION;
+        sle.voucherNo = reco.name();
+        sle.voucherDetailNo = row.name();
+        sle.actualQty = qty;
+        sle.incomingRate = incomingRate;
+        sle.batchNo = row.batchNo();
+        return sle;
+    }
+
+    /** Dopo conferma o annullamento: nessun lotto sotto zero, ogni numero di serie al suo posto. */
+    private void afterLedger(StockReconciliation reco) {
+        List<BatchService.BatchWarehouse> touched = new ArrayList<>();
+        Set<String> serialNos = new java.util.LinkedHashSet<>();
+        for (StockReconciliation.Detail d : reco.items()) {
+            if (d.batchNo() != null) touched.add(new BatchService.BatchWarehouse(d.batchNo(), d.warehouse()));
+            serialNos.addAll(SerialNoService.parse(d.serialNo()));
+            serialNos.addAll(SerialNoService.parse(d.currentSerialNo()));
+        }
+        batches.validateBalances(touched);
+        serials.refresh(serialNos);
     }
 
     @Transactional
@@ -150,6 +241,7 @@ public class StockReconciliationService {
         }
         repository.setDocstatus(name, DocStatus.CANCELLED.value());
         ledger.cancel(StockLedger.STOCK_RECONCILIATION, name);
+        afterLedger(reco);
         return get(name);
     }
 
@@ -212,8 +304,10 @@ public class StockReconciliationService {
                 continue;
             }
             // validate_data
-            if (!seen.add(itemCode + "\u0000" + warehouse)) {
-                errors.add(where + itemCode + " in " + warehouse + " compare più volte");
+            String batch = blankToNull(row.batchNo());
+            if (!seen.add(itemCode + "\u0000" + warehouse + "\u0000" + (batch == null ? "" : batch))) {
+                errors.add(where + itemCode + " in " + warehouse + (batch == null ? "" : " lotto " + batch)
+                        + " compare più volte");
                 continue;
             }
             String code = itemCode;
@@ -228,6 +322,10 @@ public class StockReconciliationService {
             }
             if (!item.stockItem()) {
                 errors.add(where + code + " non è un articolo di magazzino");
+                continue;
+            }
+            if (item.template()) {
+                errors.add(where + code + " è un modello: conta le sue varianti");
                 continue;
             }
             try {
@@ -261,13 +359,83 @@ public class StockReconciliationService {
                 continue;
             }
 
-            // remove_items_with_no_change
+            // ---- lotti e numeri di serie ----
+            List<String> serialList;
+            try {
+                serialList = SerialNoService.parse(row.serialNo());
+            } catch (ValidationError e) {
+                errors.add(where + e.getMessage());
+                continue;
+            }
+            LocalDate expiry = null;
+            String currentSerialText = null;
             double[] balance = ledger.balanceAt(code, warehouse, posting.datetime());
             double currentQty = balance[0];
             double currentRate = balance[1];
+            if (!item.batched() && batch != null) {
+                errors.add(where + code + " non è gestito a lotti");
+                continue;
+            }
+            if (!item.serialized() && !serialList.isEmpty()) {
+                errors.add(where + code + " non ha numeri di serie");
+                continue;
+            }
+            if (item.batched() && item.serialized()) {
+                errors.add(where + code + " ha lotti e numeri di serie: correggi la giacenza con carichi e scarichi");
+                continue;
+            }
+            if (item.batched()) {
+                var existing = batch == null ? java.util.Optional.<BatchService.Batch>empty() : batches.find(batch);
+                if (existing.isPresent() && !existing.get().item().equals(code)) {
+                    errors.add(where + "il lotto " + batch + " è di un altro articolo");
+                    continue;
+                }
+                if (existing.isEmpty()) {
+                    if (batch == null && !Boolean.TRUE.equals(item.createNewBatch())) {
+                        errors.add(where + "indica il lotto di " + code);
+                        continue;
+                    }
+                    expiry = row.expiryDate();
+                    if (Boolean.TRUE.equals(item.hasExpiryDate()) && expiry == null && item.shelfLifeInDays() == null) {
+                        errors.add(where + "indica la scadenza del lotto nuovo di " + code);
+                        continue;
+                    }
+                    currentQty = 0;
+                } else {
+                    currentQty = batches.qty(batch, warehouse, posting.datetime());
+                    expiry = existing.get().expiryDate();
+                }
+                if (qty == null) {
+                    errors.add(where + "indica la quantità contata del lotto");
+                    continue;
+                }
+            }
+            if (item.serialized()) {
+                List<String> before = serials.inWarehouseAt(code, warehouse, posting.datetime());
+                if (qty != null && qty != serialList.size()) {
+                    errors.add(where + "hai contato " + (long) (double) qty + " pezzi ma indicato " + serialList.size()
+                            + " numeri di serie");
+                    continue;
+                }
+                try {
+                    serials.validateBelongTo(code, serialList);
+                } catch (ValidationError e) {
+                    errors.add(where + e.getMessage());
+                    continue;
+                }
+                qty = (double) serialList.size();
+                currentQty = before.size();
+                currentSerialText = SerialNoService.join(before);
+                if (new java.util.HashSet<>(before).equals(new java.util.HashSet<>(serialList))) {
+                    continue; // gli stessi pezzi: niente da registrare
+                }
+            }
+
+            // remove_items_with_no_change
             boolean qtySame = qty == null || flt(qty, QTY_PRECISION) == flt(currentQty, QTY_PRECISION);
-            boolean rateSame = rate == null || flt(rate, CURRENCY_PRECISION) == flt(currentRate, CURRENCY_PRECISION);
-            if (qtySame && rateSame) {
+            boolean rateSame = rate == null || flt(rate, CURRENCY_PRECISION) == flt(currentRate, CURRENCY_PRECISION)
+                    || item.batched(); // a lotti l'inventario corregge le quantità: il costo vale per la merce in più
+            if (qtySame && rateSame && !(item.batched() && batch == null)) {
                 continue; // nessun cambiamento: la riga si toglie
             }
             if (qty == null) qty = currentQty;
@@ -287,7 +455,8 @@ public class StockReconciliationService {
             UUID detailName = idx <= previous.size() ? previous.get(idx - 1).name() : UUID.randomUUID();
             changed.add(new StockReconciliation.Detail(detailName, idx, code, item.itemName(), warehouse, qty, rate,
                     amount, currentQty, currentRate, currentAmount, flt(qty - currentQty, QTY_PRECISION),
-                    flt(amount - currentAmount, CURRENCY_PRECISION)));
+                    flt(amount - currentAmount, CURRENCY_PRECISION), batch, expiry,
+                    item.serialized() ? SerialNoService.join(serialList) : null, currentSerialText));
         }
         if (!errors.isEmpty()) {
             throw new ValidationError(String.join("\n", errors));
@@ -309,7 +478,8 @@ public class StockReconciliationService {
     private static StockReconciliation.Form toForm(StockReconciliation r) {
         return new StockReconciliation.Form(r.purpose(), r.setPostingTime(), r.postingDate(), r.postingTime(),
                 r.setWarehouse(), r.remarks(), r.items().stream()
-                .map(d -> new StockReconciliation.Row(d.itemCode(), null, d.warehouse(), d.qty(), d.valuationRate()))
+                .map(d -> new StockReconciliation.Row(d.itemCode(), null, d.warehouse(), d.qty(), d.valuationRate(),
+                        d.batchNo(), d.expiryDate(), d.serialNo()))
                 .toList());
     }
 

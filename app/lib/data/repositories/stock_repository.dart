@@ -10,7 +10,10 @@ import 'package:app_negozi/data/services/api_client.dart';
 /// Contratto per il magazzino del gestionale (≈ un'interfaccia DAO in Java).
 abstract interface class StockRepository {
   /// Articoli attivi con la giacenza; [query] cerca in nome, codice e codice a barre.
-  Future<List<StockItem>> searchItems({String? query});
+  Future<List<StockItem>> searchItems({String? query, StockFilter filter = StockFilter.all});
+
+  /// Lotti con merce che scadono entro i giorni di preavviso del gestionale (scaduti compresi).
+  Future<List<BatchStock>> expiringBatches();
 
   /// Scheda di un articolo.
   Future<ItemDetail> item(String code);
