@@ -3,6 +3,7 @@ package it.appnegozi.shop.erp.web;
 import it.appnegozi.shop.erp.setup.SetupService;
 import it.appnegozi.shop.erp.stock.item.ItemRepository;
 import it.appnegozi.shop.erp.stock.item.ItemService;
+import it.appnegozi.shop.erp.stock.price.PriceService;
 import it.appnegozi.shop.erp.stock.warehouse.WarehouseService;
 import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
@@ -16,11 +17,18 @@ public class Lookups {
     private final SetupService setup;
     private final WarehouseService warehouses;
     private final ItemService items;
+    private final PriceService prices;
 
-    public Lookups(SetupService setup, WarehouseService warehouses, ItemService items) {
+    public Lookups(SetupService setup, WarehouseService warehouses, ItemService items, PriceService prices) {
         this.setup = setup;
         this.warehouses = warehouses;
         this.items = items;
+        this.prices = prices;
+    }
+
+    /** Listini di vendita attivi (per il listino del cliente e le impostazioni). */
+    public List<PriceService.PriceList> sellingPriceLists() {
+        return prices.priceLists().stream().filter(l -> l.selling() && l.enabled()).toList();
     }
 
     /** Magazzini veri e attivi: quelli usabili nei documenti. */

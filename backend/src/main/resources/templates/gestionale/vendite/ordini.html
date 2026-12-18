@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Ordini dei clienti')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Ordini dei clienti</h1>
+        <p class="muted">Confermato, l'ordine impegna la merce; si evade con uno o più DDT e si fattura.</p>
+      </div>
+      <div class="doc-actions"><a class="btn btn-primary" th:href="@{/gestionale/ordini-clienti/nuovo}">Nuovo ordine</a></div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <nav class="tabs">
+      <a th:href="@{/gestionale/ordini-clienti}" th:classappend="${vista != 'righe'} ? 'active'">Ordini</a>
+      <a th:href="@{/gestionale/ordini-clienti(vista='righe')}" th:classappend="${vista == 'righe'} ? 'active'">Merce da consegnare</a>
+    </nav>
+
+    <form class="filters" method="get" th:action="@{/gestionale/ordini-clienti}">
+      <input type="hidden" name="vista" th:value="${vista}">
+      <label>Cliente
+        <select name="cliente" data-autosubmit>
+          <option value="">Tutti</option>
+          <option th:each="c : ${customerOptions}" th:value="${c.name()}" th:text="${c.customerName()}"
+                  th:selected="${c.name() == cliente}">cliente</option>
+        </select>
+      </label>
+      <label th:if="${vista != 'righe'}">Stato
+        <select name="stato" data-autosubmit>
+          <option value="">Tutti</option>
+          <option value="open" th:selected="${stato == 'open'}">Aperti</option>
+          <option value="to_deliver" th:selected="${stato == 'to_deliver'}">Da consegnare</option>
+          <option value="late" th:selected="${stato == 'late'}">In ritardo</option>
+          <option value="to_bill" th:selected="${stato == 'to_bill'}">Da fatturare</option>
+          <option value="Draft" th:selected="${stato == 'Draft'}">Bozze</option>
+          <option value="Completed" th:selected="${stato == 'Completed'}">Completati</option>
+          <option value="Closed" th:selected="${stato == 'Closed'}">Chiusi</option>
+          <option value="Cancelled" th:selected="${stato == 'Cancelled'}">Annullati</option>
+        </select>
+      </label>
+      <label>Articolo <input type="search" name="articolo" th:value="${articolo}" placeholder="Codice"></label>
+      <button class="btn" type="submit">Filtra</button>
+    </form>
+
+    <th:block th:if="${vista != 'righe'}">
+      <p class="muted" th:if="${rows.isEmpty()}">Nessun ordine.</p>
+      <div class="table-wrap" th:unless="${rows.isEmpty()}">
+        <table class="table">
+          <thead><tr><th>Ordine</th><th>Data</th><th>Cliente</th><th>Consegna</th><th>Stato</th>
+            <th class="num">Consegnato</th><th class="num">Fatturato</th><th class="num">Totale</th></tr></thead>
+          <tbody>
+          <tr th:each="o : ${rows}">
+            <td><a th:href="@{/gestionale/ordini-clienti/{n}(n=${o.name()})}" th:text="${o.name()}">SAL-ORD</a></td>
+            <td th:text="${@fmt.date(o.transactionDate())}"></td>
+            <td><a th:href="@{/gestionale/clienti/{n}(n=${o.customer()})}" th:text="${o.customerName()}">cliente</a></td>
+            <td th:classappend="${o.late()} ? 'late'"><span th:text="${@fmt.date(o.deliveryDate())}"></span>
+              <span class="small" th:if="${o.late()}">in ritardo</span></td>
+            <td><span th:class="${@fmt.soStatusClass(o.status())}" th:text="${@fmt.soStatus(o.status())}"></span></td>
+            <td class="num" th:text="${o.status() == 'Draft'} ? '' : ${@fmt.pct(o.perDelivered())}"></td>
+            <td class="num" th:text="${o.status() == 'Draft'} ? '' : ${@fmt.pct(o.perBilled())}"></td>
+            <td class="num" th:text="${@fmt.money(o.grandTotal())}"></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </th:block>
+
+    <th:block th:if="${vista == 'righe'}">
+      <p class="muted">Riga per riga quello che resta da consegnare, con la giacenza del magazzino: in rosso dove non basta.
+        Scegli gli ordini e prepara un DDT unico (stesso cliente).</p>
+      <p class="muted" th:if="${pending.isEmpty()}">Niente da consegnare.</p>
+      <form th:unless="${pending.isEmpty()}" method="get" th:action="@{/gestionale/ddt/nuovo}">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th class="w-x"></th><th>Ordine</th><th>Cliente</th><th>Consegna</th><th>Articolo</th><th>Magazzino</th>
+              <th class="num">Da consegnare</th><th class="num">Giacenza</th></tr></thead>
+            <tbody>
+            <tr th:each="r, s : ${pending}">
+              <td class="w-x"><input type="checkbox" name="ordine" th:value="${r.salesOrder()}"
+                  th:if="${s.first or pending[s.index - 1].salesOrder() != r.salesOrder()}" aria-label="Scegli l'ordine"></td>
+              <td><a th:href="@{/gestionale/ordini-clienti/{n}(n=${r.salesOrder()})}" th:text="${r.salesOrder()}">SAL-ORD</a></td>
+              <td th:text="${r.customerName()}"></td>
+              <td th:classappend="${r.late()} ? 'late'" th:text="${@fmt.date(r.deliveryDate())}"></td>
+              <td><span th:text="${r.itemName()}"></span> <span class="muted small" th:text="${r.itemCode()}"></span></td>
+              <td th:text="${r.warehouse()}"></td>
+              <td class="num" th:text="${@fmt.qty(r.pendingQty())} + ' ' + ${r.uom()}"></td>
+              <td class="num" th:classappend="${r.shortage()} ? 'minus'" th:text="${@fmt.qty(r.actualQty())}"></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="form-foot"><button class="btn btn-primary" type="submit">Prepara il DDT degli ordini scelti</button></div>
+      </form>
+    </th:block>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('ordini-clienti')}"></aside>
+</div>
+</body>
+</html>

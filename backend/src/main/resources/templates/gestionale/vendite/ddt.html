@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('DDT e resi')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>DDT e resi</h1>
+        <p class="muted">Il documento di trasporto accompagna la merce: emesso, prende il numero e scarica il magazzino.
+          I DDT di vendita si fatturano a fine mese con la fattura differita.</p>
+      </div>
+      <div class="doc-actions"><a class="btn btn-primary" th:href="@{/gestionale/ddt/nuovo}">Nuovo DDT</a></div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <section class="card" th:unless="${ordersToDeliver.isEmpty()}">
+      <h2>Ordini da consegnare</h2>
+      <form method="get" th:action="@{/gestionale/ddt/nuovo}">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th class="w-x"></th><th>Ordine</th><th>Cliente</th><th>Consegna</th><th class="num">Consegnato</th></tr></thead>
+            <tbody>
+            <tr th:each="o : ${ordersToDeliver}">
+              <td class="w-x"><input type="checkbox" name="ordine" th:value="${o.name()}" aria-label="Scegli l'ordine"></td>
+              <td><a th:href="@{/gestionale/ordini-clienti/{n}(n=${o.name()})}" th:text="${o.name()}">SAL-ORD</a></td>
+              <td th:text="${o.customerName()}"></td>
+              <td th:classappend="${o.late()} ? 'late'" th:text="${@fmt.date(o.deliveryDate())}"></td>
+              <td class="num" th:text="${@fmt.pct(o.perDelivered())}"></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="form-foot"><button class="btn btn-primary" type="submit">Prepara il DDT degli ordini scelti</button>
+          <span class="hint">Più ordini dello stesso cliente vanno in un unico DDT.</span></div>
+      </form>
+    </section>
+
+    <form class="filters" method="get" th:action="@{/gestionale/ddt}">
+      <label>Cliente
+        <select name="cliente" data-autosubmit>
+          <option value="">Tutti</option>
+          <option th:each="c : ${customerOptions}" th:value="${c.name()}" th:text="${c.customerName()}"
+                  th:selected="${c.name() == cliente}">cliente</option>
+        </select>
+      </label>
+      <label>Stato
+        <select name="stato" data-autosubmit>
+          <option value="">Tutti</option>
+          <option value="Draft" th:selected="${stato == 'Draft'}">Bozze</option>
+          <option value="To Bill" th:selected="${stato == 'To Bill'}">Da fatturare</option>
+          <option value="Completed" th:selected="${stato == 'Completed'}">Chiusi</option>
+          <option value="returns" th:selected="${stato == 'returns'}">Resi</option>
+          <option value="Cancelled" th:selected="${stato == 'Cancelled'}">Annullati</option>
+        </select>
+      </label>
+      <label>Mese <input type="month" name="mese" th:value="${mese}"></label>
+      <button class="btn" type="submit">Filtra</button>
+    </form>
+
+    <p class="muted" th:if="${rows.isEmpty()}">Nessun DDT.</p>
+    <div class="table-wrap" th:unless="${rows.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>DDT</th><th>Data</th><th>Cliente</th><th>Causale</th><th>Ordini</th><th>Stato</th>
+          <th class="num">Colli</th><th class="num">Totale</th></tr></thead>
+        <tbody>
+        <tr th:each="d : ${rows}">
+          <td><a th:href="@{/gestionale/ddt/{n}(n=${d.name()})}" th:text="${d.name()}">DDT</a>
+            <span class="badge badge-warn" th:if="${d.isReturn()}">reso</span></td>
+          <td th:text="${@fmt.date(d.postingDate())}"></td>
+          <td><a th:href="@{/gestionale/clienti/{n}(n=${d.customer()})}" th:text="${d.customerName()}">cliente</a></td>
+          <td th:text="${d.transportReason()}"></td>
+          <td class="small" th:text="${d.orders()}"></td>
+          <td><span th:class="${@fmt.dnStatusClass(d.status())}" th:text="${@fmt.dnStatus(d.status())}"></span></td>
+          <td class="num" th:text="${d.packages()}"></td>
+          <td class="num" th:text="${@fmt.money(d.grandTotal())}"></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="no-print" th:if="${user.isOwner()}"><a th:href="@{/gestionale/fatture-clienti}">Fattura i DDT →</a></p>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('ddt')}"></aside>
+</div>
+</body>
+</html>

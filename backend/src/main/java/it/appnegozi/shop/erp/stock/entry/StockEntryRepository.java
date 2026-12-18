@@ -146,6 +146,20 @@ public class StockEntryRepository {
                 .param("pr", purchaseReceipt).param("n", name).update();
     }
 
+    /** Collega il movimento al DDT o alla fattura accompagnatoria che lo ha generato. */
+    public void setSalesDocument(String name, String deliveryNote, String salesInvoice) {
+        jdbc.sql("update stock_entry set delivery_note = :dn, sales_invoice = :si where name = :n")
+                .param("dn", deliveryNote).param("si", salesInvoice).param("n", name).update();
+    }
+
+    /** Il DDT o la fattura (DDT-2026-00001, FT-2026-00001) da cui è nato il movimento, se c'è. */
+    public Optional<String> salesDocumentOf(String name) {
+        return jdbc.sql("""
+                        select coalesce(delivery_note, sales_invoice)
+                        from stock_entry where name = :n and (delivery_note is not null or sales_invoice is not null)""")
+                .param("n", name).query(String.class).optional();
+    }
+
     /** Il ricevimento merce da cui è nato il movimento, se c'è. */
     public Optional<String> purchaseReceiptOf(String name) {
         return jdbc.sql("select purchase_receipt from stock_entry where name = :n and purchase_receipt is not null")

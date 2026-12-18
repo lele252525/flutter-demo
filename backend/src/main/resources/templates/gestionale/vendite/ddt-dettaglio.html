@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${d.name()})}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="@{/gestionale/ddt}">← DDT e resi</a></p>
+        <h1 th:text="${d.isReturn()} ? 'Reso ' + ${d.name()} : (${d.numbered()} ? 'DDT n. ' + ${d.name()} : 'DDT in bozza')">DDT</h1>
+        <p><span th:class="${@fmt.dnStatusClass(d.status())}" th:text="${@fmt.dnStatus(d.status())}">stato</span>
+          <span class="muted small" th:if="${d.isReturn()}">
+            del <a th:href="@{/gestionale/ddt/{n}(n=${d.returnAgainst()})}" th:text="'DDT ' + ${d.returnAgainst()}"></a></span></p>
+      </div>
+      <div class="doc-actions">
+        <th:block th:if="${d.draft()}">
+          <a class="btn" th:href="@{/gestionale/ddt/{n}/modifica(n=${d.name()})}">Modifica</a>
+          <form th:action="@{/gestionale/ddt/{n}/emetti(n=${d.name()})}" method="post"
+                th:attr="data-confirm=${d.isReturn()} ? 'Registrare il reso? La merce rientra in magazzino.' : 'Emettere il DDT? Prende il numero e la merce esce dal magazzino.'">
+            <button class="btn btn-primary" type="submit" th:text="${d.isReturn()} ? 'Registra il reso' : 'Emetti il DDT'">Emetti</button>
+          </form>
+          <form th:unless="${d.numbered()}" th:action="@{/gestionale/ddt/{n}/elimina(n=${d.name()})}" method="post"
+                data-confirm="Eliminare la bozza?">
+            <button class="btn btn-danger" type="submit">Elimina</button>
+          </form>
+        </th:block>
+        <button class="btn" type="button" data-print th:unless="${d.draft()}">Stampa</button>
+        <form th:if="${!d.draft() and !d.isReturn() and d.status() != 'Cancelled'}"
+              th:action="@{/gestionale/ddt/{n}/reso(n=${d.name()})}" method="post">
+          <button class="btn" type="submit">Reso del cliente</button>
+        </form>
+        <a class="btn" th:if="${user.isOwner() and d.status() == 'To Bill'}"
+           th:href="@{/gestionale/fatture-clienti(cliente=${d.customer()})}">Fattura</a>
+        <form th:if="${user.isOwner() and !d.draft() and d.status() != 'Cancelled'}"
+              th:action="@{/gestionale/ddt/{n}/riapri(n=${d.name()})}" method="post"
+              data-confirm="Riaprire il DDT? Tiene il numero, la merce rientra finché non lo emetti di nuovo.">
+          <button class="btn" type="submit">Riapri</button>
+        </form>
+        <form th:if="${user.isOwner() and d.numbered() and d.status() != 'Cancelled'}"
+              th:action="@{/gestionale/ddt/{n}/annulla(n=${d.name()})}" method="post"
+              data-confirm="Annullare il DDT? Il numero resta nella numerazione come annullato.">
+          <button class="btn btn-danger" type="submit">Annulla</button>
+        </form>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+    <p class="alert no-print" th:if="${d.draft() and !d.numbered()}">È una bozza: il numero arriva quando lo emetti.</p>
+
+    <div class="party">
+      <div>
+        <p class="muted small">Mittente</p>
+        <p><strong th:text="${company.companyName()} ?: ${user.tenantName}">Negozio</strong></p>
+        <p th:if="${company.addressLine()}" th:text="${company.addressLine()}"></p>
+        <p th:text="${#strings.trim((company.pincode() ?: '') + ' ' + (company.city() ?: '') + (company.province() != null ? ' (' + company.province() + ')' : ''))}"></p>
+        <p th:if="${company.taxId()}" th:text="'P. IVA ' + ${company.taxId()}"></p>
+      </div>
+      <div>
+        <p class="muted small" th:text="${d.isReturn()} ? 'Reso da' : 'Destinatario'">Destinatario</p>
+        <p><a th:href="@{/gestionale/clienti/{n}(n=${c.name()})}"><strong th:text="${c.customerName()}">cliente</strong></a></p>
+        <p th:if="${c.addressLine()}" th:text="${c.addressLine()}"></p>
+        <p th:text="${c.place()}"></p>
+        <p th:if="${c.taxId()}" th:text="'P. IVA ' + ${c.taxId()}"></p>
+      </div>
+      <div th:if="${d.shipName() != null or d.shipAddress() != null}">
+        <p class="muted small">Luogo di destinazione</p>
+        <p th:if="${d.shipName()}"><strong th:text="${d.shipName()}"></strong></p>
+        <p th:if="${d.shipAddress()}" th:text="${d.shipAddress()}"></p>
+        <p th:text="${#strings.trim((d.shipPincode() ?: '') + ' ' + (d.shipCity() ?: '') + (d.shipProvince() != null ? ' (' + d.shipProvince() + ')' : ''))}"></p>
+      </div>
+    </div>
+
+    <dl class="transport">
+      <div><dt>Numero</dt><dd th:text="${d.numbered()} ? ${d.name()} : '—'"></dd></div>
+      <div><dt>Data</dt><dd th:text="${@fmt.date(d.postingDate())}"></dd></div>
+      <div><dt>Causale del trasporto</dt><dd th:text="${d.transportReason()}"></dd></div>
+      <div><dt>Trasporto a cura del</dt><dd th:text="${d.transportBy()}"></dd></div>
+      <div><dt>Vettore</dt><dd th:text="${d.carrier()}"></dd></div>
+      <div><dt>Porto</dt><dd th:text="${d.freightTerms()}"></dd></div>
+      <div><dt>Aspetto dei beni</dt><dd th:text="${d.goodsAppearance()}"></dd></div>
+      <div><dt>Inizio del trasporto</dt>
+        <dd th:text="${d.transportStart()} ? ${#temporals.format(d.transportStart(), 'dd/MM/yyyy HH:mm')} : ''"></dd></div>
+      <div><dt>Colli</dt><dd th:text="${d.packages()}"></dd></div>
+      <div><dt>Peso lordo (kg)</dt><dd th:text="${d.grossWeight()} ? ${@fmt.qty(d.grossWeight())} : ''"></dd></div>
+      <div><dt>Peso netto (kg)</dt><dd th:text="${d.netWeight()} ? ${@fmt.qty(d.netWeight())} : ''"></dd></div>
+      <div><dt>Magazzino</dt><dd th:text="${d.setWarehouse()}"></dd></div>
+    </dl>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Articolo</th><th class="num">Quantità</th><th>Lotti e matricole</th><th class="no-print">Ordine</th>
+          <th class="num no-print">Prezzo</th><th class="num no-print">Importo</th>
+          <th class="num no-print" th:if="${!d.isReturn() and !d.draft()}">Reso</th>
+          <th class="num no-print" th:if="${user.isOwner() and d.billable() and !d.draft()}">Fatturato</th></tr></thead>
+        <tbody>
+        <tr th:each="i : ${d.items()}">
+          <td><span th:text="${i.itemName()}">articolo</span>
+            <div class="muted small" th:text="${i.itemCode()}">codice</div>
+            <div class="muted small" th:if="${i.remarks()}" th:text="${i.remarks()}"></div></td>
+          <td class="num"><span th:text="${@fmt.qty(i.qty())} + ' ' + ${i.uom()}">1</span>
+            <div class="muted small" th:if="${i.uom() != i.stockUom()}" th:text="'= ' + ${@fmt.qty(i.stockQty())} + ' ' + ${i.stockUom()}"></div></td>
+          <td class="small"><span th:text="${i.batchDetail()} ? ${@fmt.batches(i.batchDetail())} : ${i.batchNo()}"></span>
+            <span th:if="${i.serialNo()}" th:text="${i.serialNo()}"></span></td>
+          <td class="no-print"><a th:if="${i.salesOrder()}" th:href="@{/gestionale/ordini-clienti/{n}(n=${i.salesOrder()})}"
+                                  th:text="${i.salesOrder()}"></a></td>
+          <td class="num no-print" th:text="${@fmt.rate(i.rate())} + (${i.discountPct() > 0} ? ' −' + ${@fmt.pct(i.discountPct())} : '')">0</td>
+          <td class="num no-print" th:text="${@fmt.money(i.amount())}">0</td>
+          <td class="num no-print" th:if="${!d.isReturn() and !d.draft()}" th:text="${i.returnedQty() > 0} ? ${@fmt.qty(i.returnedQty())} : ''"></td>
+          <td class="num no-print" th:if="${user.isOwner() and d.billable() and !d.draft()}" th:text="${@fmt.qty(i.billedQty())}"></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+    <table class="totals no-print">
+      <tr><th>Imponibile</th><td th:text="${@fmt.money(d.netTotal())}">0</td></tr>
+      <tr><th>IVA</th><td th:text="${@fmt.money(d.totalTaxes())}">0</td></tr>
+      <tr class="grand"><th>Totale</th><td th:text="${@fmt.money(d.grandTotal())}">0</td></tr>
+      <tr th:if="${user.isOwner() and !d.draft()}"><th>Costo della merce</th><td th:text="${@fmt.money(d.totalCost())}">0</td></tr>
+      <tr th:if="${user.isOwner() and !d.draft() and !d.isReturn()}"><th>Margine</th><td th:text="${@fmt.money(d.margin())}">0</td></tr>
+    </table>
+    <p th:if="${d.remarks()}" th:text="${d.remarks()}"></p>
+
+    <div class="signatures print-only">
+      <div>Firma del mittente</div><div>Firma del vettore</div><div>Firma del destinatario</div>
+    </div>
+
+    <section class="card no-print" th:unless="${returns.isEmpty()}">
+      <h2>Resi</h2>
+      <ul class="list-inline">
+        <li th:each="r : ${returns}"><a th:href="@{/gestionale/ddt/{n}(n=${r.name()})}" th:text="${r.name()}">reso</a>
+          <span class="muted small" th:text="${@fmt.date(r.postingDate())}"></span>
+          <span th:class="${@fmt.dnStatusClass(r.status())}" th:text="${@fmt.dnStatus(r.status())}"></span></li>
+      </ul>
+    </section>
+    <section class="card no-print" th:if="${invoiceRows != null and !invoiceRows.isEmpty()}">
+      <h2>Fatture</h2>
+      <ul class="list-inline">
+        <li th:each="i : ${invoiceRows}"><a th:href="@{/gestionale/fatture-clienti/{n}(n=${i.name()})}" th:text="${i.name()}">FT</a>
+          <span class="muted small" th:text="${@fmt.docType(i.documentType())} + ' del ' + ${@fmt.date(i.postingDate())}"></span></li>
+      </ul>
+    </section>
+    <p class="muted small no-print" th:if="${user.isOwner() and d.stockEntry() != null}">
+      Movimento di magazzino <a th:href="@{/gestionale/movimenti/{n}(n=${d.stockEntry()})}" th:text="${d.stockEntry()}"></a></p>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('ddt')}"></aside>
+</div>
+</body>
+</html>

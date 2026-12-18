@@ -77,6 +77,13 @@ Logica tradotta da ERPNext (vedi `NOTICE.md`), package `it.appnegozi.shop.erp`.
 | `/api/manage/erp/purchase-invoices`, `.../{n}/payments`, `DELETE .../supplier-payments/{p}` | Fatture dei fornitori e pagamenti (solo titolare) |
 | `GET .../reports/to-receive`, `payables`, `to-bill`, `purchases-by-supplier`, `purchases-by-item` | Da ricevere, scadenzario, da fatturare, analisi (tranne il primo, solo titolare) |
 | `GET/POST .../purchase-proposals`, `POST .../purchase-proposals/orders` | Proposte d'ordine dal riordino o dal piano, ordini in bozza per fornitore |
+| `GET/PUT /api/manage/erp/company`, `GET/PUT .../selling-settings` | Dati dell'azienda per la fattura elettronica, listino e pagamento proposti, tolleranza sul consegnato (PUT solo titolare) |
+| `/api/manage/erp/customers`, `GET .../selling-price` | Clienti (crediti visibili solo al titolare) e prezzo di vendita proposto |
+| `/api/manage/erp/quotations`, `.../{n}/status`, `.../{n}/sales-order` | Offerte e passaggio all'ordine |
+| `/api/manage/erp/sales-orders` (`?status=to_deliver\|to_bill\|open\|late\|Draft`), `.../{n}/submit`, `close`, `reopen`, `cancel`, `delivery-note`, `invoice` | Ordini dei clienti, DDT o fattura accompagnatoria dall'ordine |
+| `/api/manage/erp/delivery-notes` (`?submit=true`), `from-orders`, `.../{n}/submit`, `reopen`, `cancel`, `return` | DDT e resi dei clienti |
+| `/api/manage/erp/sales-invoices`, `from-delivery-notes`, `bill-month`, `.../{n}/submit`, `reopen`, `cancel`, `credit-note`, `sent`, `xml`, `payments`; `DELETE .../customer-payments/{p}` | Fatture, differite, note di credito, file FatturaPA e incassi (solo titolare) |
+| `GET .../selling/overview`, `to-deliver`, `receivables`, `aging`, `analysis` | Numeri delle vendite, merce da consegnare, crediti, anzianità, analisi con margine |
 
 Annullare un documento confermato è riservato al titolare.
 
@@ -92,7 +99,11 @@ produzione (consumi effettivi, conferma, storno), piano dei fabbisogni e centri 
 **Acquisti**: fornitori (scheda con articoli, prezzi e ordini), ordini ai fornitori (stampabili,
 vista per righe), ricevimenti merce e resi, proposte d'ordine (anche dal piano dei fabbisogni) e,
 solo per il titolare, fatture fornitori con castelletto IVA e pagamenti, scadenzario e analisi
-acquisti. Nella scheda articolo: fornitori e prezzi d'acquisto, merce in arrivo, lotti,
+acquisti. Sezione **Vendite**: clienti, offerte, ordini dei clienti (con la vista della merce da
+consegnare riga per riga), DDT stampabili con i dati di trasporto e resi dei clienti e, solo per il
+titolare, fatture immediate, differite del mese e note di credito con il file XML per lo SDI,
+incassi, crediti per anzianità e analisi vendite; nelle impostazioni i dati dell'azienda e le
+condizioni di vendita. Nella scheda articolo: fornitori e prezzi d'acquisto, merce in arrivo, lotti,
 seriali, modello con creazione delle varianti, scorte e livelli di riordino, distinte del prodotto,
 implosione e "prima di eliminare". Si entra con le
 stesse credenziali dell'app.
@@ -108,7 +119,7 @@ Requisiti: JDK 21, Docker Desktop avviato.
 docker compose up -d            # dalla cartella principale: Postgres sulla porta 5433
 cd backend
 .\mvnw.cmd spring-boot:run      # profilo dev, porta 8082 (serve il microservizio su 8081)
-.\mvnw.cmd test                 # 118 test con database di negozio in Docker
+.\mvnw.cmd test                 # 129 test con database di negozio in Docker
 ```
 
 ## Produzione
@@ -123,7 +134,9 @@ cd backend
 - Rileggere periodicamente l'indirizzo del database (oggi resta in memoria fino al riavvio).
 - Chiudere del tutto le pool dei negozi inattivi da molto tempo (oggi restano senza connessioni aperte).
 - Modifica ed eliminazione dei prodotti, promozioni, immagini, notifiche push.
-- Gestionale: vendite e DDT (blocco 4 di D36).
+- Vendite: il file della fattura elettronica si scarica e si invia a mano (niente canale SDI né
+  ricevute di esito); niente ritenuta d'acconto, cassa previdenziale, scissione dei pagamenti o
+  sconti a scaglioni; la nota di credito non muove il magazzino (il rientro si fa con il reso dal DDT).
 - Acquisti: una fattura con prezzo diverso dal ricevimento non rivaluta il magazzino; il reso esce al
   costo di magazzino; niente importazione FatturaPA, contabilità o note di credito (una riga negativa
   è uno sconto o abbuono); la quantità "richiesta" (`indented_qty`) non è ancora usata.

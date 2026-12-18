@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Fatture ai clienti')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Fatture ai clienti</h1>
+        <p class="muted">Fatture immediate, differite dai DDT del mese e note di credito. Emessa, la fattura prende il numero
+          e si scarica il file XML da mandare allo SDI.</p>
+      </div>
+      <div class="doc-actions"><a class="btn btn-primary" th:href="@{/gestionale/fatture-clienti/nuova}">Nuova fattura</a></div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+    <p class="alert" th:unless="${missingCompany.isEmpty()}">
+      <span th:text="'Per emettere le fatture mancano i dati dell\'azienda: ' + ${#strings.listJoin(missingCompany, ', ')} + '.'"></span>
+      <a th:href="@{/gestionale/impostazioni}">Completali nelle impostazioni →</a></p>
+
+    <section class="card" th:unless="${toBill.isEmpty()}">
+      <h2>DDT da fatturare</h2>
+      <form class="inline-form" method="post" th:action="@{/gestionale/fatture-clienti/mese}">
+        <label>Fatturazione differita del mese <input type="month" name="mese" th:value="${lastMonth}" required></label>
+        <label>Data delle fatture <input type="date" name="data"><span class="hint">Vuota: oggi. La differita si emette entro il 15 del mese dopo.</span></label>
+        <button class="btn btn-primary" type="submit">Prepara una fattura per cliente</button>
+      </form>
+      <form method="post" th:action="@{/gestionale/fatture-clienti/da-ddt}">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th class="w-x"><input type="checkbox" data-check-all="ddt" aria-label="Tutti"></th><th>DDT</th><th>Data</th>
+              <th>Cliente</th><th>Ordini</th><th class="num">Fatturato</th><th class="num">Totale</th></tr></thead>
+            <tbody>
+            <tr th:each="d : ${toBill}">
+              <td class="w-x"><input type="checkbox" name="ddt" data-check="ddt" th:value="${d.name()}" aria-label="Scegli il DDT"></td>
+              <td><a th:href="@{/gestionale/ddt/{n}(n=${d.name()})}" th:text="${d.name()}">DDT</a></td>
+              <td th:text="${@fmt.date(d.postingDate())}"></td>
+              <td th:text="${d.customerName()}"></td>
+              <td class="small" th:text="${d.orders()}"></td>
+              <td class="num" th:text="${d.perBilled() > 0} ? ${@fmt.pct(d.perBilled())} : ''"></td>
+              <td class="num" th:text="${@fmt.money(d.grandTotal())}"></td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="form-foot">
+          <label>Data <input type="date" name="data"></label>
+          <button class="btn" type="submit">Fattura differita dei DDT scelti</button>
+          <span class="hint">Stesso cliente e stesso mese.</span>
+        </div>
+      </form>
+    </section>
+
+    <form class="filters" method="get" th:action="@{/gestionale/fatture-clienti}">
+      <label>Cliente
+        <select name="cliente" data-autosubmit>
+          <option value="">Tutti</option>
+          <option th:each="c : ${customerOptions}" th:value="${c.name()}" th:text="${c.customerName()}"
+                  th:selected="${c.name() == cliente}">cliente</option>
+        </select>
+      </label>
+      <label>Stato
+        <select name="stato" data-autosubmit>
+          <option value="">Tutti</option>
+          <option value="Draft" th:selected="${stato == 'Draft'}">Bozze</option>
+          <option value="unpaid" th:selected="${stato == 'unpaid'}">Da incassare</option>
+          <option value="overdue" th:selected="${stato == 'overdue'}">Scadute</option>
+          <option value="not_sent" th:selected="${stato == 'not_sent'}">Da inviare allo SDI</option>
+          <option value="Submitted" th:selected="${stato == 'Submitted'}">Emesse</option>
+          <option value="Cancelled" th:selected="${stato == 'Cancelled'}">Annullate</option>
+        </select>
+      </label>
+      <label>Tipo
+        <select name="tipo" data-autosubmit>
+          <option value="">Tutti</option>
+          <option value="TD01" th:selected="${tipo == 'TD01'}">Fatture immediate</option>
+          <option value="TD24" th:selected="${tipo == 'TD24'}">Fatture differite</option>
+          <option value="TD04" th:selected="${tipo == 'TD04'}">Note di credito</option>
+        </select>
+      </label>
+      <button class="btn" type="submit">Filtra</button>
+    </form>
+
+    <p class="muted" th:if="${rows.isEmpty()}">Nessuna fattura.</p>
+    <div class="table-wrap" th:unless="${rows.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Numero</th><th>Tipo</th><th>Data</th><th>Cliente</th><th>Scadenza</th><th>Stato</th><th>SDI</th>
+          <th class="num">Totale</th><th class="num">Da incassare</th></tr></thead>
+        <tbody>
+        <tr th:each="i : ${rows}">
+          <td><a th:href="@{/gestionale/fatture-clienti/{n}(n=${i.name()})}" th:text="${i.name()}">FT</a></td>
+          <td class="small" th:text="${@fmt.docType(i.documentType())}"></td>
+          <td th:text="${@fmt.date(i.postingDate())}"></td>
+          <td><a th:href="@{/gestionale/clienti/{n}(n=${i.customer()})}" th:text="${i.customerName()}">cliente</a></td>
+          <td th:classappend="${i.overdue()} ? 'late'" th:text="${i.documentType() == 'TD04'} ? '' : ${@fmt.date(i.dueDate())}"></td>
+          <td><span th:class="${@fmt.siStatusClass(i.status(), i.paymentStatus())}" th:text="${@fmt.siStatus(i.status(), i.paymentStatus())}"></span></td>
+          <td><span class="badge badge-ok" th:if="${i.sent()}">inviata</span>
+            <span class="badge badge-warn" th:if="${i.status() == 'Submitted' and !i.sent()}">da inviare</span></td>
+          <td class="num" th:text="${@fmt.money(i.grandTotal())}"></td>
+          <td class="num" th:classappend="${i.overdue()} ? 'minus'"
+              th:text="${i.status() == 'Submitted' and i.documentType() != 'TD04' and (i.outstandingAmount() > 0.005 or i.outstandingAmount() < -0.005)} ? ${@fmt.money(i.outstandingAmount())} : ''"></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('fatture-clienti')}"></aside>
+</div>
+</body>
+</html>

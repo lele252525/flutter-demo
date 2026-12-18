@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${c.customerName()})}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="@{/gestionale/clienti}">← Clienti</a></p>
+        <h1 th:text="${c.customerName()}">Cliente</h1>
+        <p class="muted"><span th:text="${c.name()}">CLI-00001</span>
+          <span class="badge badge-off" th:if="${c.disabled()}">Disattivato</span></p>
+      </div>
+      <div class="doc-actions">
+        <a class="btn btn-primary" th:href="@{/gestionale/ordini-clienti/nuovo(cliente=${c.name()})}">Nuovo ordine</a>
+        <a class="btn" th:href="@{/gestionale/offerte/nuova(cliente=${c.name()})}">Nuova offerta</a>
+        <a class="btn" th:href="@{/gestionale/ddt/nuovo(cliente=${c.name()})}">Nuovo DDT</a>
+        <a class="btn" th:if="${user.isOwner()}" th:href="@{/gestionale/fatture-clienti/nuova(cliente=${c.name()})}">Nuova fattura</a>
+        <a class="btn" th:href="@{/gestionale/clienti/{n}/modifica(n=${c.name()})}">Modifica</a>
+        <form th:if="${user.isOwner()}" th:action="@{/gestionale/clienti/{n}/elimina(n=${c.name()})}" method="post"
+              data-confirm="Eliminare il cliente? Si può solo se non compare in nessun documento.">
+          <button class="btn btn-danger" type="submit">Elimina</button>
+        </form>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+    <p class="alert" th:unless="${missing.isEmpty()}"
+       th:text="'Per la fattura elettronica mancano: ' + ${#strings.listJoin(missing, ', ')}">Mancano dati</p>
+
+    <div class="party">
+      <div>
+        <p th:if="${c.individual()}" th:text="${c.firstName()} + ' ' + ${c.lastName()}"></p>
+        <p th:if="${c.addressLine()}" th:text="${c.addressLine()}"></p>
+        <p th:text="${c.place()}"></p>
+        <p th:if="${c.taxId()}" th:text="'P. IVA ' + ${c.country()} + ${c.taxId()}"></p>
+        <p th:if="${c.fiscalCode()}" th:text="'C.F. ' + ${c.fiscalCode()}"></p>
+        <p th:if="${c.email()}" th:text="${c.email()}"></p>
+        <p th:if="${c.phone()}" th:text="${c.phone()}"></p>
+      </div>
+      <dl class="facts">
+        <div><dt>Pagamento</dt><dd th:text="${c.paymentTerms()} + (${c.paymentMode()} ? ', ' + ${@fmt.paymentMode(c.paymentMode())} : '')">30 gg</dd></div>
+        <div><dt>Codice SDI</dt><dd th:text="${c.sdiCode()}">0000000</dd></div>
+        <div th:if="${c.pec()}"><dt>PEC</dt><dd th:text="${c.pec()}"></dd></div>
+        <div th:if="${c.discountPct() > 0}"><dt>Sconto</dt><dd th:text="${@fmt.pct(c.discountPct())}">5 %</dd></div>
+        <div th:if="${c.priceList()}"><dt>Listino</dt><dd th:text="${c.priceList()}"></dd></div>
+        <div th:if="${c.creditLimit()}"><dt>Fido</dt><dd th:text="${@fmt.money(c.creditLimit())}"></dd></div>
+        <div th:if="${c.contactPerson()}"><dt>Referente</dt><dd th:text="${c.contactPerson()}"></dd></div>
+      </dl>
+    </div>
+    <p class="muted" th:if="${c.notes()}" th:text="${c.notes()}"></p>
+
+    <section class="card">
+      <h2>Ordini aperti</h2>
+      <p class="muted" th:if="${openOrders.isEmpty()}">Nessun ordine da consegnare o da fatturare.</p>
+      <div class="table-wrap" th:unless="${openOrders.isEmpty()}">
+        <table class="table">
+          <thead><tr><th>Ordine</th><th>Data</th><th>Consegna</th><th>Stato</th><th class="num">Consegnato</th><th class="num">Totale</th></tr></thead>
+          <tbody>
+          <tr th:each="o : ${openOrders}">
+            <td><a th:href="@{/gestionale/ordini-clienti/{n}(n=${o.name()})}" th:text="${o.name()}">SAL-ORD</a></td>
+            <td th:text="${@fmt.date(o.transactionDate())}"></td>
+            <td th:classappend="${o.late()} ? 'late'" th:text="${@fmt.date(o.deliveryDate())}"></td>
+            <td><span th:class="${@fmt.soStatusClass(o.status())}" th:text="${@fmt.soStatus(o.status())}"></span></td>
+            <td class="num" th:text="${@fmt.pct(o.perDelivered())}"></td>
+            <td class="num" th:text="${@fmt.money(o.grandTotal())}"></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" th:unless="${ddtRows.isEmpty()}">
+      <h2>Ultimi DDT</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>DDT</th><th>Data</th><th>Causale</th><th>Stato</th><th class="num">Totale</th></tr></thead>
+          <tbody>
+          <tr th:each="d : ${ddtRows}">
+            <td><a th:href="@{/gestionale/ddt/{n}(n=${d.name()})}" th:text="${d.name()}">DDT</a>
+              <span class="badge badge-warn" th:if="${d.isReturn()}">reso</span></td>
+            <td th:text="${@fmt.date(d.postingDate())}"></td>
+            <td th:text="${d.transportReason()}"></td>
+            <td><span th:class="${@fmt.dnStatusClass(d.status())}" th:text="${@fmt.dnStatus(d.status())}"></span></td>
+            <td class="num" th:text="${@fmt.money(d.grandTotal())}"></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" th:unless="${quotationRows.isEmpty()}">
+      <h2>Offerte</h2>
+      <ul class="list-inline">
+        <li th:each="q : ${quotationRows}"><a th:href="@{/gestionale/offerte/{n}(n=${q.name()})}" th:text="${q.name()}">offerta</a>
+          <span th:class="${@fmt.qtnStatusClass(q.status(), q.expired())}" th:text="${@fmt.qtnStatus(q.status(), q.expired())}"></span></li>
+      </ul>
+    </section>
+
+    <section class="card" th:if="${invoiceRows != null and !invoiceRows.isEmpty()}">
+      <h2>Fatture</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Documento</th><th>Data</th><th>Scadenza</th><th class="num">Totale</th><th class="num">Da incassare</th></tr></thead>
+          <tbody>
+          <tr th:each="i : ${invoiceRows}">
+            <td><a th:href="@{/gestionale/fatture-clienti/{n}(n=${i.name()})}" th:text="${i.name()}">FT</a>
+              <span class="muted small" th:text="${@fmt.docType(i.documentType())}"></span></td>
+            <td th:text="${@fmt.date(i.postingDate())}"></td>
+            <td th:classappend="${i.overdue()} ? 'late'" th:text="${@fmt.date(i.dueDate())}"></td>
+            <td class="num" th:text="${@fmt.money(i.grandTotal())}"></td>
+            <td class="num" th:text="${i.status() == 'Submitted' and i.documentType() != 'TD04'} ? ${@fmt.money(i.outstandingAmount())} : ''"></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('clienti')}"></aside>
+</div>
+</body>
+</html>

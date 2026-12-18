@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"
+      th:with="kindLabel=${i} ? ${i.documentLabel()} : 'Fattura', fixed=${i != null and (i.documentType() != 'TD01' or i.items().?[soDetail() != null].size() > 0)}">
+<head th:replace="~{gestionale/frammenti :: testa(${i} ? ${i.name()} : 'Nuova fattura')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="${i} ? @{/gestionale/fatture-clienti/{n}(n=${i.name()})} : @{/gestionale/fatture-clienti}"
+              th:text="${i} ? '← ' + ${i.name()} : '← Fatture ai clienti'">←</a></p>
+        <h1 th:text="${i} ? 'Modifica ' + ${kindLabel} + ' ' + ${i.name()} : 'Nuova fattura immediata'">Nuova fattura</h1>
+        <p class="muted" th:if="${i != null and i.creditNote()}">Nota di credito della fattura
+          <a th:href="@{/gestionale/fatture-clienti/{n}(n=${i.returnAgainst()})}" th:text="${i.returnAgainst()}"></a>:
+          lascia solo le righe e le quantità da stornare. Si possono cambiare anche i prezzi (storno di solo valore).</p>
+        <p class="muted" th:if="${i != null and i.documentType() == 'TD24'}">Fattura differita: le righe vengono dai DDT.
+          Puoi togliere righe o ridurre le quantità; il resto rimane da fatturare.</p>
+        <p class="muted" th:unless="${i}">Per articoli, servizi o righe solo descrittive. Per fatturare dei DDT usa la differita
+          dall'elenco delle fatture.</p>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <form class="form" method="post" th:object="${form}"
+          th:action="${i} ? @{/gestionale/fatture-clienti/{n}/modifica(n=${i.name()})} : @{/gestionale/fatture-clienti/nuova}">
+      <div class="grid-3">
+        <label>Cliente
+          <select th:field="*{customer}" required th:disabled="${i != null and i.documentType() != 'TD01'}">
+            <option value="">—</option>
+            <option th:each="c : ${customerOptions}" th:value="${c.name()}" th:text="${c.customerName()}">cliente</option>
+          </select>
+          <input type="hidden" th:if="${i != null and i.documentType() != 'TD01'}" th:field="*{customer}">
+        </label>
+        <label>Data <input type="date" th:field="*{date}"></label>
+        <label th:unless="${i != null and i.creditNote()}">Scadenza <input type="date" th:field="*{secondDate}">
+          <span class="hint">Vuota: dai termini di pagamento del cliente</span></label>
+        <label th:unless="${i != null and i.creditNote()}">Modalità di pagamento
+          <select th:field="*{paymentMode}">
+            <option value="">Quella del cliente</option>
+            <option th:each="m : ${paymentModes}" th:value="${m.key}" th:text="${m.value} + ' (' + ${m.key} + ')'">Bonifico</option>
+          </select></label>
+        <label th:unless="${i != null and i.creditNote()}">Riferimento dell'ordine del cliente
+          <input th:field="*{reference}" maxlength="140"></label>
+      </div>
+      <th:block th:if="${i == null or i.documentType() == 'TD01'}">
+        <label class="check"><input type="checkbox" th:field="*{updateStock}" data-toggle="magazzino">
+          Fattura accompagnatoria: scarica la merce dal magazzino (senza DDT)</label>
+        <div id="magazzino" class="grid-3">
+          <label>Magazzino
+            <select th:field="*{warehouse}">
+              <option value="">Quello predefinito</option>
+              <option th:each="w : ${warehouses}" th:value="${w.name()}" th:text="${w.name()}">Negozio</option>
+            </select>
+          </label>
+        </div>
+      </th:block>
+      <input type="hidden" th:if="${i != null and i.documentType() != 'TD01'}" th:field="*{updateStock}">
+
+      <h2>Righe</h2>
+      <table class="rows">
+        <thead><tr>
+          <th class="w-item">Articolo</th><th>Descrizione</th><th class="w-num">Quantità</th><th>Unità</th>
+          <th class="w-num">Prezzo (€)</th><th class="w-pct">Sconto %</th><th class="w-pct">IVA %</th><th class="w-pct">Natura</th>
+          <th class="w-lot">Lotto</th><th class="w-x"></th>
+        </tr></thead>
+        <tbody id="righe">
+        <tr th:each="r, x : *{rows}">
+          <td class="w-item"><input class="scan" list="articoli" th:field="*{rows[__${x.index}__].item}" aria-label="Articolo"
+                                    autocomplete="off" th:readonly="${r.linked}" placeholder="vuoto: riga descrittiva">
+            <input type="hidden" data-clear th:field="*{rows[__${x.index}__].soDetail}">
+            <input type="hidden" data-clear th:field="*{rows[__${x.index}__].dnDetail}">
+            <input type="hidden" data-clear th:field="*{rows[__${x.index}__].returnOf}">
+            <input type="hidden" data-clear th:field="*{rows[__${x.index}__].info}">
+            <span class="row-info" th:text="*{rows[__${x.index}__].info}"></span></td>
+          <td><input th:field="*{rows[__${x.index}__].description}" maxlength="1000" aria-label="Descrizione"></td>
+          <td class="w-num"><input class="qty" type="number" step="any" min="0" th:field="*{rows[__${x.index}__].qty}" aria-label="Quantità"></td>
+          <td><select th:field="*{rows[__${x.index}__].uom}" aria-label="Unità" th:disabled="${r.linked}">
+            <option value="">Di magazzino</option>
+            <option th:each="u : ${uoms}" th:value="${u.name()}" th:text="${u.name()}">Pz</option>
+          </select>
+            <input type="hidden" th:if="${r.linked}" th:field="*{rows[__${x.index}__].uom}"></td>
+          <td class="w-num"><input type="number" step="any" min="0" th:field="*{rows[__${x.index}__].rate}" aria-label="Prezzo"
+              placeholder="proposto" th:readonly="${r.linked and i != null and !i.creditNote()}"></td>
+          <td class="w-pct"><input type="number" step="any" min="0" max="100" th:field="*{rows[__${x.index}__].discountPct}"
+              aria-label="Sconto" th:readonly="${r.linked and i != null and !i.creditNote()}"></td>
+          <td class="w-pct"><input type="number" step="any" min="0" max="99" th:field="*{rows[__${x.index}__].vatRate}" aria-label="Aliquota IVA"
+              th:placeholder="${@fmt.qty(defaultVat)}" th:readonly="${r.linked}"></td>
+          <td class="w-pct"><input th:field="*{rows[__${x.index}__].vatNature}" list="nature" maxlength="6" aria-label="Natura IVA"
+              th:readonly="${r.linked}"></td>
+          <td class="w-lot"><input th:field="*{rows[__${x.index}__].batchNo}" aria-label="Lotto" autocomplete="off"
+              th:readonly="${r.dnDetail != null and !r.dnDetail.isEmpty()}" placeholder="automatico"></td>
+          <td class="w-x"><button class="row-x" type="button" aria-label="Togli la riga">×</button></td>
+        </tr>
+        </tbody>
+      </table>
+      <p th:unless="${fixed}"><button class="btn btn-ghost" type="button" data-add-row="righe">+ Aggiungi una riga</button></p>
+      <p class="hint">Aliquota 0: indica la natura IVA. Con nature esenti oltre 77,47 € si applica il bollo virtuale di 2 €.</p>
+      <datalist id="articoli">
+        <option th:each="it : ${itemOptions}" th:value="${it.itemCode()}" th:text="${it.itemName()}"></option>
+      </datalist>
+      <datalist id="nature">
+        <option th:each="n : ${natures}" th:value="${n[0]}" th:text="${n[1]}"></option>
+      </datalist>
+
+      <label>Note (vanno nella causale della fattura elettronica) <textarea th:field="*{remarks}" rows="2"></textarea></label>
+
+      <div class="form-foot">
+        <button class="btn btn-primary" type="submit" name="azione" value="emetti" th:text="'Salva ed emetti'">Salva ed emetti</button>
+        <button class="btn" type="submit" name="azione" value="bozza">Salva come bozza</button>
+        <span class="hint">Emessa, prende il numero in ordine di data.</span>
+      </div>
+    </form>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('fatture-clienti')}"></aside>
+</div>
+</body>
+</html>

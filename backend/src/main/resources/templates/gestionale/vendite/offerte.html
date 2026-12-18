@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Offerte')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Offerte</h1>
+        <p class="muted">Il preventivo al cliente: quando lo accetta diventa un ordine con le stesse righe e gli stessi prezzi.</p>
+      </div>
+      <div class="doc-actions"><a class="btn btn-primary" th:href="@{/gestionale/offerte/nuova}">Nuova offerta</a></div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <form class="filters" method="get" th:action="@{/gestionale/offerte}">
+      <label>Cliente
+        <select name="cliente" data-autosubmit>
+          <option value="">Tutti</option>
+          <option th:each="c : ${customerOptions}" th:value="${c.name()}" th:text="${c.customerName()}"
+                  th:selected="${c.name() == cliente}">cliente</option>
+        </select>
+      </label>
+      <label>Stato
+        <select name="stato" data-autosubmit>
+          <option value="">Tutti</option>
+          <option value="Draft" th:selected="${stato == 'Draft'}">Bozze</option>
+          <option value="Open" th:selected="${stato == 'Open'}">Inviate</option>
+          <option value="expired" th:selected="${stato == 'expired'}">Scadute</option>
+          <option value="Ordered" th:selected="${stato == 'Ordered'}">Accettate</option>
+          <option value="Lost" th:selected="${stato == 'Lost'}">Rifiutate</option>
+        </select>
+      </label>
+      <button class="btn" type="submit">Filtra</button>
+    </form>
+
+    <p class="muted" th:if="${rows.isEmpty()}">Nessuna offerta.</p>
+    <div class="table-wrap" th:unless="${rows.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Offerta</th><th>Data</th><th>Cliente</th><th>Valida fino al</th><th>Stato</th><th>Ordine</th>
+          <th class="num">Imponibile</th><th class="num">Totale</th></tr></thead>
+        <tbody>
+        <tr th:each="q : ${rows}">
+          <td><a th:href="@{/gestionale/offerte/{n}(n=${q.name()})}" th:text="${q.name()}">SAL-QTN</a></td>
+          <td th:text="${@fmt.date(q.transactionDate())}"></td>
+          <td><a th:href="@{/gestionale/clienti/{n}(n=${q.customer()})}" th:text="${q.customerName()}">cliente</a></td>
+          <td th:classappend="${q.expired()} ? 'late'" th:text="${@fmt.date(q.validTill())}"></td>
+          <td><span th:class="${@fmt.qtnStatusClass(q.status(), q.expired())}" th:text="${@fmt.qtnStatus(q.status(), q.expired())}"></span></td>
+          <td><a th:if="${q.salesOrder()}" th:href="@{/gestionale/ordini-clienti/{n}(n=${q.salesOrder()})}" th:text="${q.salesOrder()}"></a></td>
+          <td class="num" th:text="${@fmt.money(q.netTotal())}"></td>
+          <td class="num" th:text="${@fmt.money(q.grandTotal())}"></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('offerte')}"></aside>
+</div>
+</body>
+</html>

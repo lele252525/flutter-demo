@@ -189,6 +189,24 @@ public class StockEntryService {
         return submit(draft.name());
     }
 
+    /**
+     * Scarico (o carico, per un reso) di un DDT o di una fattura accompagnatoria: creato e
+     * confermato insieme, collegato al documento di vendita.
+     */
+    @Transactional
+    public StockEntry createForSalesDocument(StockEntry.Form form, String deliveryNote, String salesInvoice,
+                                             String owner) {
+        StockEntry draft = createDraft(form, owner);
+        repository.setSalesDocument(draft.name(), deliveryNote, salesInvoice);
+        return submit(draft.name());
+    }
+
+    /** Storno del movimento di un DDT o di una fattura riaperti o annullati. */
+    @Transactional
+    public StockEntry cancelForSalesDocument(String name) {
+        return cancelEntry(get(name));
+    }
+
     /** Annullamento di un ricevimento merce: si annulla il suo movimento. */
     @Transactional
     public StockEntry cancelForPurchaseReceipt(String name) {
@@ -204,6 +222,10 @@ public class StockEntryService {
         }
         repository.purchaseReceiptOf(name).ifPresent(pr -> {
             throw new ValidationError("È il movimento del ricevimento " + pr + ": si annulla dal ricevimento");
+        });
+        repository.salesDocumentOf(name).ifPresent(doc -> {
+            throw new ValidationError("Il movimento è stato creato dal documento di vendita " + doc
+                    + ": si riapre o si annulla da lì");
         });
         return cancelEntry(entry);
     }
@@ -231,6 +253,9 @@ public class StockEntryService {
         }
         repository.purchaseReceiptOf(name).ifPresent(pr -> {
             throw new ValidationError("Il movimento del ricevimento " + pr + " resta nello storico del ricevimento");
+        });
+        repository.salesDocumentOf(name).ifPresent(doc -> {
+            throw new ValidationError("Il movimento resta nello storico del documento di vendita " + doc);
         });
         repository.delete(name);
     }

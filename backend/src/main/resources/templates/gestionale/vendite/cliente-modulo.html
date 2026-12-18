@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${c} ? ${c.customerName()} : 'Nuovo cliente')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="${c} ? @{/gestionale/clienti/{n}(n=${c.name()})} : @{/gestionale/clienti}"
+              th:text="${c} ? '← ' + ${c.customerName()} : '← Clienti'">← Clienti</a></p>
+        <h1 th:text="${c} ? 'Modifica ' + ${c.customerName()} : 'Nuovo cliente'">Nuovo cliente</h1>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <form class="form" method="post"
+          th:action="${c} ? @{/gestionale/clienti/{n}/modifica(n=${c.name()})} : @{/gestionale/clienti/nuovo}">
+      <section class="card">
+        <h2>Anagrafica</h2>
+        <div class="grid-2">
+          <label>Ragione sociale <input name="customerName" th:value="${form.customerName()}" maxlength="200">
+            <span class="hint">Per un privato si compone da nome e cognome.</span></label>
+          <label>Codice <input name="name" th:value="${form.name()}" maxlength="40" th:readonly="${c != null}"
+                 placeholder="automatico (CLI-00001)"></label>
+        </div>
+        <label class="check"><input type="checkbox" name="individual" value="true" th:checked="${form.individual()}">
+          Privato (persona fisica): nella fattura elettronica vanno nome e cognome</label>
+        <div class="grid-3">
+          <label>Nome <input name="firstName" th:value="${form.firstName()}" maxlength="60"></label>
+          <label>Cognome <input name="lastName" th:value="${form.lastName()}" maxlength="60"></label>
+          <label>Nazione <input name="country" th:value="${form.country()}" maxlength="2" placeholder="IT"></label>
+          <label>Partita IVA <input name="taxId" th:value="${form.taxId()}" maxlength="30" autocomplete="off"></label>
+          <label>Codice fiscale <input name="fiscalCode" th:value="${form.fiscalCode()}" maxlength="16" autocomplete="off"></label>
+        </div>
+        <div class="grid-3">
+          <label>Indirizzo <input name="addressLine" th:value="${form.addressLine()}" maxlength="200"></label>
+          <label>CAP <input name="pincode" th:value="${form.pincode()}" maxlength="10"></label>
+          <label>Comune <input name="city" th:value="${form.city()}" maxlength="100"></label>
+          <label>Provincia <input name="province" th:value="${form.province()}" maxlength="2" placeholder="TO"></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Fattura elettronica e contatti</h2>
+        <div class="grid-3">
+          <label>Codice destinatario SDI <input name="sdiCode" th:value="${form.sdiCode()}" maxlength="7" placeholder="0000000">
+            <span class="hint">7 caratteri; 0000000 se il cliente non ne ha uno (allora conta la PEC)</span></label>
+          <label>PEC <input type="email" name="pec" th:value="${form.pec()}" maxlength="200"></label>
+          <label>Email <input type="email" name="email" th:value="${form.email()}" maxlength="200"></label>
+          <label>Telefono <input type="tel" name="phone" th:value="${form.phone()}" maxlength="50"></label>
+          <label>Referente <input name="contactPerson" th:value="${form.contactPerson()}" maxlength="140"></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Condizioni di vendita</h2>
+        <div class="grid-3">
+          <label>Giorni di pagamento <input type="number" name="paymentDays" min="0" max="365" th:value="${form.paymentDays()}">
+            <span class="hint">0 = rimessa diretta</span></label>
+          <label>Modalità di pagamento
+            <select name="paymentMode">
+              <option value="">Quella delle impostazioni</option>
+              <option th:each="m : ${paymentModes}" th:value="${m.key}" th:text="${m.value} + ' (' + ${m.key} + ')'"
+                      th:selected="${m.key == form.paymentMode()}">Bonifico</option>
+            </select></label>
+          <label>Sconto % <input type="number" name="discountPct" min="0" max="99" step="any" th:value="${form.discountPct()}"></label>
+          <label>Listino
+            <select name="priceList">
+              <option value="">Quello di vendita</option>
+              <option th:each="l : ${priceLists}" th:value="${l.name()}" th:text="${l.name()}"
+                      th:selected="${l.name() == form.priceList()}">Listino</option>
+            </select></label>
+          <label>Fido (€) <input type="number" name="creditLimit" min="0" step="any" th:value="${form.creditLimit()}">
+            <span class="hint">Vuoto: nessun limite. Gli ordini oltre il fido non si confermano.</span></label>
+        </div>
+        <label class="check"><input type="checkbox" name="paymentEndOfMonth" value="true" th:checked="${form.paymentEndOfMonth()}">
+          Fine mese (es. 30 gg data fattura fine mese)</label>
+        <label>Note <textarea name="notes" rows="3" th:text="${form.notes()}"></textarea></label>
+        <label class="check" th:if="${c}"><input type="checkbox" name="disabled" value="true" th:checked="${form.disabled()}">
+          Disattivato: non compare più nei documenti nuovi</label>
+      </section>
+
+      <div class="form-foot"><button class="btn btn-primary" type="submit">Salva</button></div>
+    </form>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('clienti')}"></aside>
+</div>
+</body>
+</html>

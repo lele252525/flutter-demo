@@ -1564,6 +1564,456 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Ha numeri di serie da scrivere: ricevilo dal gestionale web.'**
   String get serialsOnWeb;
+
+  /// No description provided for @selling.
+  ///
+  /// In it, this message translates to:
+  /// **'Vendite'**
+  String get selling;
+
+  /// No description provided for @salesOrdersTab.
+  ///
+  /// In it, this message translates to:
+  /// **'Ordini'**
+  String get salesOrdersTab;
+
+  /// No description provided for @deliveryNotesTab.
+  ///
+  /// In it, this message translates to:
+  /// **'DDT'**
+  String get deliveryNotesTab;
+
+  /// No description provided for @customersTab.
+  ///
+  /// In it, this message translates to:
+  /// **'Clienti'**
+  String get customersTab;
+
+  /// No description provided for @filterToDeliver.
+  ///
+  /// In it, this message translates to:
+  /// **'Da consegnare'**
+  String get filterToDeliver;
+
+  /// No description provided for @noSalesOrders.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun ordine dei clienti'**
+  String get noSalesOrders;
+
+  /// No description provided for @soStatusDraft.
+  ///
+  /// In it, this message translates to:
+  /// **'Bozza'**
+  String get soStatusDraft;
+
+  /// No description provided for @soStatusToDeliver.
+  ///
+  /// In it, this message translates to:
+  /// **'Da consegnare'**
+  String get soStatusToDeliver;
+
+  /// No description provided for @soStatusToDeliverBilled.
+  ///
+  /// In it, this message translates to:
+  /// **'Da consegnare (fatturato)'**
+  String get soStatusToDeliverBilled;
+
+  /// No description provided for @soStatusToBill.
+  ///
+  /// In it, this message translates to:
+  /// **'Da fatturare'**
+  String get soStatusToBill;
+
+  /// No description provided for @soStatusCompleted.
+  ///
+  /// In it, this message translates to:
+  /// **'Evaso'**
+  String get soStatusCompleted;
+
+  /// No description provided for @soStatusClosed.
+  ///
+  /// In it, this message translates to:
+  /// **'Chiuso'**
+  String get soStatusClosed;
+
+  /// No description provided for @soStatusCancelled.
+  ///
+  /// In it, this message translates to:
+  /// **'Annullato'**
+  String get soStatusCancelled;
+
+  /// No description provided for @dnStatusDraft.
+  ///
+  /// In it, this message translates to:
+  /// **'Bozza'**
+  String get dnStatusDraft;
+
+  /// No description provided for @dnStatusToBill.
+  ///
+  /// In it, this message translates to:
+  /// **'Da fatturare'**
+  String get dnStatusToBill;
+
+  /// No description provided for @dnStatusCompleted.
+  ///
+  /// In it, this message translates to:
+  /// **'Fatturato'**
+  String get dnStatusCompleted;
+
+  /// No description provided for @dnStatusCancelled.
+  ///
+  /// In it, this message translates to:
+  /// **'Annullato'**
+  String get dnStatusCancelled;
+
+  /// No description provided for @dnFilterReturns.
+  ///
+  /// In it, this message translates to:
+  /// **'Resi'**
+  String get dnFilterReturns;
+
+  /// No description provided for @noDeliveryNotes.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun DDT'**
+  String get noDeliveryNotes;
+
+  /// No description provided for @deliveredPercent.
+  ///
+  /// In it, this message translates to:
+  /// **'consegnato {percent} %'**
+  String deliveredPercent(String percent);
+
+  /// No description provided for @returnBadge.
+  ///
+  /// In it, this message translates to:
+  /// **'reso'**
+  String get returnBadge;
+
+  /// No description provided for @packagesCount.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 collo} other{{count} colli}}'**
+  String packagesCount(int count);
+
+  /// No description provided for @searchCustomers.
+  ///
+  /// In it, this message translates to:
+  /// **'Cerca cliente, partita IVA, città'**
+  String get searchCustomers;
+
+  /// No description provided for @noCustomers.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun cliente. Si aggiungono dal gestionale web.'**
+  String get noCustomers;
+
+  /// No description provided for @toDeliverCount.
+  ///
+  /// In it, this message translates to:
+  /// **'{count} da consegnare'**
+  String toDeliverCount(int count);
+
+  /// No description provided for @confirmSalesOrder.
+  ///
+  /// In it, this message translates to:
+  /// **'Conferma l\'ordine'**
+  String get confirmSalesOrder;
+
+  /// No description provided for @confirmSalesOrderMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Confermato, l\'ordine impegna la merce per il cliente: la disponibilità la toglie già.'**
+  String get confirmSalesOrderMessage;
+
+  /// No description provided for @salesOrderConfirmed.
+  ///
+  /// In it, this message translates to:
+  /// **'Ordine {name} confermato'**
+  String salesOrderConfirmed(String name);
+
+  /// No description provided for @shipGoods.
+  ///
+  /// In it, this message translates to:
+  /// **'Prepara e spedisci'**
+  String get shipGoods;
+
+  /// No description provided for @customerLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Cliente'**
+  String get customerLabel;
+
+  /// No description provided for @draftSalesOrderNote.
+  ///
+  /// In it, this message translates to:
+  /// **'È una bozza: confermala quando il cliente conferma l\'ordine.'**
+  String get draftSalesOrderNote;
+
+  /// No description provided for @lateSalesOrderNote.
+  ///
+  /// In it, this message translates to:
+  /// **'La data di consegna è passata: il cliente aspetta la merce.'**
+  String get lateSalesOrderNote;
+
+  /// No description provided for @requestedDelivery.
+  ///
+  /// In it, this message translates to:
+  /// **'Consegna richiesta'**
+  String get requestedDelivery;
+
+  /// No description provided for @deliveredLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Consegnato'**
+  String get deliveredLabel;
+
+  /// No description provided for @customerReference.
+  ///
+  /// In it, this message translates to:
+  /// **'Vostro riferimento'**
+  String get customerReference;
+
+  /// No description provided for @deliveredOf.
+  ///
+  /// In it, this message translates to:
+  /// **'consegnati {delivered} di {qty}'**
+  String deliveredOf(String delivered, String qty);
+
+  /// No description provided for @sellingOnWeb.
+  ///
+  /// In it, this message translates to:
+  /// **'Offerte, fatture e incassi si gestiscono dal gestionale web.'**
+  String get sellingOnWeb;
+
+  /// No description provided for @alreadyPicked.
+  ///
+  /// In it, this message translates to:
+  /// **'{name}: già prelevato tutto quello che manca'**
+  String alreadyPicked(String name);
+
+  /// No description provided for @confirmShipment.
+  ///
+  /// In it, this message translates to:
+  /// **'Emetti il DDT'**
+  String get confirmShipment;
+
+  /// No description provided for @confirmShipmentMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Il DDT prende il numero e la merce esce dal magazzino. Escono per primi i lotti che scadono prima.'**
+  String get confirmShipmentMessage;
+
+  /// No description provided for @goodsShipped.
+  ///
+  /// In it, this message translates to:
+  /// **'DDT {name} emesso'**
+  String goodsShipped(String name);
+
+  /// No description provided for @nothingToShip.
+  ///
+  /// In it, this message translates to:
+  /// **'Niente da consegnare per quest\'ordine.'**
+  String get nothingToShip;
+
+  /// No description provided for @serialsShipOnWeb.
+  ///
+  /// In it, this message translates to:
+  /// **'{name} ha numeri di serie da indicare: spediscilo dal gestionale web.'**
+  String serialsShipOnWeb(String name);
+
+  /// No description provided for @allToShip.
+  ///
+  /// In it, this message translates to:
+  /// **'Tutto quello che manca'**
+  String get allToShip;
+
+  /// No description provided for @pendingToDeliver.
+  ///
+  /// In it, this message translates to:
+  /// **'da consegnare {qty}'**
+  String pendingToDeliver(String qty);
+
+  /// No description provided for @transportSection.
+  ///
+  /// In it, this message translates to:
+  /// **'Trasporto'**
+  String get transportSection;
+
+  /// No description provided for @transportByLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Trasporto a cura del'**
+  String get transportByLabel;
+
+  /// No description provided for @transportBySender.
+  ///
+  /// In it, this message translates to:
+  /// **'Mittente'**
+  String get transportBySender;
+
+  /// No description provided for @transportByRecipient.
+  ///
+  /// In it, this message translates to:
+  /// **'Destinatario'**
+  String get transportByRecipient;
+
+  /// No description provided for @transportByCarrier.
+  ///
+  /// In it, this message translates to:
+  /// **'Vettore'**
+  String get transportByCarrier;
+
+  /// No description provided for @carrierLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Vettore'**
+  String get carrierLabel;
+
+  /// No description provided for @packagesLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Colli'**
+  String get packagesLabel;
+
+  /// No description provided for @grossWeightLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Peso lordo (kg)'**
+  String get grossWeightLabel;
+
+  /// No description provided for @goodsAppearanceLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Aspetto dei beni'**
+  String get goodsAppearanceLabel;
+
+  /// No description provided for @goodsAppearanceHint.
+  ///
+  /// In it, this message translates to:
+  /// **'es. scatole, buste'**
+  String get goodsAppearanceHint;
+
+  /// No description provided for @shipHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Se la giacenza non basta, la quantità proposta si ferma a quella disponibile. Stampa, resi e fattura sono nel gestionale web.'**
+  String get shipHint;
+
+  /// No description provided for @deliveryNoteOnWeb.
+  ///
+  /// In it, this message translates to:
+  /// **'Stampa, reso del cliente e fattura si fanno dal gestionale web.'**
+  String get deliveryNoteOnWeb;
+
+  /// No description provided for @deliveryNoteNumber.
+  ///
+  /// In it, this message translates to:
+  /// **'DDT n. {name}'**
+  String deliveryNoteNumber(String name);
+
+  /// No description provided for @deliveryNoteDraft.
+  ///
+  /// In it, this message translates to:
+  /// **'DDT in bozza'**
+  String get deliveryNoteDraft;
+
+  /// No description provided for @returnOf.
+  ///
+  /// In it, this message translates to:
+  /// **'reso del {name}'**
+  String returnOf(String name);
+
+  /// No description provided for @transportReasonLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Causale'**
+  String get transportReasonLabel;
+
+  /// No description provided for @shippedGoods.
+  ///
+  /// In it, this message translates to:
+  /// **'Merce spedita'**
+  String get shippedGoods;
+
+  /// No description provided for @batchesUsed.
+  ///
+  /// In it, this message translates to:
+  /// **'lotti {batches}'**
+  String batchesUsed(String batches);
+
+  /// No description provided for @returnedQty.
+  ///
+  /// In it, this message translates to:
+  /// **'reso {qty}'**
+  String returnedQty(String qty);
+
+  /// No description provided for @stockEntryRef.
+  ///
+  /// In it, this message translates to:
+  /// **'Movimento di magazzino {name}'**
+  String stockEntryRef(String name);
+
+  /// No description provided for @vatNumber.
+  ///
+  /// In it, this message translates to:
+  /// **'P. IVA {value}'**
+  String vatNumber(String value);
+
+  /// No description provided for @fiscalCodeShort.
+  ///
+  /// In it, this message translates to:
+  /// **'C.F. {value}'**
+  String fiscalCodeShort(String value);
+
+  /// No description provided for @discountLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Sconto'**
+  String get discountLabel;
+
+  /// No description provided for @priceListLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Listino'**
+  String get priceListLabel;
+
+  /// No description provided for @sdiCodeLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Codice SDI'**
+  String get sdiCodeLabel;
+
+  /// No description provided for @phoneLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Telefono'**
+  String get phoneLabel;
+
+  /// No description provided for @pecLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'PEC'**
+  String get pecLabel;
+
+  /// No description provided for @contactPersonLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Referente'**
+  String get contactPersonLabel;
+
+  /// No description provided for @customerOrders.
+  ///
+  /// In it, this message translates to:
+  /// **'Ordini'**
+  String get customerOrders;
+
+  /// No description provided for @recentDeliveryNotes.
+  ///
+  /// In it, this message translates to:
+  /// **'Ultimi DDT'**
+  String get recentDeliveryNotes;
 }
 
 class _AppLocalizationsDelegate

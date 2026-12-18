@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${o.name()})}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="@{/gestionale/ordini-clienti}">← Ordini dei clienti</a></p>
+        <p class="print-only"><strong th:text="${user.tenantName}">Negozio</strong></p>
+        <h1 th:text="'Ordine ' + ${o.name()}">Ordine</h1>
+        <p><span th:class="${@fmt.soStatusClass(o.status())}" th:text="${@fmt.soStatus(o.status())}">stato</span>
+          <span class="small late" th:if="${o.toDeliver() and o.deliveryDate() != null and o.deliveryDate().isBefore(today)}">in ritardo</span></p>
+      </div>
+      <div class="doc-actions">
+        <th:block th:if="${o.draft()}">
+          <a class="btn" th:href="@{/gestionale/ordini-clienti/{n}/modifica(n=${o.name()})}">Modifica</a>
+          <form th:action="@{/gestionale/ordini-clienti/{n}/conferma(n=${o.name()})}" method="post"
+                data-confirm="Confermare l'ordine? La merce resta impegnata per il cliente.">
+            <button class="btn btn-primary" type="submit">Conferma l'ordine</button>
+          </form>
+          <form th:action="@{/gestionale/ordini-clienti/{n}/elimina(n=${o.name()})}" method="post" data-confirm="Eliminare la bozza?">
+            <button class="btn btn-danger" type="submit">Elimina</button>
+          </form>
+        </th:block>
+        <form th:if="${o.toDeliver()}" th:action="@{/gestionale/ordini-clienti/{n}/ddt(n=${o.name()})}" method="post">
+          <button class="btn btn-primary" type="submit">Prepara il DDT</button>
+        </form>
+        <form th:if="${user.isOwner() and o.status() == 'To Deliver and Bill' and o.perDelivered() == 0}"
+              th:action="@{/gestionale/ordini-clienti/{n}/fattura(n=${o.name()})}" method="post"
+              data-confirm="Preparare la fattura accompagnatoria? All'emissione scarica il magazzino senza DDT.">
+          <button class="btn" type="submit">Fattura accompagnatoria</button>
+        </form>
+        <button class="btn" type="button" data-print th:unless="${o.status() == 'Cancelled'}">Stampa la conferma</button>
+        <form th:if="${o.open()}" th:action="@{/gestionale/ordini-clienti/{n}/chiudi(n=${o.name()})}" method="post"
+              data-confirm="Chiudere l'ordine a saldo? Quello che resta da consegnare non sarà più impegnato.">
+          <button class="btn" type="submit">Chiudi</button>
+        </form>
+        <form th:if="${o.status() == 'Closed'}" th:action="@{/gestionale/ordini-clienti/{n}/riapri(n=${o.name()})}" method="post">
+          <button class="btn" type="submit">Riapri</button>
+        </form>
+        <form th:if="${user.isOwner() and (o.open() or o.status() == 'Closed') and ddtRows.isEmpty()}"
+              th:action="@{/gestionale/ordini-clienti/{n}/annulla(n=${o.name()})}" method="post"
+              data-confirm="Annullare l'ordine? La merce impegnata torna disponibile.">
+          <button class="btn btn-danger" type="submit">Annulla</button>
+        </form>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+    <p class="alert" th:if="${o.draft()}">È una bozza: confermala quando il cliente conferma l'ordine.</p>
+
+    <div class="party">
+      <div>
+        <p class="muted small">Cliente</p>
+        <p><a th:href="@{/gestionale/clienti/{n}(n=${c.name()})}"><strong th:text="${c.customerName()}">cliente</strong></a></p>
+        <p th:if="${c.addressLine()}" th:text="${c.addressLine()}"></p>
+        <p th:text="${c.place()}"></p>
+        <p th:if="${c.taxId()}" th:text="'P. IVA ' + ${c.taxId()}"></p>
+      </div>
+      <dl class="facts">
+        <div><dt>Data</dt><dd th:text="${@fmt.date(o.transactionDate())}">data</dd></div>
+        <div><dt>Consegna</dt><dd th:text="${@fmt.date(o.deliveryDate())}">data</dd></div>
+        <div><dt>Magazzino</dt><dd th:text="${o.setWarehouse()}">Negozio</dd></div>
+        <div><dt>Pagamento</dt><dd th:text="${c.paymentTerms()}">30 gg</dd></div>
+        <div th:if="${o.customerPo()}"><dt>Vostro riferimento</dt><dd th:text="${o.customerPo()}"></dd></div>
+        <div th:if="${o.quotation()}" class="no-print"><dt>Offerta</dt>
+          <dd><a th:href="@{/gestionale/offerte/{n}(n=${o.quotation()})}" th:text="${o.quotation()}"></a></dd></div>
+        <div class="no-print" th:unless="${o.draft()}"><dt>Consegnato</dt><dd th:text="${@fmt.pct(o.perDelivered())}">0 %</dd></div>
+        <div class="no-print" th:unless="${o.draft()}"><dt>Fatturato</dt><dd th:text="${@fmt.pct(o.perBilled())}">0 %</dd></div>
+      </dl>
+    </div>
+
+    <th:block th:replace="~{gestionale/vendite/righe :: righe(${o.items()}, true)}"></th:block>
+    <th:block th:replace="~{gestionale/vendite/righe :: totali(${vatSummary}, ${o.netTotal()}, ${o.totalTaxes()}, ${o.grandTotal()})}"></th:block>
+    <p th:if="${o.remarks()}" th:text="${o.remarks()}"></p>
+
+    <section class="card no-print" th:unless="${ddtRows.isEmpty()}">
+      <h2>DDT e resi</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Documento</th><th>Data</th><th>Stato</th><th class="num">Colli</th><th class="num">Importo</th></tr></thead>
+          <tbody>
+          <tr th:each="d : ${ddtRows}">
+            <td><a th:href="@{/gestionale/ddt/{n}(n=${d.name()})}" th:text="${d.name()}">DDT</a>
+              <span class="badge badge-warn" th:if="${d.isReturn()}">reso</span></td>
+            <td th:text="${@fmt.date(d.postingDate())}"></td>
+            <td><span th:class="${@fmt.dnStatusClass(d.status())}" th:text="${@fmt.dnStatus(d.status())}"></span></td>
+            <td class="num" th:text="${d.packages()}"></td>
+            <td class="num" th:text="${@fmt.money(d.grandTotal())}"></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card no-print" th:if="${invoiceRows != null and !invoiceRows.isEmpty()}">
+      <h2>Fatture</h2>
+      <ul class="list-inline">
+        <li th:each="i : ${invoiceRows}"><a th:href="@{/gestionale/fatture-clienti/{n}(n=${i.name()})}" th:text="${i.name()}">FT</a>
+          <span class="muted small" th:text="${@fmt.docType(i.documentType())} + ' del ' + ${@fmt.date(i.postingDate())}"></span></li>
+      </ul>
+    </section>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('ordini-clienti')}"></aside>
+</div>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Clienti')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Clienti</h1>
+        <p class="muted">A chi vendiamo: dati per la fattura elettronica, condizioni di pagamento, sconto e listino.</p>
+      </div>
+      <div class="doc-actions"><a class="btn btn-primary" th:href="@{/gestionale/clienti/nuovo}">Nuovo cliente</a></div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <form class="filters" method="get" th:action="@{/gestionale/clienti}">
+      <label>Cerca <input type="search" name="q" th:value="${q}" placeholder="Nome, codice, partita IVA, codice fiscale, città"></label>
+      <label class="check"><input type="checkbox" name="tutti" value="true" th:checked="${tutti}"> Anche i disattivati</label>
+      <button class="btn" type="submit">Cerca</button>
+    </form>
+
+    <p class="muted" th:if="${rows.isEmpty()}">Nessun cliente. Aggiungi il primo con «Nuovo cliente».</p>
+    <div class="table-wrap" th:unless="${rows.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Cliente</th><th>Partita IVA</th><th>Città</th><th>Contatti</th>
+          <th class="num">Ordini da consegnare</th><th class="num">DDT da fatturare</th>
+          <th class="num" th:if="${user.isOwner()}">Da incassare</th>
+          <th class="num" th:if="${user.isOwner()}">Scaduto</th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${rows}">
+          <td><a th:href="@{/gestionale/clienti/{n}(n=${r.name()})}" th:text="${r.customerName()}">cliente</a>
+            <span class="muted small" th:text="${r.name()}">CLI-00001</span>
+            <span class="badge badge-off" th:if="${r.disabled()}">Disattivato</span></td>
+          <td th:text="${r.taxId()}"></td>
+          <td th:text="${r.city()}"></td>
+          <td class="small"><span th:text="${r.phone()}"></span> <span class="muted" th:text="${r.email()}"></span></td>
+          <td class="num" th:text="${r.openOrders() > 0} ? ${r.openOrders()} : ''"></td>
+          <td class="num" th:text="${r.toBill() > 0} ? ${r.toBill()} : ''"></td>
+          <td class="num" th:if="${user.isOwner()}" th:text="${r.outstanding() != 0} ? ${@fmt.money(r.outstanding())} : ''"></td>
+          <td class="num minus" th:if="${user.isOwner()}" th:text="${r.overdue() > 0} ? ${@fmt.money(r.overdue())} : ''"></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('clienti')}"></aside>
+</div>
+</body>
+</html>

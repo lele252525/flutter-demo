@@ -97,6 +97,60 @@
       </form>
     </section>
 
+    <section class="card" id="azienda" th:if="${user.isOwner()}">
+      <h2>Dati dell'azienda</h2>
+      <p class="muted">Il cedente delle fatture elettroniche e il mittente dei DDT.</p>
+      <form class="form" th:action="@{/gestionale/impostazioni/azienda}" method="post">
+        <div class="grid-3">
+          <label>Ragione sociale <input name="companyName" th:value="${company.companyName()}" maxlength="200"></label>
+          <label>Partita IVA <input name="taxId" th:value="${company.taxId()}" maxlength="11" autocomplete="off"></label>
+          <label>Codice fiscale <input name="fiscalCode" th:value="${company.fiscalCode()}" maxlength="16" autocomplete="off"
+                 placeholder="se diverso dalla partita IVA"></label>
+          <label>Regime fiscale
+            <select name="taxRegime">
+              <option th:each="r : ${taxRegimes}" th:value="${r.key}" th:text="${r.key} + ' · ' + ${r.value}"
+                      th:selected="${r.key == company.taxRegime()}">RF01</option>
+            </select></label>
+          <label>Indirizzo <input name="addressLine" th:value="${company.addressLine()}" maxlength="200"></label>
+          <label>CAP <input name="pincode" th:value="${company.pincode()}" maxlength="5"></label>
+          <label>Comune <input name="city" th:value="${company.city()}" maxlength="100"></label>
+          <label>Provincia <input name="province" th:value="${company.province()}" maxlength="2"></label>
+          <label>Nazione <input name="country" th:value="${company.country()} ?: 'IT'" maxlength="2"></label>
+          <label>Telefono <input name="phone" th:value="${company.phone()}" maxlength="50"></label>
+          <label>Email <input type="email" name="email" th:value="${company.email()}" maxlength="200"></label>
+          <label>PEC <input type="email" name="pec" th:value="${company.pec()}" maxlength="200"></label>
+          <label>IBAN <input name="iban" th:value="${company.iban()}" maxlength="34" autocomplete="off">
+            <span class="hint">Va nella fattura per i pagamenti con bonifico</span></label>
+          <label>Ufficio REA <input name="reaOffice" th:value="${company.reaOffice()}" maxlength="2" placeholder="MI"></label>
+          <label>Numero REA <input name="reaNumber" th:value="${company.reaNumber()}" maxlength="20"></label>
+        </div>
+        <div class="actions"><button class="btn btn-primary" type="submit">Salva</button></div>
+      </form>
+    </section>
+
+    <section class="card narrow" id="vendite" th:if="${user.isOwner()}">
+      <h2>Vendite</h2>
+      <form class="form" th:action="@{/gestionale/impostazioni/vendite}" method="post">
+        <label>Listino di vendita
+          <select name="sellingPriceList">
+            <option value="">Il prezzo dell'articolo</option>
+            <option th:each="l : ${priceLists}" th:if="${l.selling()}" th:value="${l.name()}" th:text="${l.name()}"
+                    th:selected="${l.name() == selling.sellingPriceList()}">Listino</option>
+          </select>
+          <span class="hint">Per i clienti senza un listino loro.</span></label>
+        <label>Modalità di pagamento proposta
+          <select name="defaultPaymentMode">
+            <option th:each="m : ${paymentModes}" th:value="${m.key}" th:text="${m.value} + ' (' + ${m.key} + ')'"
+                    th:selected="${m.key == selling.defaultPaymentMode()}">Bonifico</option>
+          </select></label>
+        <label>Tolleranza sul consegnato (%)
+          <input type="number" name="overDeliveryAllowance" min="0" max="100" step="any" th:value="${@fmt.input(selling.overDeliveryAllowance())}">
+          <span class="hint">Quanto si può consegnare in più dell'ordinato: 0 = mai più dell'ordine.</span></label>
+        <p class="hint">L'aliquota IVA proposta è quella degli acquisti.</p>
+        <div class="actions"><button class="btn btn-primary" type="submit">Salva</button></div>
+      </form>
+    </section>
+
     <section class="card" id="attributi" th:if="${user.isOwner()}">
       <h2>Attributi delle varianti</h2>
       <p class="muted">Le caratteristiche che distinguono le varianti di un modello: taglia, colore, misura…

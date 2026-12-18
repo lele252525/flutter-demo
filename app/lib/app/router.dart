@@ -21,6 +21,11 @@ import 'package:app_negozi/features/merchant/purchasing/purchase_order_screen.da
 import 'package:app_negozi/features/merchant/purchasing/purchasing_screen.dart';
 import 'package:app_negozi/features/merchant/purchasing/receive_goods_screen.dart';
 import 'package:app_negozi/features/merchant/purchasing/supplier_screen.dart';
+import 'package:app_negozi/features/merchant/selling/customer_screen.dart';
+import 'package:app_negozi/features/merchant/selling/delivery_note_screen.dart';
+import 'package:app_negozi/features/merchant/selling/sales_order_screen.dart';
+import 'package:app_negozi/features/merchant/selling/selling_screen.dart';
+import 'package:app_negozi/features/merchant/selling/ship_goods_screen.dart';
 import 'package:app_negozi/features/merchant/promotions/promotions_screen.dart';
 import 'package:app_negozi/features/merchant/shell/merchant_shell.dart';
 import 'package:app_negozi/features/merchant/stock/item_detail_screen.dart';
@@ -191,6 +196,36 @@ final routerProvider = Provider<GoRouter>((ref) {
                       path: 'supplier/:name',
                       parentNavigatorKey: _rootNavigatorKey,
                       builder: (_, state) => SupplierScreen(name: state.pathParameters['name']!),
+                    ),
+                  ],
+                ),
+                // Vendite: ordini dei clienti, DDT e clienti, poi le schede e la spedizione
+                GoRoute(
+                  path: 'selling',
+                  parentNavigatorKey: _rootNavigatorKey,
+                  builder: (_, _) => const SellingScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'order/:name',
+                      parentNavigatorKey: _rootNavigatorKey,
+                      builder: (_, state) => SalesOrderScreen(name: state.pathParameters['name']!),
+                      routes: [
+                        GoRoute(
+                          path: 'ship',
+                          parentNavigatorKey: _rootNavigatorKey,
+                          builder: (_, state) => ShipGoodsScreen(order: state.pathParameters['name']!),
+                        ),
+                      ],
+                    ),
+                    GoRoute(
+                      path: 'ddt/:name',
+                      parentNavigatorKey: _rootNavigatorKey,
+                      builder: (_, state) => DeliveryNoteScreen(name: state.pathParameters['name']!),
+                    ),
+                    GoRoute(
+                      path: 'customer/:name',
+                      parentNavigatorKey: _rootNavigatorKey,
+                      builder: (_, state) => CustomerScreen(name: state.pathParameters['name']!),
                     ),
                   ],
                 ),

@@ -46,6 +46,21 @@ abstract final class Routes {
   /// Scheda di un fornitore: /manage/stock/purchasing/supplier/FOR-00001
   static String supplier(String name) => '$managePurchasing/supplier/${Uri.encodeComponent(name)}';
 
+  // Vendite (dentro il magazzino)
+  static const manageSelling = '/manage/stock/selling';
+
+  /// Scheda di un ordine del cliente: /manage/stock/selling/order/SAL-ORD-2026-00001
+  static String salesOrder(String name) => '$manageSelling/order/${Uri.encodeComponent(name)}';
+
+  /// Preparazione e spedizione della merce di un ordine (DDT).
+  static String shipOrder(String name) => '${salesOrder(name)}/ship';
+
+  /// Scheda di un DDT: /manage/stock/selling/ddt/DDT-2026-00001
+  static String deliveryNote(String name) => '$manageSelling/ddt/${Uri.encodeComponent(name)}';
+
+  /// Scheda di un cliente: /manage/stock/selling/customer/CLI-00001
+  static String customer(String name) => '$manageSelling/customer/${Uri.encodeComponent(name)}';
+
   /// Carico che parte già con un articolo: /manage/stock/receipt?item=CODICE
   static String receiptFor(String code) => Uri(path: manageReceipt, queryParameters: {'item': code}).toString();
 }

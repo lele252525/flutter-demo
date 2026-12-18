@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"
+      th:with="ret=${d != null and d.isReturn()}">
+<head th:replace="~{gestionale/frammenti :: testa(${d} ? ${d.name()} : 'Nuovo DDT')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="${d} ? @{/gestionale/ddt/{n}(n=${d.name()})} : @{/gestionale/ddt}"
+              th:text="${d} ? '← ' + ${d.name()} : '← DDT e resi'">← DDT e resi</a></p>
+        <h1 th:text="${ret} ? 'Reso del cliente' : (${d} ? 'Modifica ' + ${d.name()} : 'Nuovo DDT')">Nuovo DDT</h1>
+        <p class="muted" th:if="${ret}" th:text="'Reso del DDT ' + ${d.returnAgainst()} + ': indica quanto è tornato. La merce rientra al costo con cui era uscita.'"></p>
+        <p class="muted" th:unless="${ret}">Le righe che vengono da un ordine tengono prezzo e sconto dell'ordine.
+          Lotti e matricole: vuoti, il magazzino scarica per primi i lotti che scadono prima.</p>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <form class="form" method="post" th:object="${form}"
+          th:action="${d} ? @{/gestionale/ddt/{n}/modifica(n=${d.name()})} : @{/gestionale/ddt/nuovo}">
+      <div class="grid-3">
+        <label>Cliente
+          <select th:field="*{customer}" required th:disabled="${ret or (d != null and d.items().?[soDetail() != null].size() > 0)}">
+            <option value="">—</option>
+            <option th:each="c : ${customerOptions}" th:value="${c.name()}" th:text="${c.customerName()}">cliente</option>
+          </select>
+          <input type="hidden" th:if="${ret or (d != null and d.items().?[soDetail() != null].size() > 0)}" th:field="*{customer}">
+        </label>
+        <label>Data <input type="date" th:field="*{date}"></label>
+        <label>Magazzino
+          <select th:field="*{warehouse}">
+            <option value="">Quello predefinito</option>
+            <option th:each="w : ${warehouses}" th:value="${w.name()}" th:text="${w.name()}">Negozio</option>
+          </select>
+        </label>
+        <label th:unless="${ret}">Causale del trasporto
+          <select th:field="*{transportReason}">
+            <option th:each="r : ${reasons}" th:value="${r}" th:text="${r}">Vendita</option>
+          </select>
+          <span class="hint">Solo «Vendita» si fattura; conto visione, riparazione e omaggio no.</span>
+        </label>
+      </div>
+
+      <h2 th:text="${ret} ? 'Merce resa' : 'Merce'">Merce</h2>
+      <p class="muted small" th:unless="${ret}">Scrivi il codice o passa il codice a barre: Invio porta alla quantità.</p>
+      <table class="rows">
+        <thead><tr>
+          <th class="w-item">Articolo o codice a barre</th><th class="w-num">Quantità</th><th>Unità</th>
+          <th class="w-num" th:unless="${ret}">Prezzo (€)</th><th class="w-pct" th:unless="${ret}">Sconto %</th>
+          <th class="w-pct" th:unless="${ret}">IVA %</th>
+          <th class="w-lot">Lotto</th><th class="w-serial">Matricole</th><th>Note di riga</th><th class="w-x"></th>
+        </tr></thead>
+        <tbody id="righe">
+        <tr th:each="r, i : *{rows}">
+          <td class="w-item"><input class="scan" list="articoli" th:field="*{rows[__${i.index}__].item}" aria-label="Articolo"
+                                    autocomplete="off" th:readonly="${r.linked}">
+            <input type="hidden" data-clear th:field="*{rows[__${i.index}__].soDetail}">
+            <input type="hidden" data-clear th:field="*{rows[__${i.index}__].returnOf}">
+            <input type="hidden" data-clear th:field="*{rows[__${i.index}__].info}">
+            <span class="row-info" th:text="*{rows[__${i.index}__].info}"></span></td>
+          <td class="w-num"><input class="qty" type="number" step="any" min="0" th:field="*{rows[__${i.index}__].qty}" aria-label="Quantità"></td>
+          <td><select th:field="*{rows[__${i.index}__].uom}" aria-label="Unità">
+            <option value="">Di magazzino</option>
+            <option th:each="u : ${uoms}" th:value="${u.name()}" th:text="${u.name()}">Pz</option>
+          </select></td>
+          <td class="w-num" th:unless="${ret}"><input type="number" step="any" min="0" th:field="*{rows[__${i.index}__].rate}" aria-label="Prezzo"
+              th:placeholder="${r.linked} ? 'dall\'ordine' : 'proposto'" th:readonly="${r.linked}"></td>
+          <td class="w-pct" th:unless="${ret}"><input type="number" step="any" min="0" max="100" th:field="*{rows[__${i.index}__].discountPct}"
+              aria-label="Sconto" th:placeholder="${r.linked} ? '' : 'cliente'" th:readonly="${r.linked}"></td>
+          <td class="w-pct" th:unless="${ret}"><input type="number" step="any" min="0" max="99" th:field="*{rows[__${i.index}__].vatRate}"
+              aria-label="Aliquota IVA" th:placeholder="${r.linked} ? '' : ${@fmt.qty(defaultVat)}" th:readonly="${r.linked}"></td>
+          <td class="w-lot"><input th:field="*{rows[__${i.index}__].batchNo}" aria-label="Lotto" autocomplete="off"
+              th:placeholder="${ret} ? 'come uscito' : 'automatico'"></td>
+          <td class="w-serial"><textarea class="serials" rows="1" th:field="*{rows[__${i.index}__].serialNo}" aria-label="Matricole"
+              placeholder="una per riga"></textarea></td>
+          <td><input th:field="*{rows[__${i.index}__].description}" maxlength="500" aria-label="Note di riga"></td>
+          <td class="w-x"><button class="row-x" type="button" aria-label="Togli la riga">×</button></td>
+        </tr>
+        </tbody>
+      </table>
+      <p th:unless="${ret}"><button class="btn btn-ghost" type="button" data-add-row="righe">+ Aggiungi una riga</button></p>
+      <p class="hint" th:if="${ret}">Togli le righe che non sono tornate o metti quantità 0.</p>
+      <datalist id="articoli">
+        <option th:each="it : ${itemOptions}" th:value="${it.itemCode()}" th:text="${it.itemName()}"></option>
+      </datalist>
+
+      <section class="card" th:unless="${ret}">
+        <h2>Trasporto</h2>
+        <div class="grid-3">
+          <label>Trasporto a cura del
+            <select th:field="*{transportBy}">
+              <option th:each="t : ${transportBy}" th:value="${t}" th:text="${t}">Mittente</option>
+            </select></label>
+          <label>Vettore <input th:field="*{carrier}" maxlength="140" placeholder="se a cura del vettore"></label>
+          <label>Porto <input th:field="*{freightTerms}" maxlength="40" placeholder="Franco, Assegnato"></label>
+          <label>Aspetto dei beni <input th:field="*{goodsAppearance}" maxlength="140" placeholder="es. scatole"></label>
+          <label>Colli <input type="number" min="0" th:field="*{packages}"></label>
+          <label>Peso lordo (kg) <input type="number" min="0" step="any" th:field="*{grossWeight}"></label>
+          <label>Peso netto (kg) <input type="number" min="0" step="any" th:field="*{netWeight}"></label>
+          <label>Inizio del trasporto <input type="datetime-local" th:field="*{transportStart}">
+            <span class="hint">Vuoto: all'emissione</span></label>
+        </div>
+        <h3 class="sub-title">Luogo di destinazione (se diverso dalla sede del cliente)</h3>
+        <div class="grid-3">
+          <label>Presso <input th:field="*{shipName}" maxlength="200"></label>
+          <label>Indirizzo <input th:field="*{shipAddress}" maxlength="200"></label>
+          <label>CAP <input th:field="*{shipPincode}" maxlength="10"></label>
+          <label>Comune <input th:field="*{shipCity}" maxlength="100"></label>
+          <label>Provincia <input th:field="*{shipProvince}" maxlength="2"></label>
+          <label>Nazione <input th:field="*{shipCountry}" maxlength="2" placeholder="IT"></label>
+        </div>
+      </section>
+
+      <label>Note <textarea th:field="*{remarks}" rows="2"></textarea></label>
+
+      <div class="form-foot">
+        <button class="btn btn-primary" type="submit" name="azione" value="emetti"
+                th:text="${ret} ? 'Salva e registra il reso' : 'Salva ed emetti il DDT'">Salva ed emetti</button>
+        <button class="btn" type="submit" name="azione" value="bozza">Salva come bozza</button>
+        <span class="hint" th:unless="${ret}">Emesso, prende il numero e la merce esce dal magazzino.</span>
+      </div>
+    </form>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('ddt')}"></aside>
+</div>
+</body>
+</html>

@@ -362,3 +362,27 @@ details[open] > summary { margin-bottom: 10px; }
 .totals td { text-align: right; padding: 4px 0; }
 .totals tr.grand th, .totals tr.grand td { font-weight: 600; color: var(--ink); border-top: 1px solid var(--rule-strong); padding-top: 8px; }
 .late { color: var(--danger); }
+
+/* ---------- vendite ---------- */
+.totals-row { display: flex; gap: 32px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.totals-row .totals { margin-left: auto; }
+.vat-summary { width: auto; min-width: 320px; margin: 12px 0 28px; }
+.doc-actions form.inline { display: flex; gap: 8px; align-items: center; }
+.doc-actions form.inline input { width: 200px; }
+.transport { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border: 1px solid var(--rule); margin: 16px 0 24px; }
+.transport div { padding: 8px 12px; border-left: 1px solid var(--rule); border-top: 1px solid var(--rule); }
+.transport div:nth-child(4n + 1) { border-left: 0; }
+.transport div:nth-child(-n + 4) { border-top: 0; }
+.transport dt { font-size: 12px; color: var(--soft); }
+.transport dd { margin: 2px 0 0; min-height: 1.3em; }
+.signatures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 40px; }
+.signatures div { border-top: 1px solid var(--rule-strong); padding-top: 6px; font-size: 12.5px; color: var(--soft); }
+.aging { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 0 32px; border-bottom: 1px solid var(--rule); }
+.aging .stat:nth-child(5) { border-left: 1px solid var(--rule); }
+@media (max-width: 900px) {
+  .transport, .aging { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .signatures { grid-template-columns: 1fr; }
+}
+@media print {
+  .signatures { display: grid; }
+}

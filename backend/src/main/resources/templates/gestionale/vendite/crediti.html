@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Crediti e incassi')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Crediti e incassi</h1>
+        <p class="muted">Quanto devono i clienti, per anzianità della scadenza; le fatture ancora da incassare una per una.</p>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <div class="stats">
+      <div class="stat"><span class="stat-value money" th:text="${@fmt.money(total)}">0</span>
+        <span class="stat-label">Da incassare</span></div>
+      <div class="stat" th:classappend="${overdue > 0} ? 'stat-warn'"><span class="stat-value money" th:text="${@fmt.money(overdue)}">0</span>
+        <span class="stat-label">Scaduto</span></div>
+      <div class="stat"><span class="stat-value" th:text="${rows.size()}">0</span>
+        <span class="stat-label">Documenti aperti</span></div>
+      <div class="stat"><span class="stat-value" th:text="${aging.size()}">0</span>
+        <span class="stat-label">Clienti con crediti</span></div>
+    </div>
+
+    <section class="card" th:unless="${aging.isEmpty()}">
+      <h2>Per anzianità</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Cliente</th><th class="num">Non scaduto</th><th class="num">1–30 gg</th><th class="num">31–60 gg</th>
+            <th class="num">61–90 gg</th><th class="num">Oltre 90 gg</th><th class="num">Totale</th></tr></thead>
+          <tbody>
+          <tr th:each="a : ${aging}">
+            <td><a th:href="@{/gestionale/crediti(cliente=${a.customer()})}" th:text="${a.customerName()}">cliente</a></td>
+            <td class="num" th:text="${a.notDue() != 0} ? ${@fmt.money(a.notDue())} : ''"></td>
+            <td class="num" th:text="${a.days30() != 0} ? ${@fmt.money(a.days30())} : ''"></td>
+            <td class="num minus" th:text="${a.days60() != 0} ? ${@fmt.money(a.days60())} : ''"></td>
+            <td class="num minus" th:text="${a.days90() != 0} ? ${@fmt.money(a.days90())} : ''"></td>
+            <td class="num minus" th:text="${a.over90() != 0} ? ${@fmt.money(a.over90())} : ''"></td>
+            <td class="num" th:text="${@fmt.money(a.total())}"></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <form class="filters" method="get" th:action="@{/gestionale/crediti}">
+      <label>Cliente
+        <select name="cliente" data-autosubmit>
+          <option value="">Tutti</option>
+          <option th:each="c : ${customerOptions}" th:value="${c.name()}" th:text="${c.customerName()}"
+                  th:selected="${c.name() == cliente}">cliente</option>
+        </select>
+      </label>
+      <button class="btn" type="submit">Filtra</button>
+    </form>
+
+    <p class="muted" th:if="${rows.isEmpty()}">Nessun credito aperto.</p>
+    <div class="table-wrap" th:unless="${rows.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Documento</th><th>Cliente</th><th>Data</th><th>Scadenza</th><th class="num">Totale</th>
+          <th class="num">Da incassare</th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${rows}">
+          <td><a th:href="@{/gestionale/fatture-clienti/{n}(n=${r.name()})}" th:text="${r.name()}">FT</a>
+            <span class="muted small" th:text="${@fmt.docType(r.documentType())}"></span></td>
+          <td th:text="${r.customerName()}"></td>
+          <td th:text="${@fmt.date(r.postingDate())}"></td>
+          <td th:classappend="${r.daysOverdue() > 0} ? 'late'"><span th:text="${@fmt.date(r.dueDate())}"></span>
+            <span class="small" th:if="${r.daysOverdue() > 0}" th:text="'da ' + ${r.daysOverdue()} + ' gg'"></span></td>
+          <td class="num" th:text="${@fmt.money(r.grandTotal())}"></td>
+          <td class="num" th:classappend="${r.outstandingAmount() < 0} ? 'minus'" th:text="${@fmt.money(r.outstandingAmount())}"></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="hint">Un importo negativo è un credito del cliente (per esempio dopo una nota di credito su una fattura già pagata):
+      registralo come rimborso, cioè un incasso negativo.</p>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('crediti')}"></aside>
+</div>
+</body>
+</html>

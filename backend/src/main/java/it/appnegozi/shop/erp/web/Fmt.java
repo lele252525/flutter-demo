@@ -310,4 +310,113 @@ public class Fmt {
     public String pct(double value) {
         return qty(Math.round(value * 10) / 10.0) + " %";
     }
+
+    // ---------- vendite ----------
+
+    /** Stato dell'offerta (con "scaduta" calcolata). */
+    public String qtnStatus(String status, boolean expired) {
+        if (expired) return "Scaduta";
+        return switch (status == null ? "" : status) {
+            case "Draft" -> "Bozza";
+            case "Open" -> "Inviata";
+            case "Ordered" -> "Accettata";
+            case "Lost" -> "Rifiutata";
+            default -> status;
+        };
+    }
+
+    public String qtnStatusClass(String status, boolean expired) {
+        if (expired) return "badge badge-off";
+        return switch (status == null ? "" : status) {
+            case "Ordered" -> "badge badge-ok";
+            case "Lost" -> "badge badge-off";
+            case "Open" -> "badge";
+            default -> "badge badge-warn";
+        };
+    }
+
+    /** Stato dell'ordine del cliente. */
+    public String soStatus(String status) {
+        return switch (status == null ? "" : status) {
+            case "Draft" -> "Bozza";
+            case "To Deliver and Bill" -> "Da consegnare";
+            case "To Deliver" -> "Da consegnare (fatturato)";
+            case "To Bill" -> "Da fatturare";
+            case "Completed" -> "Evaso";
+            case "Closed" -> "Chiuso";
+            case "Cancelled" -> "Annullato";
+            default -> status;
+        };
+    }
+
+    public String soStatusClass(String status) {
+        return switch (status == null ? "" : status) {
+            case "Completed", "Closed" -> "badge badge-ok";
+            case "Cancelled" -> "badge badge-off";
+            case "Draft" -> "badge badge-warn";
+            default -> "badge";
+        };
+    }
+
+    /** Stato del DDT. */
+    public String dnStatus(String status) {
+        return switch (status == null ? "" : status) {
+            case "Draft" -> "Bozza";
+            case "To Bill" -> "Da fatturare";
+            case "Completed" -> "Chiuso";
+            case "Cancelled" -> "Annullato";
+            default -> status;
+        };
+    }
+
+    public String dnStatusClass(String status) {
+        return switch (status == null ? "" : status) {
+            case "Completed" -> "badge badge-ok";
+            case "Cancelled" -> "badge badge-off";
+            case "To Bill" -> "badge";
+            default -> "badge badge-warn";
+        };
+    }
+
+    /** Stato della fattura al cliente: bozza, annullata, oppure lo stato dell'incasso. */
+    public String siStatus(String status, String paymentStatus) {
+        if (!"Submitted".equals(status)) return "Draft".equals(status) ? "Bozza" : "Annullata";
+        return switch (paymentStatus == null ? "" : paymentStatus) {
+            case "unpaid" -> "Da incassare";
+            case "partly_paid" -> "Incassata in parte";
+            case "paid" -> "Incassata";
+            case "overdue" -> "Scaduta";
+            case "credit" -> "Da rimborsare";
+            default -> "Emessa";
+        };
+    }
+
+    public String siStatusClass(String status, String paymentStatus) {
+        if ("Cancelled".equals(status)) return "badge badge-off";
+        if (!"Submitted".equals(status)) return "badge badge-warn";
+        return switch (paymentStatus == null ? "" : paymentStatus) {
+            case "paid" -> "badge badge-ok";
+            case "overdue", "credit" -> "badge badge-off";
+            default -> "badge";
+        };
+    }
+
+    /** TD01, TD24, TD04. */
+    public String docType(String type) {
+        return it.appnegozi.shop.erp.selling.SalesInvoice.label(type == null ? "" : type);
+    }
+
+    /** MP05 → "Bonifico". */
+    public String paymentMode(String code) {
+        return it.appnegozi.shop.erp.selling.Customer.PAYMENT_MODES.getOrDefault(code, code);
+    }
+
+    /** "B-1=5;A-2=1" → "B-1 (5), A-2 (1)". */
+    public String batches(String detail) {
+        if (detail == null || detail.isBlank()) return "";
+        StringBuilder b = new StringBuilder();
+        it.appnegozi.shop.erp.selling.SalesStock.parseBatches(detail).forEach((k, v) ->
+                b.append(b.isEmpty() ? "" : ", ").append(k).append(" (").append(qty(v)).append(')'));
+        return b.toString();
+    }
 }

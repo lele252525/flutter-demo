@@ -506,4 +506,151 @@ class GestionaleWebTest {
         }
         assertThat(page("/gestionale/analisi-acquisti?dal=2020-01-01&al=2030-12-31")).contains("Torrefazione Rossi", "ACQ-1");
     }
+
+    /** Partita IVA italiana valida (cifra di controllo) diversa a ogni chiamata. */
+    static String validVat() {
+        String base = String.format("%010d", (long) (Math.random() * 9_000_000_000L) + 1_000_000_000L);
+        int sum = 0;
+        for (int i = 0; i < 10; i++) {
+            int d = base.charAt(i) - '0';
+            if (i % 2 == 1) {
+                d *= 2;
+                if (d > 9) d -= 9;
+            }
+            sum += d;
+        }
+        return base + (10 - sum % 10) % 10;
+    }
+
+    static String find(String body, String regex) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(regex).matcher(body);
+        assertThat(m.find()).as(regex).isTrue();
+        return m.group(1);
+    }
+
+    @Test
+    void venditeDalGestionale() throws Exception {
+        newItem("VEN-1", null);
+        mvc.perform(as("STAFF", post("/gestionale/movimenti/nuovo")).with(csrf())
+                        .param("purpose", "Material Receipt").param("toWarehouse", "Negozio")
+                        .param("rows[0].item", "VEN-1").param("rows[0].qty", "10").param("rows[0].rate", "2")
+                        .param("azione", "conferma"))
+                .andExpect(status().is3xxRedirection());
+
+        // dati dell'azienda (solo il titolare): senza, le fatture non si emettono
+        mvc.perform(as("STAFF", post("/gestionale/impostazioni/azienda")).with(csrf()).param("companyName", "X"))
+                .andExpect(status().isForbidden());
+        assertThat(page("/gestionale/fatture-clienti")).contains("mancano i dati dell&#39;azienda");
+        mvc.perform(as("OWNER", post("/gestionale/impostazioni/azienda")).with(csrf())
+                        .param("companyName", "Bottega di prova Srl").param("taxId", validVat()).param("taxRegime", "RF01")
+                        .param("addressLine", "Via Roma 1").param("pincode", "20121").param("city", "Milano")
+                        .param("province", "MI").param("country", "IT").param("iban", "IT60X0542811101000000123456"))
+                .andExpect(redirectedUrl("/gestionale/impostazioni#azienda"));
+        assertThat(page("/gestionale/impostazioni")).contains("Dati dell'azienda", "Bottega di prova Srl", "Tolleranza sul consegnato");
+
+        // cliente dal modulo del commesso
+        String cust = mvc.perform(as("STAFF", post("/gestionale/clienti/nuovo")).with(csrf())
+                        .param("customerName", "Studio Verdi Snc").param("country", "IT").param("taxId", validVat())
+                        .param("addressLine", "Via Dante 3").param("pincode", "24121").param("city", "Bergamo")
+                        .param("province", "bg").param("sdiCode", "M5UXCR1").param("paymentDays", "30")
+                        .param("paymentEndOfMonth", "true").param("paymentMode", "MP05").param("discountPct", "5"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(cust).startsWith("/gestionale/clienti/CLI-");
+        String code = cust.substring(cust.lastIndexOf('/') + 1);
+        assertThat(page(cust)).contains("Studio Verdi Snc", "M5UXCR1", "30 gg data fattura fine mese", "Nuovo ordine");
+
+        // offerta accettata: diventa l'ordine in bozza
+        String qtn = mvc.perform(as("STAFF", post("/gestionale/offerte/nuova")).with(csrf())
+                        .param("customer", code).param("rows[0].item", "VEN-1").param("rows[0].qty", "6"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(qtn).startsWith("/gestionale/offerte/SAL-QTN-");
+        // 6 × 3,50 = 21 − 5 % = 19,95 + IVA 22 % 4,39 = 24,34
+        assertThat(page(qtn)).contains("Bozza", "19,95 €", "24,34 €", "Accettata: crea l'ordine");
+        String order = mvc.perform(as("STAFF", post(qtn + "/ordine")).with(csrf()))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(order).startsWith("/gestionale/ordini-clienti/SAL-ORD-");
+        mvc.perform(as("STAFF", post(order + "/conferma")).with(csrf())).andExpect(redirectedUrl(order));
+        assertThat(page(order)).contains("Da consegnare", "Prepara il DDT", "24,34 €");
+        assertThat(page("/gestionale/ordini-clienti?vista=righe")).contains(order.substring(order.lastIndexOf('/') + 1));
+        assertThat(page("/gestionale/disponibilita")).contains("VEN-1");
+
+        // DDT dall'ordine: se ne consegnano 4, con colli e vettore
+        String ddtForm = mvc.perform(as("STAFF", post(order + "/ddt")).with(csrf()))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(ddtForm).startsWith("/gestionale/ddt/BOZZA-DDT-").endsWith("/modifica");
+        String form = page(ddtForm);
+        assertThat(form).contains("ordinati 6 Pz", "Trasporto");
+        String soDetail = find(form, "name=\"rows\\[0\\]\\.soDetail\" value=\"([0-9a-f-]{36})\"");
+        String ddt = mvc.perform(as("STAFF", post(ddtForm)).with(csrf())
+                        .param("customer", code).param("transportReason", "Vendita").param("transportBy", "Vettore")
+                        .param("carrier", "Corriere Espresso").param("packages", "2").param("grossWeight", "3.5")
+                        .param("rows[0].item", "VEN-1").param("rows[0].qty", "4").param("rows[0].soDetail", soDetail)
+                        .param("azione", "emetti"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(ddt).startsWith("/gestionale/ddt/DDT-");
+        String ddtName = ddt.substring(ddt.lastIndexOf('/') + 1);
+        assertThat(page(ddt)).contains("DDT n. " + ddtName, "Da fatturare", "Corriere Espresso", "Firma del vettore",
+                "Reso del cliente", "MAT-STE-");
+        assertThat(page(order)).contains(ddtName);
+
+        // il commesso non vede fatture, crediti e analisi
+        for (String url : List.of("/gestionale/fatture-clienti", "/gestionale/crediti", "/gestionale/analisi-vendite",
+                "/gestionale/fatture-clienti/nuova")) {
+            mvc.perform(as("STAFF", get(url))).andExpect(status().isForbidden());
+        }
+
+        // fattura differita dal DDT, emessa, file XML e incasso
+        assertThat(page("/gestionale/fatture-clienti")).contains("DDT da fatturare", ddtName);
+        // il mese proposto per la differita è quello del DDT, non il mese scorso
+        assertThat(page("/gestionale/fatture-clienti")).contains("name=\"mese\" value=\"" + java.time.YearMonth.now() + "\"");
+        String draft = mvc.perform(as("OWNER", post("/gestionale/fatture-clienti/da-ddt")).with(csrf()).param("ddt", ddtName))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(draft).startsWith("/gestionale/fatture-clienti/BOZZA-FT-");
+        assertThat(page(draft)).contains("Fattura differita in bozza", "DDT " + ddtName);
+        assertThat(page(draft + "/modifica")).contains("Fattura differita: le righe vengono dai DDT");
+        String inv = mvc.perform(as("OWNER", post(draft + "/emetti")).with(csrf()))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(inv).startsWith("/gestionale/fatture-clienti/FT-");
+        // 4 × 3,50 − 5 % = 13,30 + IVA 2,93 = 16,23
+        assertThat(page(inv)).contains("Fattura differita n. ", "Da incassare", "16,23 €", "Scarica l'XML per lo SDI",
+                "Registra l'incasso");
+        String xml = mvc.perform(as("OWNER", get(inv + "/xml"))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(xml).contains("FatturaElettronica", "TD24", "M5UXCR1", "DatiDDT");
+        mvc.perform(as("OWNER", post(inv + "/incassi")).with(csrf()).param("importo", "16,23").param("modo", "Bonifico"))
+                .andExpect(redirectedUrl(inv + "#incassi"));
+        assertThat(page(inv)).contains("Incassata", "Bonifico");
+        mvc.perform(as("OWNER", post(inv + "/inviata")).with(csrf())).andExpect(redirectedUrl(inv));
+        assertThat(page(inv)).contains("inviata allo SDI il", "Nota di credito");
+        String nc = mvc.perform(as("OWNER", post(inv + "/nota-credito")).with(csrf()))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(nc).startsWith("/gestionale/fatture-clienti/BOZZA-FT-").endsWith("/modifica");
+        assertThat(page(nc)).contains("Nota di credito della fattura", "lascia solo le righe");
+        mvc.perform(as("OWNER", post(nc.replace("/modifica", "/elimina"))).with(csrf()))
+                .andExpect(redirectedUrl("/gestionale/fatture-clienti"));
+        assertThat(page(ddt)).contains("Chiuso");
+        assertThat(page("/gestionale/analisi-vendite?dal=2020-01-01&al=2030-12-31")).contains("Studio Verdi Snc", "13,30 €");
+
+        // reso di 1 pezzo dal DDT
+        String ret = mvc.perform(as("STAFF", post(ddt + "/reso")).with(csrf()))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(ret).startsWith("/gestionale/ddt/").endsWith("/modifica");
+        String retForm = page(ret);
+        assertThat(retForm).contains("Reso del cliente", "consegnati 4 Pz");
+        String returnOf = find(retForm, "name=\"rows\\[0\\]\\.returnOf\" value=\"([0-9a-f-]{36})\"");
+        String retDone = mvc.perform(as("STAFF", post(ret)).with(csrf())
+                        .param("customer", code).param("rows[0].item", "VEN-1").param("rows[0].qty", "1")
+                        .param("rows[0].returnOf", returnOf).param("azione", "emetti"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(page(retDone)).contains("Reso ", "Reso da");
+
+        for (String url : List.of("/gestionale/clienti", "/gestionale/clienti?tutti=true", "/gestionale/clienti/nuovo",
+                cust + "/modifica", "/gestionale/offerte", "/gestionale/offerte?stato=expired", "/gestionale/offerte/nuova",
+                "/gestionale/ordini-clienti", "/gestionale/ordini-clienti?stato=late", "/gestionale/ordini-clienti/nuovo",
+                "/gestionale/ddt", "/gestionale/ddt?stato=returns", "/gestionale/ddt/nuovo",
+                "/gestionale/fatture-clienti?stato=unpaid", "/gestionale/fatture-clienti?tipo=TD04",
+                "/gestionale/fatture-clienti/nuova", "/gestionale/crediti", "/gestionale/analisi-vendite")) {
+            assertThat(page(url)).as(url).contains("Bottega di prova", "Ordini dei clienti");
+        }
+    }
 }

@@ -111,7 +111,22 @@ Dal pulsante **Acquisti** (il camion in alto nel Magazzino):
 Fatture, pagamenti, resi e anagrafiche si gestiscono nel gestionale web; anche gli articoli con
 numeri di serie da scrivere a mano si ricevono da lì (l'app lo segnala sulla riga).
 
+Dal pulsante **Vendite** (la cassa in alto nel Magazzino):
+
+- **Ordini** dei clienti con i filtri Da consegnare, In ritardo, Bozze e Tutti; la scheda mostra
+  consegnato e giacenza riga per riga (in rosso se non basta) e la bozza si conferma da lì;
+- **Prepara e spedisci**: le quantità partono da quello che manca, fermandosi alla giacenza;
+  "Azzera e conta" le porta a zero per prelevare con + / − o con lo scanner. Sotto si sceglie chi
+  fa il trasporto (mittente, destinatario o vettore), colli, peso e aspetto dei beni. Confermato,
+  il DDT prende il numero e la merce esce dal magazzino (prima i lotti che scadono prima);
+- **DDT**: elenco con i filtri Da fatturare, Bozze e Resi, e scheda con trasporto e lotti usciti;
+- **Clienti**: ricerca e scheda con condizioni di vendita, ordini e ultimi DDT.
+
+Offerte, fatture, incassi, resi dei clienti e articoli con numeri di serie si gestiscono nel
+gestionale web.
+
 Senza server (`flutter run` semplice) usa un magazzino finto in memoria, con una distinta finta
 (occhiale da vista = montatura + 2 lenti + montaggio) e due fornitori finti con tre ordini
-(uno in ritardo, uno da ricevere, una bozza) che muovono davvero le giacenze finte.
+(uno in ritardo, uno da ricevere, una bozza) che muovono davvero le giacenze finte, e tre clienti
+finti con tre ordini (uno in ritardo, uno da consegnare, una bozza) da spedire.
 

@@ -913,4 +913,274 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get serialsOnWeb =>
       'Ha numeri di serie da scrivere: ricevilo dal gestionale web.';
+
+  @override
+  String get selling => 'Vendite';
+
+  @override
+  String get salesOrdersTab => 'Ordini';
+
+  @override
+  String get deliveryNotesTab => 'DDT';
+
+  @override
+  String get customersTab => 'Clienti';
+
+  @override
+  String get filterToDeliver => 'Da consegnare';
+
+  @override
+  String get noSalesOrders => 'Nessun ordine dei clienti';
+
+  @override
+  String get soStatusDraft => 'Bozza';
+
+  @override
+  String get soStatusToDeliver => 'Da consegnare';
+
+  @override
+  String get soStatusToDeliverBilled => 'Da consegnare (fatturato)';
+
+  @override
+  String get soStatusToBill => 'Da fatturare';
+
+  @override
+  String get soStatusCompleted => 'Evaso';
+
+  @override
+  String get soStatusClosed => 'Chiuso';
+
+  @override
+  String get soStatusCancelled => 'Annullato';
+
+  @override
+  String get dnStatusDraft => 'Bozza';
+
+  @override
+  String get dnStatusToBill => 'Da fatturare';
+
+  @override
+  String get dnStatusCompleted => 'Fatturato';
+
+  @override
+  String get dnStatusCancelled => 'Annullato';
+
+  @override
+  String get dnFilterReturns => 'Resi';
+
+  @override
+  String get noDeliveryNotes => 'Nessun DDT';
+
+  @override
+  String deliveredPercent(String percent) {
+    return 'consegnato $percent %';
+  }
+
+  @override
+  String get returnBadge => 'reso';
+
+  @override
+  String packagesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count colli',
+      one: '1 collo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get searchCustomers => 'Cerca cliente, partita IVA, città';
+
+  @override
+  String get noCustomers => 'Nessun cliente. Si aggiungono dal gestionale web.';
+
+  @override
+  String toDeliverCount(int count) {
+    return '$count da consegnare';
+  }
+
+  @override
+  String get confirmSalesOrder => 'Conferma l\'ordine';
+
+  @override
+  String get confirmSalesOrderMessage =>
+      'Confermato, l\'ordine impegna la merce per il cliente: la disponibilità la toglie già.';
+
+  @override
+  String salesOrderConfirmed(String name) {
+    return 'Ordine $name confermato';
+  }
+
+  @override
+  String get shipGoods => 'Prepara e spedisci';
+
+  @override
+  String get customerLabel => 'Cliente';
+
+  @override
+  String get draftSalesOrderNote =>
+      'È una bozza: confermala quando il cliente conferma l\'ordine.';
+
+  @override
+  String get lateSalesOrderNote =>
+      'La data di consegna è passata: il cliente aspetta la merce.';
+
+  @override
+  String get requestedDelivery => 'Consegna richiesta';
+
+  @override
+  String get deliveredLabel => 'Consegnato';
+
+  @override
+  String get customerReference => 'Vostro riferimento';
+
+  @override
+  String deliveredOf(String delivered, String qty) {
+    return 'consegnati $delivered di $qty';
+  }
+
+  @override
+  String get sellingOnWeb =>
+      'Offerte, fatture e incassi si gestiscono dal gestionale web.';
+
+  @override
+  String alreadyPicked(String name) {
+    return '$name: già prelevato tutto quello che manca';
+  }
+
+  @override
+  String get confirmShipment => 'Emetti il DDT';
+
+  @override
+  String get confirmShipmentMessage =>
+      'Il DDT prende il numero e la merce esce dal magazzino. Escono per primi i lotti che scadono prima.';
+
+  @override
+  String goodsShipped(String name) {
+    return 'DDT $name emesso';
+  }
+
+  @override
+  String get nothingToShip => 'Niente da consegnare per quest\'ordine.';
+
+  @override
+  String serialsShipOnWeb(String name) {
+    return '$name ha numeri di serie da indicare: spediscilo dal gestionale web.';
+  }
+
+  @override
+  String get allToShip => 'Tutto quello che manca';
+
+  @override
+  String pendingToDeliver(String qty) {
+    return 'da consegnare $qty';
+  }
+
+  @override
+  String get transportSection => 'Trasporto';
+
+  @override
+  String get transportByLabel => 'Trasporto a cura del';
+
+  @override
+  String get transportBySender => 'Mittente';
+
+  @override
+  String get transportByRecipient => 'Destinatario';
+
+  @override
+  String get transportByCarrier => 'Vettore';
+
+  @override
+  String get carrierLabel => 'Vettore';
+
+  @override
+  String get packagesLabel => 'Colli';
+
+  @override
+  String get grossWeightLabel => 'Peso lordo (kg)';
+
+  @override
+  String get goodsAppearanceLabel => 'Aspetto dei beni';
+
+  @override
+  String get goodsAppearanceHint => 'es. scatole, buste';
+
+  @override
+  String get shipHint =>
+      'Se la giacenza non basta, la quantità proposta si ferma a quella disponibile. Stampa, resi e fattura sono nel gestionale web.';
+
+  @override
+  String get deliveryNoteOnWeb =>
+      'Stampa, reso del cliente e fattura si fanno dal gestionale web.';
+
+  @override
+  String deliveryNoteNumber(String name) {
+    return 'DDT n. $name';
+  }
+
+  @override
+  String get deliveryNoteDraft => 'DDT in bozza';
+
+  @override
+  String returnOf(String name) {
+    return 'reso del $name';
+  }
+
+  @override
+  String get transportReasonLabel => 'Causale';
+
+  @override
+  String get shippedGoods => 'Merce spedita';
+
+  @override
+  String batchesUsed(String batches) {
+    return 'lotti $batches';
+  }
+
+  @override
+  String returnedQty(String qty) {
+    return 'reso $qty';
+  }
+
+  @override
+  String stockEntryRef(String name) {
+    return 'Movimento di magazzino $name';
+  }
+
+  @override
+  String vatNumber(String value) {
+    return 'P. IVA $value';
+  }
+
+  @override
+  String fiscalCodeShort(String value) {
+    return 'C.F. $value';
+  }
+
+  @override
+  String get discountLabel => 'Sconto';
+
+  @override
+  String get priceListLabel => 'Listino';
+
+  @override
+  String get sdiCodeLabel => 'Codice SDI';
+
+  @override
+  String get phoneLabel => 'Telefono';
+
+  @override
+  String get pecLabel => 'PEC';
+
+  @override
+  String get contactPersonLabel => 'Referente';
+
+  @override
+  String get customerOrders => 'Ordini';
+
+  @override
+  String get recentDeliveryNotes => 'Ultimi DDT';
 }

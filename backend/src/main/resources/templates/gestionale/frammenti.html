@@ -31,6 +31,16 @@
     <a class="sub" th:href="@{/gestionale/produzione}" th:classappend="${attivo == 'produzione'} ? 'active'">Ordini di produzione</a>
     <a class="sub" th:href="@{/gestionale/piano}" th:classappend="${attivo == 'piano'} ? 'active'">Piano dei fabbisogni</a>
     <a class="sub" th:href="@{/gestionale/centri-lavoro}" th:classappend="${attivo == 'centri'} ? 'active'">Centri di lavoro</a>
+    <span class="nav-head">Vendite</span>
+    <a class="sub" th:href="@{/gestionale/clienti}" th:classappend="${attivo == 'clienti'} ? 'active'">Clienti</a>
+    <a class="sub" th:href="@{/gestionale/offerte}" th:classappend="${attivo == 'offerte'} ? 'active'">Offerte</a>
+    <a class="sub" th:href="@{/gestionale/ordini-clienti}" th:classappend="${attivo == 'ordini-clienti'} ? 'active'">Ordini dei clienti</a>
+    <a class="sub" th:href="@{/gestionale/ddt}" th:classappend="${attivo == 'ddt'} ? 'active'">DDT e resi</a>
+    <th:block th:if="${user.isOwner()}">
+      <a class="sub" th:href="@{/gestionale/fatture-clienti}" th:classappend="${attivo == 'fatture-clienti'} ? 'active'">Fatture ai clienti</a>
+      <a class="sub" th:href="@{/gestionale/crediti}" th:classappend="${attivo == 'crediti'} ? 'active'">Crediti e incassi</a>
+      <a class="sub" th:href="@{/gestionale/analisi-vendite}" th:classappend="${attivo == 'analisi-vendite'} ? 'active'">Analisi vendite</a>
+    </th:block>
     <span class="nav-head">Acquisti</span>
     <a class="sub" th:href="@{/gestionale/fornitori}" th:classappend="${attivo == 'fornitori'} ? 'active'">Fornitori</a>
     <a class="sub" th:href="@{/gestionale/ordini-fornitori}" th:classappend="${attivo == 'ordini-fornitori'} ? 'active'">Ordini ai fornitori</a>

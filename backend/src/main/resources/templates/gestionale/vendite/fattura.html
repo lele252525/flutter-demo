@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${i.name()})}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="@{/gestionale/fatture-clienti}">← Fatture ai clienti</a></p>
+        <h1 th:text="${i.documentLabel()} + (${i.numbered()} ? ' n. ' + ${i.name()} : ' in bozza')">Fattura</h1>
+        <p><span th:class="${@fmt.siStatusClass(i.status(), paymentStatus)}" th:text="${@fmt.siStatus(i.status(), paymentStatus)}">stato</span>
+          <span class="badge badge-ok no-print" th:if="${i.sdiSentOn()}"
+                th:text="'inviata allo SDI il ' + ${#temporals.format(i.sdiSentOn(), 'dd/MM/yyyy')}">inviata</span>
+          <span class="muted small" th:if="${i.returnAgainst()}">
+            storna <a th:href="@{/gestionale/fatture-clienti/{n}(n=${i.returnAgainst()})}" th:text="${i.returnAgainst()}"></a></span></p>
+      </div>
+      <div class="doc-actions">
+        <th:block th:if="${i.draft()}">
+          <a class="btn" th:href="@{/gestionale/fatture-clienti/{n}/modifica(n=${i.name()})}">Modifica</a>
+          <form th:action="@{/gestionale/fatture-clienti/{n}/emetti(n=${i.name()})}" method="post"
+                data-confirm="Emettere il documento? Prende il numero e non si modifica più (si riapre solo se non è stato inviato allo SDI).">
+            <button class="btn btn-primary" type="submit">Emetti</button>
+          </form>
+          <form th:unless="${i.numbered()}" th:action="@{/gestionale/fatture-clienti/{n}/elimina(n=${i.name()})}" method="post"
+                data-confirm="Eliminare la bozza?">
+            <button class="btn btn-danger" type="submit">Elimina</button>
+          </form>
+        </th:block>
+        <th:block th:if="${i.submitted()}">
+          <a class="btn btn-primary" th:href="@{/gestionale/fatture-clienti/{n}/xml(n=${i.name()})}">Scarica l'XML per lo SDI</a>
+          <form th:unless="${i.sdiSentOn()}" th:action="@{/gestionale/fatture-clienti/{n}/inviata(n=${i.name()})}" method="post"
+                data-confirm="Segnare come inviata allo SDI? Da quel momento si corregge solo con una nota di credito.">
+            <button class="btn" type="submit">Segna come inviata</button>
+          </form>
+          <form th:if="${i.sdiSentOn()}" th:action="@{/gestionale/fatture-clienti/{n}/inviata(n=${i.name()})}" method="post"
+                data-confirm="Togliere il segno di invio? Fallo solo se lo SDI l'ha scartata.">
+            <input type="hidden" name="inviata" value="false">
+            <button class="btn" type="submit">Scartata dallo SDI</button>
+          </form>
+          <form th:unless="${i.creditNote()}" th:action="@{/gestionale/fatture-clienti/{n}/nota-credito(n=${i.name()})}" method="post">
+            <button class="btn" type="submit">Nota di credito</button>
+          </form>
+        </th:block>
+        <button class="btn" type="button" data-print>Stampa</button>
+        <th:block th:if="${i.submitted() and i.sdiSentOn() == null}">
+          <form th:action="@{/gestionale/fatture-clienti/{n}/riapri(n=${i.name()})}" method="post"
+                data-confirm="Riaprire il documento in bozza? Tiene il suo numero.">
+            <button class="btn" type="submit">Riapri</button>
+          </form>
+          <form th:action="@{/gestionale/fatture-clienti/{n}/annulla(n=${i.name()})}" method="post"
+                data-confirm="Annullare il documento? Il numero resta nella numerazione come annullato.">
+            <button class="btn btn-danger" type="submit">Annulla</button>
+          </form>
+        </th:block>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+    <p class="alert no-print" th:if="${i.draft() and !i.numbered()}">È una bozza: il numero arriva quando la emetti.</p>
+
+    <div class="party">
+      <div>
+        <p class="muted small">Cedente</p>
+        <p><strong th:text="${company.companyName()} ?: ${user.tenantName}">Negozio</strong></p>
+        <p th:if="${company.addressLine()}" th:text="${company.addressLine()}"></p>
+        <p th:text="${#strings.trim((company.pincode() ?: '') + ' ' + (company.city() ?: '') + (company.province() != null ? ' (' + company.province() + ')' : ''))}"></p>
+        <p th:if="${company.taxId()}" th:text="'P. IVA ' + ${company.taxId()}"></p>
+        <p th:if="${company.reaNumber()}" th:text="'REA ' + ${company.reaOffice()} + ' ' + ${company.reaNumber()}"></p>
+      </div>
+      <div>
+        <p class="muted small">Cliente</p>
+        <p><a th:href="@{/gestionale/clienti/{n}(n=${c.name()})}"><strong th:text="${c.customerName()}">cliente</strong></a></p>
+        <p th:if="${c.addressLine()}" th:text="${c.addressLine()}"></p>
+        <p th:text="${c.place()}"></p>
+        <p th:if="${c.taxId()}" th:text="'P. IVA ' + ${c.taxId()}"></p>
+        <p th:if="${c.fiscalCode()}" th:text="'C.F. ' + ${c.fiscalCode()}"></p>
+        <p class="small" th:text="'Codice SDI ' + ${c.sdiCode()} + (${c.pec()} ? ' · PEC ' + ${c.pec()} : '')"></p>
+      </div>
+      <dl class="facts">
+        <div><dt>Data</dt><dd th:text="${@fmt.date(i.postingDate())}">data</dd></div>
+        <div><dt>Tipo</dt><dd th:text="${i.documentType()} + ' · ' + ${i.documentLabel()}">TD01</dd></div>
+        <div th:unless="${i.creditNote()}"><dt>Scadenza</dt><dd th:text="${@fmt.date(i.dueDate())}">data</dd></div>
+        <div th:unless="${i.creditNote()}"><dt>Pagamento</dt><dd th:text="${@fmt.paymentMode(i.paymentMode())}">Bonifico</dd></div>
+        <div th:if="${i.customerPo()}"><dt>Vostro ordine</dt><dd th:text="${i.customerPo()}"></dd></div>
+        <div th:if="${i.updateStock()}" class="no-print"><dt>Magazzino</dt><dd th:text="'scarica da ' + ${i.setWarehouse()}"></dd></div>
+      </dl>
+    </div>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Descrizione</th><th class="num">Quantità</th><th class="num">Prezzo</th><th class="num">Sconto</th>
+          <th class="num">IVA</th><th class="num">Importo</th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${i.items()}">
+          <td><span th:text="${r.description()}">descrizione</span>
+            <div class="muted small" th:if="${r.itemCode()}" th:text="${r.itemCode()}">codice</div>
+            <div class="muted small" th:if="${r.deliveryNote()}"
+                 th:text="'DDT ' + ${r.deliveryNote()} + ' del ' + ${@fmt.date(r.ddtDate())}"></div>
+            <div class="muted small" th:if="${r.batchDetail()}" th:text="'Lotti ' + ${@fmt.batches(r.batchDetail())}"></div></td>
+          <td class="num" th:text="${@fmt.qty(r.qty())} + ' ' + ${r.uom()}">1</td>
+          <td class="num" th:text="${@fmt.rate(r.rate())}">0</td>
+          <td class="num" th:text="${r.discountPct() > 0} ? ${@fmt.pct(r.discountPct())} : ''"></td>
+          <td class="num" th:text="${r.vatNature()} ?: ${@fmt.pct(r.vatRate())}">22 %</td>
+          <td class="num" th:text="${@fmt.money(r.amount())}">0</td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+    <th:block th:replace="~{gestionale/vendite/righe :: totali(${i.vatSummary()}, ${i.netTotal()}, ${i.totalTaxes()}, ${i.grandTotal()})}"></th:block>
+    <p class="small" th:if="${i.stampDuty() > 0}"
+       th:text="'Imposta di bollo assolta in modo virtuale: ' + ${@fmt.money(i.stampDuty())} + ' (art. 15 DPR 642/72).'"></p>
+    <p th:if="${i.remarks()}" th:text="${i.remarks()}"></p>
+    <p class="small print-only" th:if="${!i.creditNote() and company.iban() != null and i.paymentMode() == 'MP05'}"
+       th:text="'Bonifico su IBAN ' + ${company.iban()}"></p>
+
+    <section class="card no-print" th:if="${i.submitted() and !i.creditNote()}" id="incassi">
+      <h2>Incassi</h2>
+      <dl class="facts">
+        <div><dt>Totale</dt><dd th:text="${@fmt.money(i.grandTotal())}"></dd></div>
+        <div><dt>Incassato</dt><dd th:text="${@fmt.money(i.paidAmount())}"></dd></div>
+        <div th:unless="${creditNotes.isEmpty()}"><dt>Note di credito</dt>
+          <dd th:text="${@fmt.money(i.grandTotal() - i.paidAmount() - i.outstandingAmount())}"></dd></div>
+        <div><dt th:text="${i.outstandingAmount() < 0} ? 'Da restituire' : 'Da incassare'">Da incassare</dt>
+          <dd th:classappend="${paymentStatus == 'overdue'} ? 'late'" th:text="${@fmt.money(i.outstandingAmount())}"></dd></div>
+      </dl>
+      <div class="table-wrap" th:unless="${i.payments().isEmpty()}">
+        <table class="table">
+          <thead><tr><th>Data</th><th>Modo</th><th>Riferimento</th><th class="num">Importo</th><th class="w-x"></th></tr></thead>
+          <tbody>
+          <tr th:each="p : ${i.payments()}">
+            <td th:text="${@fmt.date(p.paymentDate())}"></td>
+            <td th:text="${p.modeOfPayment()}"></td>
+            <td th:text="${p.reference()}"></td>
+            <td class="num" th:classappend="${p.amount() < 0} ? 'minus'" th:text="${@fmt.money(p.amount())}"></td>
+            <td class="w-x"><form th:action="@{/gestionale/incassi/{p}/elimina(p=${p.name()})}" method="post" data-confirm="Eliminare l'incasso?">
+              <input type="hidden" name="fattura" th:value="${i.name()}">
+              <button class="row-x" type="submit" aria-label="Elimina l'incasso">×</button></form></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <form class="inline-form" method="post" th:action="@{/gestionale/fatture-clienti/{n}/incassi(n=${i.name()})}"
+            th:if="${i.outstandingAmount() > 0.005 or i.outstandingAmount() < -0.005}">
+        <label>Importo (€) <input name="importo" inputmode="decimal" required
+               th:value="${@fmt.input(i.outstandingAmount())}">
+          <span class="hint" th:if="${i.outstandingAmount() < 0}">Negativo: rimborso al cliente</span></label>
+        <label>Data <input type="date" name="data" th:value="${today}"></label>
+        <label>Modo
+          <select name="modo">
+            <option th:each="m : ${paymentModes}" th:value="${m}" th:text="${m}">Bonifico</option>
+          </select></label>
+        <label>Riferimento <input name="riferimento" maxlength="140" placeholder="es. CRO"></label>
+        <button class="btn btn-primary" type="submit">Registra l'incasso</button>
+      </form>
+    </section>
+
+    <section class="card no-print" th:unless="${creditNotes.isEmpty()}">
+      <h2>Note di credito</h2>
+      <ul class="list-inline">
+        <li th:each="n : ${creditNotes}"><a th:href="@{/gestionale/fatture-clienti/{x}(x=${n.name()})}" th:text="${n.name()}">NC</a>
+          <span class="muted small" th:text="${@fmt.date(n.postingDate())} + ' · ' + ${@fmt.money(n.grandTotal())}"></span>
+          <span th:class="${@fmt.siStatusClass(n.status(), null)}" th:text="${@fmt.siStatus(n.status(), null)}"></span></li>
+      </ul>
+    </section>
+
+    <section class="card no-print" th:if="${!i.draft()}">
+      <h2>Costo e margine</h2>
+      <dl class="facts">
+        <div><dt>Costo della merce</dt><dd th:text="${@fmt.money(i.totalCost())}"></dd></div>
+        <div><dt>Margine</dt><dd th:classappend="${i.margin() < 0} ? 'minus'" th:text="${@fmt.money(i.margin())}"></dd></div>
+        <div th:if="${i.stockEntry()}"><dt>Movimento</dt>
+          <dd><a th:href="@{/gestionale/movimenti/{n}(n=${i.stockEntry()})}" th:text="${i.stockEntry()}"></a></dd></div>
+        <div th:if="${i.sdiFileName()}"><dt>File SDI</dt><dd class="small" th:text="${i.sdiFileName()}"></dd></div>
+      </dl>
+    </section>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('fatture-clienti')}"></aside>
+</div>
+</body>
+</html>

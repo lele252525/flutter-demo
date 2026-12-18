@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${q.name()})}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="@{/gestionale/offerte}">← Offerte</a></p>
+        <p class="print-only"><strong th:text="${user.tenantName}">Negozio</strong></p>
+        <h1 th:text="'Offerta ' + ${q.name()}">Offerta</h1>
+        <p><span th:class="${@fmt.qtnStatusClass(q.status(), expired)}" th:text="${@fmt.qtnStatus(q.status(), expired)}">stato</span>
+          <span class="muted small" th:if="${q.lostReason()}" th:text="'Motivo: ' + ${q.lostReason()}"></span></p>
+      </div>
+      <div class="doc-actions">
+        <a class="btn" th:if="${q.draft()}" th:href="@{/gestionale/offerte/{n}/modifica(n=${q.name()})}">Modifica</a>
+        <form th:if="${q.draft()}" th:action="@{/gestionale/offerte/{n}/stato(n=${q.name()})}" method="post">
+          <input type="hidden" name="stato" value="Open"><button class="btn" type="submit">Segna come inviata</button>
+        </form>
+        <form th:if="${(q.status() == 'Open' or q.draft()) and q.salesOrder() == null}"
+              th:action="@{/gestionale/offerte/{n}/ordine(n=${q.name()})}" method="post"
+              data-confirm="Il cliente ha accettato? Si prepara l'ordine in bozza.">
+          <button class="btn btn-primary" type="submit">Accettata: crea l'ordine</button>
+        </form>
+        <a class="btn btn-primary" th:if="${q.salesOrder()}" th:href="@{/gestionale/ordini-clienti/{n}(n=${q.salesOrder()})}"
+           th:text="'Ordine ' + ${q.salesOrder()}">Ordine</a>
+        <button class="btn" type="button" data-print>Stampa</button>
+        <form th:if="${q.status() == 'Open' or q.draft()}" th:action="@{/gestionale/offerte/{n}/stato(n=${q.name()})}" method="post" class="inline">
+          <input type="hidden" name="stato" value="Lost">
+          <input name="motivo" maxlength="500" placeholder="Motivo del rifiuto" aria-label="Motivo del rifiuto">
+          <button class="btn" type="submit">Rifiutata</button>
+        </form>
+        <form th:if="${q.status() == 'Open' or q.status() == 'Lost'}" th:action="@{/gestionale/offerte/{n}/stato(n=${q.name()})}" method="post">
+          <input type="hidden" name="stato" value="Draft"><button class="btn" type="submit">Riporta in bozza</button>
+        </form>
+        <form th:if="${q.salesOrder() == null and q.status() != 'Ordered'}" th:action="@{/gestionale/offerte/{n}/elimina(n=${q.name()})}"
+              method="post" data-confirm="Eliminare l'offerta?">
+          <button class="btn btn-danger" type="submit">Elimina</button>
+        </form>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <div class="party">
+      <div>
+        <p class="muted small">Cliente</p>
+        <p><a th:href="@{/gestionale/clienti/{n}(n=${c.name()})}"><strong th:text="${c.customerName()}">cliente</strong></a></p>
+        <p th:if="${c.addressLine()}" th:text="${c.addressLine()}"></p>
+        <p th:text="${c.place()}"></p>
+        <p th:if="${c.taxId()}" th:text="'P. IVA ' + ${c.taxId()}"></p>
+      </div>
+      <dl class="facts">
+        <div><dt>Data</dt><dd th:text="${@fmt.date(q.transactionDate())}">data</dd></div>
+        <div><dt>Valida fino al</dt><dd th:text="${@fmt.date(q.validTill())}">data</dd></div>
+        <div><dt>Pagamento</dt><dd th:text="${c.paymentTerms()}">30 gg</dd></div>
+      </dl>
+    </div>
+
+    <th:block th:replace="~{gestionale/vendite/righe :: righe(${q.items()}, false)}"></th:block>
+    <th:block th:replace="~{gestionale/vendite/righe :: totali(${vatSummary}, ${q.netTotal()}, ${q.totalTaxes()}, ${q.grandTotal()})}"></th:block>
+    <p th:if="${q.remarks()}" th:text="${q.remarks()}"></p>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('offerte')}"></aside>
+</div>
+</body>
+</html>

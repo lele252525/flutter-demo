@@ -611,5 +611,195 @@
       }
     }
   },
-  "serialsOnWeb": "Ha numeri di serie da scrivere: ricevilo dal gestionale web."
+  "serialsOnWeb": "Ha numeri di serie da scrivere: ricevilo dal gestionale web.",
+  "selling": "Vendite",
+  "salesOrdersTab": "Ordini",
+  "deliveryNotesTab": "DDT",
+  "customersTab": "Clienti",
+  "filterToDeliver": "Da consegnare",
+  "noSalesOrders": "Nessun ordine dei clienti",
+  "soStatusDraft": "Bozza",
+  "soStatusToDeliver": "Da consegnare",
+  "soStatusToDeliverBilled": "Da consegnare (fatturato)",
+  "soStatusToBill": "Da fatturare",
+  "soStatusCompleted": "Evaso",
+  "soStatusClosed": "Chiuso",
+  "soStatusCancelled": "Annullato",
+  "dnStatusDraft": "Bozza",
+  "dnStatusToBill": "Da fatturare",
+  "dnStatusCompleted": "Fatturato",
+  "dnStatusCancelled": "Annullato",
+  "dnFilterReturns": "Resi",
+  "noDeliveryNotes": "Nessun DDT",
+  "deliveredPercent": "consegnato {percent} %",
+  "@deliveredPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "returnBadge": "reso",
+  "packagesCount": "{count, plural, =1{1 collo} other{{count} colli}}",
+  "@packagesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchCustomers": "Cerca cliente, partita IVA, città",
+  "noCustomers": "Nessun cliente. Si aggiungono dal gestionale web.",
+  "toDeliverCount": "{count} da consegnare",
+  "@toDeliverCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "confirmSalesOrder": "Conferma l'ordine",
+  "confirmSalesOrderMessage": "Confermato, l'ordine impegna la merce per il cliente: la disponibilità la toglie già.",
+  "salesOrderConfirmed": "Ordine {name} confermato",
+  "@salesOrderConfirmed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shipGoods": "Prepara e spedisci",
+  "customerLabel": "Cliente",
+  "draftSalesOrderNote": "È una bozza: confermala quando il cliente conferma l'ordine.",
+  "lateSalesOrderNote": "La data di consegna è passata: il cliente aspetta la merce.",
+  "requestedDelivery": "Consegna richiesta",
+  "deliveredLabel": "Consegnato",
+  "customerReference": "Vostro riferimento",
+  "deliveredOf": "consegnati {delivered} di {qty}",
+  "@deliveredOf": {
+    "placeholders": {
+      "delivered": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "sellingOnWeb": "Offerte, fatture e incassi si gestiscono dal gestionale web.",
+  "alreadyPicked": "{name}: già prelevato tutto quello che manca",
+  "@alreadyPicked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmShipment": "Emetti il DDT",
+  "confirmShipmentMessage": "Il DDT prende il numero e la merce esce dal magazzino. Escono per primi i lotti che scadono prima.",
+  "goodsShipped": "DDT {name} emesso",
+  "@goodsShipped": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingToShip": "Niente da consegnare per quest'ordine.",
+  "serialsShipOnWeb": "{name} ha numeri di serie da indicare: spediscilo dal gestionale web.",
+  "@serialsShipOnWeb": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "allToShip": "Tutto quello che manca",
+  "pendingToDeliver": "da consegnare {qty}",
+  "@pendingToDeliver": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "transportSection": "Trasporto",
+  "transportByLabel": "Trasporto a cura del",
+  "transportBySender": "Mittente",
+  "transportByRecipient": "Destinatario",
+  "transportByCarrier": "Vettore",
+  "carrierLabel": "Vettore",
+  "packagesLabel": "Colli",
+  "grossWeightLabel": "Peso lordo (kg)",
+  "goodsAppearanceLabel": "Aspetto dei beni",
+  "goodsAppearanceHint": "es. scatole, buste",
+  "shipHint": "Se la giacenza non basta, la quantità proposta si ferma a quella disponibile. Stampa, resi e fattura sono nel gestionale web.",
+  "deliveryNoteOnWeb": "Stampa, reso del cliente e fattura si fanno dal gestionale web.",
+  "deliveryNoteNumber": "DDT n. {name}",
+  "@deliveryNoteNumber": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryNoteDraft": "DDT in bozza",
+  "returnOf": "reso del {name}",
+  "@returnOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "transportReasonLabel": "Causale",
+  "shippedGoods": "Merce spedita",
+  "batchesUsed": "lotti {batches}",
+  "@batchesUsed": {
+    "placeholders": {
+      "batches": {
+        "type": "String"
+      }
+    }
+  },
+  "returnedQty": "reso {qty}",
+  "@returnedQty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "stockEntryRef": "Movimento di magazzino {name}",
+  "@stockEntryRef": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "vatNumber": "P. IVA {value}",
+  "@vatNumber": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fiscalCodeShort": "C.F. {value}",
+  "@fiscalCodeShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "discountLabel": "Sconto",
+  "priceListLabel": "Listino",
+  "sdiCodeLabel": "Codice SDI",
+  "phoneLabel": "Telefono",
+  "pecLabel": "PEC",
+  "contactPersonLabel": "Referente",
+  "customerOrders": "Ordini",
+  "recentDeliveryNotes": "Ultimi DDT"
 }

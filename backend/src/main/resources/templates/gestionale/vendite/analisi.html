@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Analisi vendite')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Analisi vendite</h1>
+        <p class="muted">Fatturato del periodo (fatture meno note di credito), costo della merce venduta e margine,
+          per cliente e per articolo.</p>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <div class="stats">
+      <a class="stat" th:href="@{/gestionale/ordini-clienti(stato='to_deliver')}">
+        <span class="stat-value" th:text="${overview.ordersToDeliver()}">0</span><span class="stat-label">Ordini da consegnare</span></a>
+      <a class="stat" th:classappend="${overview.lateOrders() > 0} ? 'stat-warn'" th:href="@{/gestionale/ordini-clienti(stato='late')}">
+        <span class="stat-value" th:text="${overview.lateOrders()}">0</span><span class="stat-label">In ritardo</span></a>
+      <a class="stat" th:href="@{/gestionale/ddt(stato='To Bill')}">
+        <span class="stat-value" th:text="${overview.deliveryNotesToBill()}">0</span><span class="stat-label">DDT da fatturare</span></a>
+      <a class="stat" th:classappend="${overview.notSent() > 0} ? 'stat-warn'" th:href="@{/gestionale/fatture-clienti(stato='not_sent')}">
+        <span class="stat-value" th:text="${overview.notSent()}">0</span><span class="stat-label">Fatture da inviare allo SDI</span></a>
+    </div>
+
+    <form class="filters" method="get" th:action="@{/gestionale/analisi-vendite}">
+      <label>Dal <input type="date" name="dal" th:value="${dal}"></label>
+      <label>Al <input type="date" name="al" th:value="${al}"></label>
+      <button class="btn" type="submit">Mostra</button>
+    </form>
+
+    <dl class="facts">
+      <div><dt>Venduto netto</dt><dd th:text="${@fmt.money(totNet)}">0</dd></div>
+      <div><dt>Costo del venduto</dt><dd th:text="${@fmt.money(totCost)}">0</dd></div>
+      <div><dt>Margine</dt><dd th:classappend="${totMargin < 0} ? 'minus'" th:text="${@fmt.money(totMargin)} + ' (' + ${@fmt.pct(totPct)} + ')'">0</dd></div>
+    </dl>
+
+    <section class="card">
+      <h2>Per cliente</h2>
+      <p class="muted" th:if="${byCustomer.isEmpty()}">Nessuna vendita nel periodo.</p>
+      <div class="table-wrap" th:unless="${byCustomer.isEmpty()}">
+        <table class="table">
+          <thead><tr><th>Cliente</th><th class="num">Documenti</th><th class="num">Venduto</th><th class="num">Costo</th>
+            <th class="num">Margine</th><th class="num">%</th></tr></thead>
+          <tbody>
+          <tr th:each="r : ${byCustomer}">
+            <td><a th:href="@{/gestionale/clienti/{n}(n=${r.key()})}" th:text="${r.label()}">cliente</a></td>
+            <td class="num" th:text="${r.invoices()}"></td>
+            <td class="num" th:text="${@fmt.money(r.netAmount())}"></td>
+            <td class="num" th:text="${@fmt.money(r.cost())}"></td>
+            <td class="num" th:classappend="${r.margin() < 0} ? 'minus'" th:text="${@fmt.money(r.margin())}"></td>
+            <td class="num" th:text="${@fmt.pct(r.marginPct())}"></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Per articolo</h2>
+      <p class="muted" th:if="${byItem.isEmpty()}">Nessuna vendita nel periodo.</p>
+      <div class="table-wrap" th:unless="${byItem.isEmpty()}">
+        <table class="table">
+          <thead><tr><th>Articolo</th><th class="num">Quantità</th><th class="num">Venduto</th><th class="num">Costo</th>
+            <th class="num">Margine</th><th class="num">%</th></tr></thead>
+          <tbody>
+          <tr th:each="r : ${byItem}">
+            <td><span th:text="${r.label()}">articolo</span> <span class="muted small" th:text="${r.key()}"></span></td>
+            <td class="num" th:text="${@fmt.qty(r.qty())}"></td>
+            <td class="num" th:text="${@fmt.money(r.netAmount())}"></td>
+            <td class="num" th:text="${@fmt.money(r.cost())}"></td>
+            <td class="num" th:classappend="${r.margin() < 0} ? 'minus'" th:text="${@fmt.money(r.margin())}"></td>
+            <td class="num" th:text="${@fmt.pct(r.marginPct())}"></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">Le righe descrittive (senza articolo) compaiono come «Altro».</p>
+    </section>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('analisi-vendite')}"></aside>
+</div>
+</body>
+</html>

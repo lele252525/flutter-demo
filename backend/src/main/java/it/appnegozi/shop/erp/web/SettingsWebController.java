@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -34,11 +35,17 @@ public class SettingsWebController {
     private final it.appnegozi.shop.erp.stock.variant.ItemAttributeService attributes;
     private final it.appnegozi.shop.erp.manufacturing.ItemFacts itemFacts;
     private final it.appnegozi.shop.erp.buying.BuyingSettings buying;
+    private final it.appnegozi.shop.erp.selling.SellingSettings selling;
+    private final it.appnegozi.shop.erp.selling.CompanyService company;
 
     public SettingsWebController(StockSettingsRepository settings, SetupService setup, WarehouseService warehouses,
                                  PriceService prices, it.appnegozi.shop.erp.stock.variant.ItemAttributeService attributes,
                                  it.appnegozi.shop.erp.manufacturing.ItemFacts itemFacts,
-                                 it.appnegozi.shop.erp.buying.BuyingSettings buying) {
+                                 it.appnegozi.shop.erp.buying.BuyingSettings buying,
+                                 it.appnegozi.shop.erp.selling.SellingSettings selling,
+                                 it.appnegozi.shop.erp.selling.CompanyService company) {
+        this.selling = selling;
+        this.company = company;
         this.itemFacts = itemFacts;
         this.buying = buying;
         this.settings = settings;
@@ -65,6 +72,10 @@ public class SettingsWebController {
         model.addAttribute("costBases", it.appnegozi.shop.erp.manufacturing.ItemFacts.COST_BASES);
         model.addAttribute("bomCostBasis", itemFacts.costBasis());
         model.addAttribute("buying", buying.get());
+        model.addAttribute("selling", selling.get());
+        model.addAttribute("company", company.get());
+        model.addAttribute("taxRegimes", it.appnegozi.shop.erp.selling.Company.TAX_REGIMES);
+        model.addAttribute("paymentModes", it.appnegozi.shop.erp.selling.Customer.PAYMENT_MODES);
         return "gestionale/impostazioni";
     }
 
@@ -111,6 +122,24 @@ public class SettingsWebController {
                 new it.appnegozi.shop.erp.buying.BuyingSettings.Values(
                         overReceiptAllowance == null ? 0 : overReceiptAllowance,
                         defaultVatRate == null ? 22 : defaultVatRate)));
+    }
+
+    @PostMapping("/vendite")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('OWNER')")
+    public String saveSellingSettings(@RequestParam(required = false) String sellingPriceList,
+                                      @RequestParam(required = false) String defaultPaymentMode,
+                                      @RequestParam(required = false) Double overDeliveryAllowance,
+                                      RedirectAttributes flash) {
+        return run(flash, "#vendite", "Impostazioni delle vendite salvate", () -> selling.save(
+                new it.appnegozi.shop.erp.selling.SellingSettings.Values(sellingPriceList, defaultPaymentMode,
+                        overDeliveryAllowance == null ? 0 : overDeliveryAllowance, 0)));
+    }
+
+    /** Dati dell'azienda: cedente della fattura elettronica e mittente dei DDT. */
+    @PostMapping("/azienda")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('OWNER')")
+    public String saveCompany(@ModelAttribute it.appnegozi.shop.erp.selling.Company form, RedirectAttributes flash) {
+        return run(flash, "#azienda", "Dati dell'azienda salvati", () -> company.save(form));
     }
 
     @PostMapping("/magazzini")

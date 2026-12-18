@@ -911,4 +911,274 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get serialsOnWeb =>
       'It needs serial numbers: receive it from the web back office.';
+
+  @override
+  String get selling => 'Sales';
+
+  @override
+  String get salesOrdersTab => 'Orders';
+
+  @override
+  String get deliveryNotesTab => 'Delivery notes';
+
+  @override
+  String get customersTab => 'Customers';
+
+  @override
+  String get filterToDeliver => 'To deliver';
+
+  @override
+  String get noSalesOrders => 'No customer orders';
+
+  @override
+  String get soStatusDraft => 'Draft';
+
+  @override
+  String get soStatusToDeliver => 'To deliver';
+
+  @override
+  String get soStatusToDeliverBilled => 'To deliver (billed)';
+
+  @override
+  String get soStatusToBill => 'To bill';
+
+  @override
+  String get soStatusCompleted => 'Completed';
+
+  @override
+  String get soStatusClosed => 'Closed';
+
+  @override
+  String get soStatusCancelled => 'Cancelled';
+
+  @override
+  String get dnStatusDraft => 'Draft';
+
+  @override
+  String get dnStatusToBill => 'To bill';
+
+  @override
+  String get dnStatusCompleted => 'Billed';
+
+  @override
+  String get dnStatusCancelled => 'Cancelled';
+
+  @override
+  String get dnFilterReturns => 'Returns';
+
+  @override
+  String get noDeliveryNotes => 'No delivery notes';
+
+  @override
+  String deliveredPercent(String percent) {
+    return '$percent % delivered';
+  }
+
+  @override
+  String get returnBadge => 'return';
+
+  @override
+  String packagesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count packages',
+      one: '1 package',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get searchCustomers => 'Search customer, VAT number, city';
+
+  @override
+  String get noCustomers => 'No customers. Add them from the web back office.';
+
+  @override
+  String toDeliverCount(int count) {
+    return '$count to deliver';
+  }
+
+  @override
+  String get confirmSalesOrder => 'Confirm order';
+
+  @override
+  String get confirmSalesOrderMessage =>
+      'Once confirmed, the order reserves the goods for the customer.';
+
+  @override
+  String salesOrderConfirmed(String name) {
+    return 'Order $name confirmed';
+  }
+
+  @override
+  String get shipGoods => 'Pick and ship';
+
+  @override
+  String get customerLabel => 'Customer';
+
+  @override
+  String get draftSalesOrderNote =>
+      'This is a draft: confirm it when the customer confirms the order.';
+
+  @override
+  String get lateSalesOrderNote =>
+      'The delivery date has passed: the customer is waiting.';
+
+  @override
+  String get requestedDelivery => 'Requested delivery';
+
+  @override
+  String get deliveredLabel => 'Delivered';
+
+  @override
+  String get customerReference => 'Your reference';
+
+  @override
+  String deliveredOf(String delivered, String qty) {
+    return '$delivered of $qty delivered';
+  }
+
+  @override
+  String get sellingOnWeb =>
+      'Quotations, invoices and payments are managed in the web back office.';
+
+  @override
+  String alreadyPicked(String name) {
+    return '$name: everything pending is already picked';
+  }
+
+  @override
+  String get confirmShipment => 'Issue delivery note';
+
+  @override
+  String get confirmShipmentMessage =>
+      'The delivery note gets its number and the goods leave the warehouse. Batches expiring first go first.';
+
+  @override
+  String goodsShipped(String name) {
+    return 'Delivery note $name issued';
+  }
+
+  @override
+  String get nothingToShip => 'Nothing to deliver for this order.';
+
+  @override
+  String serialsShipOnWeb(String name) {
+    return '$name needs serial numbers: ship it from the web back office.';
+  }
+
+  @override
+  String get allToShip => 'Everything pending';
+
+  @override
+  String pendingToDeliver(String qty) {
+    return '$qty to deliver';
+  }
+
+  @override
+  String get transportSection => 'Transport';
+
+  @override
+  String get transportByLabel => 'Transport by';
+
+  @override
+  String get transportBySender => 'Sender';
+
+  @override
+  String get transportByRecipient => 'Recipient';
+
+  @override
+  String get transportByCarrier => 'Carrier';
+
+  @override
+  String get carrierLabel => 'Carrier';
+
+  @override
+  String get packagesLabel => 'Packages';
+
+  @override
+  String get grossWeightLabel => 'Gross weight (kg)';
+
+  @override
+  String get goodsAppearanceLabel => 'Appearance of goods';
+
+  @override
+  String get goodsAppearanceHint => 'e.g. boxes, bags';
+
+  @override
+  String get shipHint =>
+      'If stock is short, the proposed quantity stops at what is available. Printing, returns and invoicing are in the web back office.';
+
+  @override
+  String get deliveryNoteOnWeb =>
+      'Printing, customer returns and invoicing are in the web back office.';
+
+  @override
+  String deliveryNoteNumber(String name) {
+    return 'Delivery note no. $name';
+  }
+
+  @override
+  String get deliveryNoteDraft => 'Draft delivery note';
+
+  @override
+  String returnOf(String name) {
+    return 'return of $name';
+  }
+
+  @override
+  String get transportReasonLabel => 'Reason';
+
+  @override
+  String get shippedGoods => 'Shipped goods';
+
+  @override
+  String batchesUsed(String batches) {
+    return 'batches $batches';
+  }
+
+  @override
+  String returnedQty(String qty) {
+    return '$qty returned';
+  }
+
+  @override
+  String stockEntryRef(String name) {
+    return 'Stock entry $name';
+  }
+
+  @override
+  String vatNumber(String value) {
+    return 'VAT $value';
+  }
+
+  @override
+  String fiscalCodeShort(String value) {
+    return 'Tax code $value';
+  }
+
+  @override
+  String get discountLabel => 'Discount';
+
+  @override
+  String get priceListLabel => 'Price list';
+
+  @override
+  String get sdiCodeLabel => 'SDI code';
+
+  @override
+  String get phoneLabel => 'Phone';
+
+  @override
+  String get pecLabel => 'Certified email';
+
+  @override
+  String get contactPersonLabel => 'Contact';
+
+  @override
+  String get customerOrders => 'Orders';
+
+  @override
+  String get recentDeliveryNotes => 'Latest delivery notes';
 }
