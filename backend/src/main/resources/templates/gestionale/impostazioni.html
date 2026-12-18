@@ -82,6 +82,21 @@
       </form>
     </section>
 
+    <section class="card narrow" id="acquisti" th:if="${user.isOwner()}">
+      <h2>Acquisti</h2>
+      <form class="form" th:action="@{/gestionale/impostazioni/acquisti}" method="post">
+        <label>Tolleranza sul ricevuto (%)
+          <input type="number" name="overReceiptAllowance" min="0" max="100" step="any" th:value="${@fmt.input(buying.overReceiptAllowance())}">
+          <span class="hint">Quanto si può ricevere in più di quanto ordinato: 0 = mai più dell'ordine.</span>
+        </label>
+        <label>Aliquota IVA predefinita (%)
+          <input type="number" name="defaultVatRate" min="0" max="99" step="any" th:value="${@fmt.input(buying.defaultVatRate())}">
+          <span class="hint">Per le righe di ordini e fatture senza aliquota.</span>
+        </label>
+        <div class="actions"><button class="btn btn-primary" type="submit">Salva</button></div>
+      </form>
+    </section>
+
     <section class="card" id="attributi" th:if="${user.isOwner()}">
       <h2>Attributi delle varianti</h2>
       <p class="muted">Le caratteristiche che distinguono le varianti di un modello: taglia, colore, misura…

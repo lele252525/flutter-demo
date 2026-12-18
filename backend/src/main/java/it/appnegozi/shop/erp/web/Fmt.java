@@ -223,4 +223,91 @@ public class Fmt {
     public String indent(int level) {
         return "\u00a0\u00a0\u00a0".repeat(Math.max(0, level));
     }
+
+    // ---------- acquisti ----------
+
+    /** Stato dell'ordine al fornitore. */
+    public String poStatus(String status) {
+        return switch (status == null ? "" : status) {
+            case "Draft" -> "Bozza";
+            case "To Receive" -> "Da ricevere";
+            case "Completed" -> "Ricevuto";
+            case "Closed" -> "Chiuso";
+            case "Cancelled" -> "Annullato";
+            default -> status;
+        };
+    }
+
+    public String poStatusClass(String status) {
+        return switch (status == null ? "" : status) {
+            case "Completed", "Closed" -> "badge badge-ok";
+            case "Cancelled" -> "badge badge-off";
+            case "To Receive" -> "badge";
+            default -> "badge badge-warn";
+        };
+    }
+
+    /** Stato del ricevimento (o del reso). */
+    public String prStatus(String status) {
+        return switch (status == null ? "" : status) {
+            case "Draft" -> "Bozza";
+            case "Completed" -> "Confermato";
+            case "Cancelled" -> "Annullato";
+            default -> status;
+        };
+    }
+
+    public String prStatusClass(String status) {
+        return switch (status == null ? "" : status) {
+            case "Completed" -> "badge badge-ok";
+            case "Cancelled" -> "badge badge-off";
+            default -> "badge badge-warn";
+        };
+    }
+
+    /** Stato della fattura, contando i pagamenti. */
+    public String piStatus(String status) {
+        return switch (status == null ? "" : status) {
+            case "Draft" -> "Bozza";
+            case "Unpaid" -> "Da pagare";
+            case "Partly Paid" -> "Pagata in parte";
+            case "Paid" -> "Pagata";
+            case "Overdue" -> "Scaduta";
+            case "Submitted" -> "Registrata";
+            case "Cancelled" -> "Annullata";
+            default -> status;
+        };
+    }
+
+    public String piStatusClass(String status) {
+        return switch (status == null ? "" : status) {
+            case "Paid" -> "badge badge-ok";
+            case "Overdue", "Cancelled" -> "badge badge-off";
+            case "Unpaid", "Partly Paid" -> "badge";
+            default -> "badge badge-warn";
+        };
+    }
+
+    /** Fascia dello scadenzario. */
+    public String bucket(String bucket) {
+        return switch (bucket == null ? "" : bucket) {
+            case "overdue" -> "Scaduta";
+            case "week" -> "Entro 7 giorni";
+            case "month" -> "Entro 30 giorni";
+            default -> "Più avanti";
+        };
+    }
+
+    /** "fra 5 giorni", "oggi", "da 3 giorni". */
+    public String daysFrom(long days) {
+        if (days == 0) return "oggi";
+        if (days == 1) return "domani";
+        if (days == -1) return "da ieri";
+        return days > 0 ? "fra " + days + " giorni" : "da " + (-days) + " giorni";
+    }
+
+    /** Percentuale senza decimali inutili: 50 %, 33,3 %. */
+    public String pct(double value) {
+        return qty(Math.round(value * 10) / 10.0) + " %";
+    }
 }

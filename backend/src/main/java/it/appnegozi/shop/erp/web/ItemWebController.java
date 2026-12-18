@@ -46,12 +46,21 @@ public class ItemWebController {
     private final java.time.Clock clock;
     private final it.appnegozi.shop.erp.manufacturing.BomService boms;
     private final it.appnegozi.shop.erp.manufacturing.BomStructure bomStructure;
+    private final it.appnegozi.shop.erp.buying.ItemSupplierService itemSuppliers;
+    private final it.appnegozi.shop.erp.buying.BuyingReports buying;
+    private final it.appnegozi.shop.erp.buying.SupplierService suppliers;
 
     public ItemWebController(ItemService items, PriceService prices, StockReports reports, Lookups lookups,
                              BatchService batches, SerialNoService serials, ItemAttributeService attributes,
                              ItemVariantService variants, StockSettingsRepository settings, java.time.Clock clock,
                              it.appnegozi.shop.erp.manufacturing.BomService boms,
-                             it.appnegozi.shop.erp.manufacturing.BomStructure bomStructure) {
+                             it.appnegozi.shop.erp.manufacturing.BomStructure bomStructure,
+                             it.appnegozi.shop.erp.buying.ItemSupplierService itemSuppliers,
+                             it.appnegozi.shop.erp.buying.BuyingReports buying,
+                             it.appnegozi.shop.erp.buying.SupplierService suppliers) {
+        this.itemSuppliers = itemSuppliers;
+        this.buying = buying;
+        this.suppliers = suppliers;
         this.boms = boms;
         this.bomStructure = bomStructure;
         this.items = items;
@@ -245,6 +254,12 @@ public class ItemWebController {
             model.addAttribute("implosion", item.template() ? List.of() : bomStructure.implosion(item.itemCode()));
             model.addAttribute("exclusive", versions.stream().anyMatch(v -> "Released".equals(v.status()))
                     ? bomStructure.deletionAnalysis(item.itemCode()).exclusive() : List.of());
+            // acquisti: fornitori con le condizioni, prezzi pagati, merce in arrivo
+            boolean buyable = item.stockItem() && !item.template();
+            model.addAttribute("itemSupplierRows", buyable ? itemSuppliers.forItem(item.itemCode()) : List.of());
+            model.addAttribute("purchasePrices", buyable ? buying.priceHistory(item.itemCode(), 10) : List.of());
+            model.addAttribute("incoming", buyable ? buying.pending(null, item.itemCode(), false) : List.of());
+            model.addAttribute("supplierOptions", buyable ? suppliers.list(null, false) : List.of());
         }
         return "gestionale/articoli/modulo";
     }

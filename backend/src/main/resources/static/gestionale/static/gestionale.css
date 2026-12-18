@@ -294,9 +294,12 @@ code { overflow-wrap: anywhere; }
   .rows .w-num { width: auto; }
 }
 @media print {
-  .rail, .doc-actions, .quick, .filters, .btn { display: none !important; }
+  .rail, .doc-actions, .quick, .filters, .btn, .no-print, .back { display: none !important; }
   .shell { display: block; }
+  .content { padding: 0; max-width: none; }
+  .print-only { display: block !important; }
 }
+.print-only { display: none; }
 .form-static p { margin: 0 0 18px; font-size: 15px; }
 .form-static strong { font-weight: 500; }
 /* Le cifre non vanno a capo: gli importi usano un corpo più piccolo */
@@ -347,3 +350,15 @@ details[open] > summary { margin-bottom: 10px; }
 .table details .form label { display: block; margin-bottom: 6px; }
 .muted a.active { color: var(--ink); font-weight: 600; text-decoration: none; }
 .rows td input[name$=".variantGroup"], .rows td input[name$=".parameter"] { width: 7em; }
+
+/* Acquisti */
+.row-info { display: block; font-size: 12.5px; color: var(--soft); margin-top: 2px; }
+.w-pct { width: 84px; }
+.w-sup { min-width: 180px; }
+.party { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin: 0 0 28px; }
+.party p { margin: 0; line-height: 1.5; }
+.totals { margin: 12px 0 28px auto; width: min(360px, 100%); border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.totals th { text-align: left; font-weight: 400; color: var(--soft); padding: 4px 0; }
+.totals td { text-align: right; padding: 4px 0; }
+.totals tr.grand th, .totals tr.grand td { font-weight: 600; color: var(--ink); border-top: 1px solid var(--rule-strong); padding-top: 8px; }
+.late { color: var(--danger); }

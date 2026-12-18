@@ -1174,6 +1174,396 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'{quantity} di {item}'**
   String productionOf(String quantity, String item);
+
+  /// No description provided for @purchasing.
+  ///
+  /// In it, this message translates to:
+  /// **'Acquisti'**
+  String get purchasing;
+
+  /// No description provided for @purchaseOrdersTab.
+  ///
+  /// In it, this message translates to:
+  /// **'Ordini'**
+  String get purchaseOrdersTab;
+
+  /// No description provided for @toOrderTab.
+  ///
+  /// In it, this message translates to:
+  /// **'Da ordinare'**
+  String get toOrderTab;
+
+  /// No description provided for @suppliersTab.
+  ///
+  /// In it, this message translates to:
+  /// **'Fornitori'**
+  String get suppliersTab;
+
+  /// No description provided for @filterOpenOrders.
+  ///
+  /// In it, this message translates to:
+  /// **'Da ricevere'**
+  String get filterOpenOrders;
+
+  /// No description provided for @filterLateOrders.
+  ///
+  /// In it, this message translates to:
+  /// **'In ritardo'**
+  String get filterLateOrders;
+
+  /// No description provided for @filterDraftOrders.
+  ///
+  /// In it, this message translates to:
+  /// **'Bozze'**
+  String get filterDraftOrders;
+
+  /// No description provided for @noPurchaseOrders.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun ordine'**
+  String get noPurchaseOrders;
+
+  /// No description provided for @poStatusDraft.
+  ///
+  /// In it, this message translates to:
+  /// **'Bozza'**
+  String get poStatusDraft;
+
+  /// No description provided for @poStatusToReceive.
+  ///
+  /// In it, this message translates to:
+  /// **'Da ricevere'**
+  String get poStatusToReceive;
+
+  /// No description provided for @poStatusCompleted.
+  ///
+  /// In it, this message translates to:
+  /// **'Ricevuto'**
+  String get poStatusCompleted;
+
+  /// No description provided for @poStatusClosed.
+  ///
+  /// In it, this message translates to:
+  /// **'Chiuso'**
+  String get poStatusClosed;
+
+  /// No description provided for @poStatusCancelled.
+  ///
+  /// In it, this message translates to:
+  /// **'Annullato'**
+  String get poStatusCancelled;
+
+  /// No description provided for @poLate.
+  ///
+  /// In it, this message translates to:
+  /// **'In ritardo'**
+  String get poLate;
+
+  /// No description provided for @receivedPercent.
+  ///
+  /// In it, this message translates to:
+  /// **'{pct} % ricevuto'**
+  String receivedPercent(String pct);
+
+  /// No description provided for @deliveryOn.
+  ///
+  /// In it, this message translates to:
+  /// **'consegna {date}'**
+  String deliveryOn(String date);
+
+  /// No description provided for @confirmPurchaseOrder.
+  ///
+  /// In it, this message translates to:
+  /// **'Conferma l\'ordine'**
+  String get confirmPurchaseOrder;
+
+  /// No description provided for @confirmPurchaseOrderMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'Confermato, l\'ordine fa risultare la merce in arrivo. Confermare?'**
+  String get confirmPurchaseOrderMessage;
+
+  /// No description provided for @purchaseOrderConfirmed.
+  ///
+  /// In it, this message translates to:
+  /// **'Ordine {name} confermato'**
+  String purchaseOrderConfirmed(String name);
+
+  /// No description provided for @receiveGoodsFromOrder.
+  ///
+  /// In it, this message translates to:
+  /// **'Ricevi merce'**
+  String get receiveGoodsFromOrder;
+
+  /// No description provided for @draftPurchaseOrderNote.
+  ///
+  /// In it, this message translates to:
+  /// **'È una bozza: confermala quando mandi l\'ordine al fornitore.'**
+  String get draftPurchaseOrderNote;
+
+  /// No description provided for @lateOrderNote.
+  ///
+  /// In it, this message translates to:
+  /// **'La consegna prevista è passata e manca ancora della merce.'**
+  String get lateOrderNote;
+
+  /// No description provided for @orderTotal.
+  ///
+  /// In it, this message translates to:
+  /// **'Totale'**
+  String get orderTotal;
+
+  /// No description provided for @netTotalLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Imponibile'**
+  String get netTotalLabel;
+
+  /// No description provided for @scheduleDateLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Consegna prevista'**
+  String get scheduleDateLabel;
+
+  /// No description provided for @receivedLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Ricevuto'**
+  String get receivedLabel;
+
+  /// No description provided for @supplierReference.
+  ///
+  /// In it, this message translates to:
+  /// **'Riferimento del fornitore'**
+  String get supplierReference;
+
+  /// No description provided for @supplierLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Fornitore'**
+  String get supplierLabel;
+
+  /// No description provided for @orderLines.
+  ///
+  /// In it, this message translates to:
+  /// **'Articoli ordinati'**
+  String get orderLines;
+
+  /// No description provided for @receivedOf.
+  ///
+  /// In it, this message translates to:
+  /// **'ricevuti {received} di {qty}'**
+  String receivedOf(String received, String qty);
+
+  /// No description provided for @supplierCode.
+  ///
+  /// In it, this message translates to:
+  /// **'cod. fornitore {code}'**
+  String supplierCode(String code);
+
+  /// No description provided for @deliveryNoteLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'DDT del fornitore (facoltativo)'**
+  String get deliveryNoteLabel;
+
+  /// No description provided for @allArrived.
+  ///
+  /// In it, this message translates to:
+  /// **'Arrivato tutto'**
+  String get allArrived;
+
+  /// No description provided for @resetQuantities.
+  ///
+  /// In it, this message translates to:
+  /// **'Azzera e conta'**
+  String get resetQuantities;
+
+  /// No description provided for @pendingQty.
+  ///
+  /// In it, this message translates to:
+  /// **'da ricevere {qty}'**
+  String pendingQty(String qty);
+
+  /// No description provided for @confirmGoodsReceipt.
+  ///
+  /// In it, this message translates to:
+  /// **'Conferma il ricevimento'**
+  String get confirmGoodsReceipt;
+
+  /// No description provided for @confirmGoodsReceiptMessage.
+  ///
+  /// In it, this message translates to:
+  /// **'La merce entra in magazzino al prezzo dell\'ordine. Confermare?'**
+  String get confirmGoodsReceiptMessage;
+
+  /// No description provided for @goodsReceived.
+  ///
+  /// In it, this message translates to:
+  /// **'Merce ricevuta: {name}'**
+  String goodsReceived(String name);
+
+  /// No description provided for @nothingToReceive.
+  ///
+  /// In it, this message translates to:
+  /// **'Non c\'è niente da ricevere per quest\'ordine.'**
+  String get nothingToReceive;
+
+  /// No description provided for @notInOrder.
+  ///
+  /// In it, this message translates to:
+  /// **'{name} non è in quest\'ordine'**
+  String notInOrder(String name);
+
+  /// No description provided for @scannedCount.
+  ///
+  /// In it, this message translates to:
+  /// **'{name} · {qty} su {pending}'**
+  String scannedCount(String name, String qty, String pending);
+
+  /// No description provided for @receiveHint.
+  ///
+  /// In it, this message translates to:
+  /// **'Lo scanner aggiunge un\'unità della riga a ogni lettura: per contare la merce, prima «Azzera e conta». Lotti e numeri di serie scelti a mano si indicano dal gestionale web.'**
+  String get receiveHint;
+
+  /// No description provided for @decrease.
+  ///
+  /// In it, this message translates to:
+  /// **'Diminuisci'**
+  String get decrease;
+
+  /// No description provided for @increase.
+  ///
+  /// In it, this message translates to:
+  /// **'Aumenta'**
+  String get increase;
+
+  /// No description provided for @ok.
+  ///
+  /// In it, this message translates to:
+  /// **'OK'**
+  String get ok;
+
+  /// No description provided for @proposalsEmpty.
+  ///
+  /// In it, this message translates to:
+  /// **'Niente da ordinare: nessun articolo da comprare è sotto il livello di riordino.'**
+  String get proposalsEmpty;
+
+  /// No description provided for @noSupplierYet.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun fornitore abituale: sceglilo dal gestionale web'**
+  String get noSupplierYet;
+
+  /// No description provided for @stockNowShort.
+  ///
+  /// In it, this message translates to:
+  /// **'in magazzino {qty}'**
+  String stockNowShort(String qty);
+
+  /// No description provided for @missingQty.
+  ///
+  /// In it, this message translates to:
+  /// **'mancano {qty}'**
+  String missingQty(String qty);
+
+  /// No description provided for @orderQuantity.
+  ///
+  /// In it, this message translates to:
+  /// **'Quantità da ordinare'**
+  String get orderQuantity;
+
+  /// No description provided for @createOrdersButton.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =0{Scegli cosa ordinare} =1{Crea l\'ordine in bozza (1 articolo)} other{Crea gli ordini in bozza ({count} articoli)}}'**
+  String createOrdersButton(int count);
+
+  /// No description provided for @ordersCreated.
+  ///
+  /// In it, this message translates to:
+  /// **'Ordini in bozza creati: {names}'**
+  String ordersCreated(String names);
+
+  /// No description provided for @searchSuppliers.
+  ///
+  /// In it, this message translates to:
+  /// **'Cerca un fornitore'**
+  String get searchSuppliers;
+
+  /// No description provided for @noSuppliers.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun fornitore. Si aggiungono dal gestionale web.'**
+  String get noSuppliers;
+
+  /// No description provided for @openOrdersCount.
+  ///
+  /// In it, this message translates to:
+  /// **'{count, plural, =1{1 ordine aperto} other{{count} ordini aperti}}'**
+  String openOrdersCount(int count);
+
+  /// No description provided for @taxIdLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'P. IVA'**
+  String get taxIdLabel;
+
+  /// No description provided for @paymentTermsLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Pagamento'**
+  String get paymentTermsLabel;
+
+  /// No description provided for @leadTimeDays.
+  ///
+  /// In it, this message translates to:
+  /// **'{days, plural, =1{Consegna in 1 giorno} other{Consegna in {days} giorni}}'**
+  String leadTimeDays(int days);
+
+  /// No description provided for @contactLabel.
+  ///
+  /// In it, this message translates to:
+  /// **'Referente'**
+  String get contactLabel;
+
+  /// No description provided for @supplierItemsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Articoli e prezzi'**
+  String get supplierItemsTitle;
+
+  /// No description provided for @supplierOrdersTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Ordini'**
+  String get supplierOrdersTitle;
+
+  /// No description provided for @noSupplierItems.
+  ///
+  /// In it, this message translates to:
+  /// **'Nessun articolo con prezzi concordati.'**
+  String get noSupplierItems;
+
+  /// No description provided for @lastPaid.
+  ///
+  /// In it, this message translates to:
+  /// **'ultimo pagato {price}'**
+  String lastPaid(String price);
+
+  /// No description provided for @missingBatch.
+  ///
+  /// In it, this message translates to:
+  /// **'Manca il lotto di {name}'**
+  String missingBatch(String name);
+
+  /// No description provided for @serialsOnWeb.
+  ///
+  /// In it, this message translates to:
+  /// **'Ha numeri di serie da scrivere: ricevilo dal gestionale web.'**
+  String get serialsOnWeb;
 }
 
 class _AppLocalizationsDelegate

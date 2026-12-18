@@ -68,6 +68,15 @@ Logica tradotta da ERPNext (vedi `NOTICE.md`), package `it.appnegozi.shop.erp`.
 | `POST .../boms/{n}/produce` | Produzione veloce: ordine creato e confermato insieme |
 | `GET .../boms/low-level-codes`, `where-used/{a}`, `implosion/{a}`, `deletion-analysis/{a}`, `duplicates`; `POST .../boms/plan` | Livelli, dove usato, implosione, prima di eliminare, distinte uguali, piano dei fabbisogni |
 | `/api/manage/erp/work-orders`, `.../{n}/confirm`, `.../{n}/reverse` | Ordini di produzione (storno solo titolare) |
+| `GET/PUT /api/manage/erp/buying-settings` | Tolleranza di sovra-ricevimento e IVA predefinita (PUT solo titolare) |
+| `/api/manage/erp/suppliers`, `.../suppliers/{n}/items` | Fornitori e i loro articoli (debito visibile solo al titolare) |
+| `.../items/{a}/suppliers`, `PUT .../item-suppliers`, `GET .../items/{a}/purchase-quote`, `purchase-prices` | Fornitori di un articolo, prezzo proposto con la sua origine, prezzi pagati |
+| `/api/manage/erp/purchase-orders` (`?status=open\|late\|Draft`), `.../{n}/submit`, `close`, `reopen`, `cancel` | Ordini ai fornitori |
+| `GET .../purchase-orders/{n}/receipt-form`, `invoice-form` | Ricevimento e fattura precompilati dall'ordine |
+| `/api/manage/erp/purchase-receipts`, `.../{n}/submit`, `cancel`, `return` | Ricevimenti merce e resi al fornitore |
+| `/api/manage/erp/purchase-invoices`, `.../{n}/payments`, `DELETE .../supplier-payments/{p}` | Fatture dei fornitori e pagamenti (solo titolare) |
+| `GET .../reports/to-receive`, `payables`, `to-bill`, `purchases-by-supplier`, `purchases-by-item` | Da ricevere, scadenzario, da fatturare, analisi (tranne il primo, solo titolare) |
+| `GET/POST .../purchase-proposals`, `POST .../purchase-proposals/orders` | Proposte d'ordine dal riordino o dal piano, ordini in bozza per fornitore |
 
 Annullare un documento confermato è riservato al titolare.
 
@@ -79,7 +88,11 @@ di magazzino, lotti e scadenze, numeri di serie, riordino, disponibilità, anzia
 impostazioni (solo titolare, con gli attributi delle varianti). Sezione **Produzione**: distinte
 base (elenco per categoria, livelli, distinte uguali; scheda con struttura, esplosione, riepilogo,
 costi per categoria, tempi, fabbisogni con "Registra la produzione" e configuratore), ordini di
-produzione (consumi effettivi, conferma, storno), piano dei fabbisogni e centri di lavoro. Nella scheda articolo: lotti,
+produzione (consumi effettivi, conferma, storno), piano dei fabbisogni e centri di lavoro. Sezione
+**Acquisti**: fornitori (scheda con articoli, prezzi e ordini), ordini ai fornitori (stampabili,
+vista per righe), ricevimenti merce e resi, proposte d'ordine (anche dal piano dei fabbisogni) e,
+solo per il titolare, fatture fornitori con castelletto IVA e pagamenti, scadenzario e analisi
+acquisti. Nella scheda articolo: fornitori e prezzi d'acquisto, merce in arrivo, lotti,
 seriali, modello con creazione delle varianti, scorte e livelli di riordino, distinte del prodotto,
 implosione e "prima di eliminare". Si entra con le
 stesse credenziali dell'app.
@@ -95,7 +108,7 @@ Requisiti: JDK 21, Docker Desktop avviato.
 docker compose up -d            # dalla cartella principale: Postgres sulla porta 5433
 cd backend
 .\mvnw.cmd spring-boot:run      # profilo dev, porta 8082 (serve il microservizio su 8081)
-.\mvnw.cmd test                 # 105 test con database di negozio in Docker
+.\mvnw.cmd test                 # 118 test con database di negozio in Docker
 ```
 
 ## Produzione
@@ -110,4 +123,8 @@ cd backend
 - Rileggere periodicamente l'indirizzo del database (oggi resta in memoria fino al riavvio).
 - Chiudere del tutto le pool dei negozi inattivi da molto tempo (oggi restano senza connessioni aperte).
 - Modifica ed eliminazione dei prodotti, promozioni, immagini, notifiche push.
-- Gestionale: distinta base e produzione, acquisti e fornitori, vendite e DDT (blocchi 2–4 di D36).
+- Gestionale: vendite e DDT (blocco 4 di D36).
+- Acquisti: una fattura con prezzo diverso dal ricevimento non rivaluta il magazzino; il reso esce al
+  costo di magazzino; niente importazione FatturaPA, contabilità o note di credito (una riga negativa
+  è uno sconto o abbuono); la quantità "richiesta" (`indented_qty`) non è ancora usata.
+- Un ricevimento retrodatato ricalcola i movimenti ma non ricalcola i prodotti finiti già prodotti.

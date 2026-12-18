@@ -182,10 +182,18 @@ class FakeStockRepository implements StockRepository {
     return warehouse == null ? item.totalQty : item.stock[warehouse] ?? 0;
   }
 
-  /// Movimento di un articolo semplice (niente lotti né seriali): [qty] negativa = esce.
-  /// In entrata con [rate] il costo medio si ricalcola.
-  void fakeMove(String code, String warehouse, double qty, {double? rate, required String document}) {
+  /// Il carico di [code] deve indicare il lotto (qui gli articoli a lotti non si numerano da soli).
+  bool fakeNeedsBatch(String code) => _find(code).hasBatch;
+
+  /// Movimento di un articolo (niente seriali): [qty] negativa = esce.
+  /// In entrata con [rate] il costo medio si ricalcola; con [batchNo] il lotto cresce.
+  void fakeMove(String code, String warehouse, double qty,
+      {double? rate, required String document, String? batchNo, DateTime? expiry}) {
     final item = _find(code);
+    if (batchNo != null && item.hasBatch) {
+      final old = item.batches[batchNo];
+      item.batches[batchNo] = (warehouse: warehouse, qty: (old?.qty ?? 0) + qty, expiry: old?.expiry ?? expiry);
+    }
     if (qty > 0 && rate != null) {
       final before = item.totalQty;
       item.cost = before + qty <= 0 ? rate : (before * item.cost + qty * rate) / (before + qty);

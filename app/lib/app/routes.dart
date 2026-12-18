@@ -34,6 +34,18 @@ abstract final class Routes {
   /// Scheda di un ordine di produzione: /manage/stock/production/order/MFG-WO-2026-00001
   static String workOrder(String name) => '$manageProduction/order/${Uri.encodeComponent(name)}';
 
+  // Acquisti (dentro il magazzino)
+  static const managePurchasing = '/manage/stock/purchasing';
+
+  /// Scheda di un ordine al fornitore: /manage/stock/purchasing/order/PUR-ORD-2026-00001
+  static String purchaseOrder(String name) => '$managePurchasing/order/${Uri.encodeComponent(name)}';
+
+  /// Ricevimento della merce di un ordine.
+  static String receiveOrder(String name) => '${purchaseOrder(name)}/receive';
+
+  /// Scheda di un fornitore: /manage/stock/purchasing/supplier/FOR-00001
+  static String supplier(String name) => '$managePurchasing/supplier/${Uri.encodeComponent(name)}';
+
   /// Carico che parte già con un articolo: /manage/stock/receipt?item=CODICE
   static String receiptFor(String code) => Uri(path: manageReceipt, queryParameters: {'item': code}).toString();
 }

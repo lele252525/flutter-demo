@@ -178,6 +178,23 @@ public class StockEntryService {
         return cancelEntry(get(name));
     }
 
+    /**
+     * Carico di un ricevimento merce (o scarico di un reso al fornitore), confermato subito.
+     * Lotti e numeri di serie automatici si risolvono come in un carico normale.
+     */
+    @Transactional
+    public StockEntry createForPurchaseReceipt(StockEntry.Form form, String purchaseReceipt, String owner) {
+        StockEntry draft = createDraft(form, owner);
+        repository.setPurchaseReceipt(draft.name(), purchaseReceipt);
+        return submit(draft.name());
+    }
+
+    /** Annullamento di un ricevimento merce: si annulla il suo movimento. */
+    @Transactional
+    public StockEntry cancelForPurchaseReceipt(String name) {
+        return cancelEntry(get(name));
+    }
+
     /** Annulla un movimento confermato: il registro viene stornato. */
     @Transactional
     public StockEntry cancel(String name) {
@@ -185,6 +202,9 @@ public class StockEntryService {
         if (StockEntry.MANUFACTURE.equals(entry.purpose())) {
             throw new ValidationError("È un movimento di produzione: si storna dall'ordine di produzione");
         }
+        repository.purchaseReceiptOf(name).ifPresent(pr -> {
+            throw new ValidationError("È il movimento del ricevimento " + pr + ": si annulla dal ricevimento");
+        });
         return cancelEntry(entry);
     }
 
@@ -209,6 +229,9 @@ public class StockEntryService {
         if (StockEntry.MANUFACTURE.equals(entry.purpose())) {
             throw new ValidationError("Un movimento di produzione resta nello storico dell'ordine");
         }
+        repository.purchaseReceiptOf(name).ifPresent(pr -> {
+            throw new ValidationError("Il movimento del ricevimento " + pr + " resta nello storico del ricevimento");
+        });
         repository.delete(name);
     }
 

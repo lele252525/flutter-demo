@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${p.name()})}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="@{/gestionale/ricevimenti}">← Ricevimenti merce</a></p>
+        <h1 th:text="(${p.isReturn()} ? 'Reso ' : 'Ricevimento ') + ${p.name()}">Ricevimento</h1>
+        <p><span th:class="${@fmt.prStatusClass(p.status())}" th:text="${@fmt.prStatus(p.status())}">stato</span>
+          <span th:text="${p.supplierName()}">fornitore</span></p>
+      </div>
+      <div class="doc-actions">
+        <th:block th:if="${p.draft()}">
+          <a class="btn" th:href="@{/gestionale/ricevimenti/{n}/modifica(n=${p.name()})}">Modifica</a>
+          <form th:action="@{/gestionale/ricevimenti/{n}/conferma(n=${p.name()})}" method="post"
+                data-confirm="Confermare il ricevimento? La merce entra in magazzino.">
+            <button class="btn btn-primary" type="submit">Conferma e carica il magazzino</button>
+          </form>
+          <form th:action="@{/gestionale/ricevimenti/{n}/elimina(n=${p.name()})}" method="post" data-confirm="Eliminare la bozza?">
+            <button class="btn btn-danger" type="submit">Elimina</button>
+          </form>
+        </th:block>
+        <a class="btn btn-primary" th:if="${user.isOwner() and !p.isReturn() and p.status() == 'Completed' and p.perBilled() < 99.99}"
+           th:href="@{/gestionale/fatture-fornitori/nuova(ricevimento=${p.name()})}">Registra la fattura</a>
+        <a class="btn" th:if="${!p.isReturn() and p.status() == 'Completed'}" href="#reso">Rendi al fornitore</a>
+        <form th:if="${user.isOwner() and p.status() == 'Completed'}" th:action="@{/gestionale/ricevimenti/{n}/annulla(n=${p.name()})}"
+              method="post" th:data-confirm="${p.isReturn()} ? 'Annullare il reso? La merce torna in magazzino.' : 'Annullare il ricevimento? La merce esce dal magazzino e torna da ricevere nell\'ordine.'">
+          <button class="btn btn-danger" type="submit">Annulla</button>
+        </form>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+    <p class="alert" th:if="${p.draft()}">È una bozza: il magazzino non è ancora cambiato.</p>
+
+    <dl class="facts">
+      <div><dt>Data</dt><dd th:text="${@fmt.date(p.postingDate())}">data</dd></div>
+      <div><dt>Fornitore</dt><dd><a th:href="@{/gestionale/fornitori/{n}(n=${p.supplier()})}" th:text="${p.supplierName()}">fornitore</a></dd></div>
+      <div th:if="${p.supplierDeliveryNote()}"><dt>DDT</dt><dd th:text="${p.supplierDeliveryNote()}">DDT</dd></div>
+      <div th:if="${p.isReturn()}"><dt>Reso del ricevimento</dt>
+        <dd><a th:href="@{/gestionale/ricevimenti/{n}(n=${p.returnAgainst()})}" th:text="${p.returnAgainst()}">MAT-PRE</a></dd></div>
+      <div><dt>Importo</dt><dd th:text="${@fmt.money(p.netTotal())}">0</dd></div>
+      <div th:if="${user.isOwner() and !p.isReturn() and p.status() == 'Completed'}"><dt>Fatturato</dt><dd th:text="${@fmt.pct(p.perBilled())}">0 %</dd></div>
+      <div th:if="${p.stockEntry()}"><dt>Movimento di magazzino</dt>
+        <dd><a th:href="@{/gestionale/movimenti/{n}(n=${p.stockEntry()})}" th:text="${p.stockEntry()}">MAT-STE</a></dd></div>
+    </dl>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Articolo</th><th class="num">Quantità</th><th class="num">Prezzo</th><th class="num">Importo</th>
+          <th>Lotto e serie</th><th>Ordine</th><th class="num" th:unless="${p.isReturn()}">Reso</th></tr></thead>
+        <tbody>
+        <tr th:each="i : ${p.items()}">
+          <td><a th:href="@{/gestionale/articoli/{c}(c=${i.itemCode()})}" th:text="${i.itemName()}">articolo</a>
+            <span class="muted small" th:text="${i.itemCode()}">codice</span></td>
+          <td class="num"><span th:text="${@fmt.qty(i.qty())} + ' ' + ${i.uom()}">1</span>
+            <div class="muted small" th:if="${i.uom() != i.stockUom()}" th:text="'= ' + ${@fmt.qty(i.stockQty())} + ' ' + ${i.stockUom()}"></div></td>
+          <td class="num" th:text="${@fmt.rate(i.rate())}">0</td>
+          <td class="num" th:text="${@fmt.money(i.amount())}">0</td>
+          <td class="small"><a th:if="${i.batchNo()}" th:href="@{/gestionale/lotti/{b}(b=${i.batchNo()})}" th:text="'Lotto ' + ${i.batchNo()}">lotto</a>
+            <span th:if="${i.expiryDate()}" th:text="' · scade ' + ${@fmt.date(i.expiryDate())}"></span>
+            <div class="muted" th:if="${i.serialNo()}" th:text="${#strings.listJoin(@fmt.lines(i.serialNo()), ', ')}"></div></td>
+          <td><a th:if="${i.purchaseOrder()}" th:href="@{/gestionale/ordini-fornitori/{n}(n=${i.purchaseOrder()})}" th:text="${i.purchaseOrder()}">PUR-ORD</a></td>
+          <td class="num" th:unless="${p.isReturn()}" th:text="${i.returnedQty() > 0} ? ${@fmt.qty(i.returnedQty())} : ''"></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+    <p th:if="${p.remarks()}" th:text="${p.remarks()}"></p>
+
+    <section class="card" th:unless="${returns.isEmpty()}">
+      <h2>Resi</h2>
+      <ul class="list-inline">
+        <li th:each="r : ${returns}"><a th:href="@{/gestionale/ricevimenti/{n}(n=${r.name()})}" th:text="${r.name()}">MAT-PRE-RET</a>
+          <span th:text="' del ' + ${@fmt.date(r.postingDate())} + ', ' + ${@fmt.money(r.netTotal())}"></span>
+          <span th:class="${@fmt.prStatusClass(r.status())}" th:text="${@fmt.prStatus(r.status())}"></span></li>
+      </ul>
+    </section>
+
+    <section class="card" th:if="${invoiceRows != null and !invoiceRows.isEmpty()}">
+      <h2>Fatture</h2>
+      <ul class="list-inline">
+        <li th:each="i : ${invoiceRows}"><a th:href="@{/gestionale/fatture-fornitori/{n}(n=${i.name()})}"
+            th:text="'Fattura n. ' + ${i.billNo()} + ' del ' + ${@fmt.date(i.billDate())}">fattura</a>
+          <span th:class="${@fmt.piStatusClass(i.paymentStatus())}" th:text="${@fmt.piStatus(i.paymentStatus())}"></span></li>
+      </ul>
+    </section>
+
+    <section class="card" id="reso" th:if="${!p.isReturn() and p.status() == 'Completed'}">
+      <h2>Reso al fornitore</h2>
+      <p class="muted">Merce difettosa o sbagliata: indica quanto torna indietro. Esce dal magazzino e,
+        se veniva da un ordine, torna da ricevere.</p>
+      <form class="form" method="post" th:action="@{/gestionale/ricevimenti/{n}/reso(n=${p.name()})}"
+            data-confirm="Registrare il reso? La merce esce dal magazzino.">
+        <table class="rows">
+          <thead><tr><th class="w-item">Articolo</th><th class="w-num">Si può rendere</th><th class="w-num">Da rendere</th>
+            <th class="w-serial">Numeri di serie</th></tr></thead>
+          <tbody>
+          <tr th:each="i : ${p.items()}" th:if="${i.qty() - i.returnedQty() > 0.0001}">
+            <td class="w-item" th:text="${i.itemName()} + ' (' + ${i.itemCode()} + ')'">articolo</td>
+            <td class="w-num num" th:text="${@fmt.qty(i.qty() - i.returnedQty())} + ' ' + ${i.uom()}">1</td>
+            <td class="w-num"><input type="number" step="any" min="0" th:max="${i.qty() - i.returnedQty()}"
+                th:name="'reso_' + ${i.name()}" th:aria-label="'Quantità da rendere di ' + ${i.itemCode()}"></td>
+            <td class="w-serial"><textarea class="serials" rows="1" th:if="${i.serialNo()}" th:name="'seriali_' + ${i.name()}"
+                aria-label="Numeri di serie resi" placeholder="quali, uno per riga"></textarea></td>
+          </tr>
+          </tbody>
+        </table>
+        <div class="grid-2">
+          <label>Data <input type="date" name="data"></label>
+          <label>Motivo <input name="motivo" maxlength="500" placeholder="es. merce danneggiata"></label>
+        </div>
+        <div class="form-foot"><button class="btn btn-danger" type="submit">Registra il reso</button></div>
+      </form>
+    </section>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('ricevimenti')}"></aside>
+</div>
+</body>
+</html>

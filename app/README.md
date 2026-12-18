@@ -95,6 +95,23 @@ Dal pulsante **Produzione** (in alto nel Magazzino, o dalla scheda di un prodott
 
 Configuratore, modifica delle distinte, correzione dei consumi e storno si fanno nel gestionale web.
 
+Dal pulsante **Acquisti** (il camion in alto nel Magazzino):
+
+- **Ordini** ai fornitori con i filtri Da ricevere, In ritardo, Bozze e Tutti; la scheda mostra
+  quanto è arrivato riga per riga e la bozza si conferma da lì;
+- **Ricevi merce**: le quantità partono da quello che manca; "Arrivato tutto" le riempie,
+  "Azzera e conta" le porta a zero per contare con + / − o con lo scanner (ogni lettura aggiunge
+  un'unità della riga, una confezione se l'ordine è in confezioni). Si può scrivere il DDT del fornitore;
+  gli articoli **a lotti** chiedono lotto e scadenza (senza lotto non si conferma, se non si numerano da soli).
+  Confermato, la merce entra subito in magazzino al prezzo dell'ordine;
+- **Da ordinare**: gli articoli sotto il livello di riordino con il fornitore abituale e la quantità
+  proposta (si tocca per cambiarla); "Crea gli ordini in bozza" fa un ordine per fornitore;
+- **Fornitori**: ricerca e scheda con contatti, pagamento, articoli con i prezzi e ordini.
+
+Fatture, pagamenti, resi e anagrafiche si gestiscono nel gestionale web; anche gli articoli con
+numeri di serie da scrivere a mano si ricevono da lì (l'app lo segnala sulla riga).
+
 Senza server (`flutter run` semplice) usa un magazzino finto in memoria, con una distinta finta
-(occhiale da vista = montatura + 2 lenti + montaggio) che muove davvero le giacenze finte.
+(occhiale da vista = montatura + 2 lenti + montaggio) e due fornitori finti con tre ordini
+(uno in ritardo, uno da ricevere, una bozza) che muovono davvero le giacenze finte.
 

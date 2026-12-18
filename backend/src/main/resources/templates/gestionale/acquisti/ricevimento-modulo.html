@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${p} ? ${p.name()} : 'Ricevimento merce')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="${p} ? @{/gestionale/ricevimenti/{n}(n=${p.name()})} : @{/gestionale/ricevimenti}"
+              th:text="${p} ? '← ' + ${p.name()} : '← Ricevimenti merce'">← Ricevimenti merce</a></p>
+        <h1 th:text="${p} ? 'Modifica ' + ${p.name()} : 'Ricevimento merce'">Ricevimento merce</h1>
+        <p class="muted">Controlla la merce arrivata e scrivi le quantità vere: una riga a zero non si riceve
+          (resta da ricevere nell'ordine). Con lo scanner aggiungi gli articoli non ordinati.</p>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <form class="form" method="post" th:object="${form}"
+          th:action="${p} ? @{/gestionale/ricevimenti/{n}/modifica(n=${p.name()})} : @{/gestionale/ricevimenti/nuovo}">
+      <div class="grid-3">
+        <label>Fornitore
+          <select th:field="*{supplier}" required>
+            <option value="">—</option>
+            <option th:each="f : ${supplierOptions}" th:value="${f.name()}" th:text="${f.supplierName()}">fornitore</option>
+          </select>
+        </label>
+        <label>Data <input type="date" th:field="*{date}"></label>
+        <label>DDT del fornitore <input th:field="*{reference}" maxlength="140" placeholder="es. DDT 125 del 3/2"></label>
+        <label>Magazzino
+          <select th:field="*{warehouse}">
+            <option value="">Quello dell'ordine o predefinito</option>
+            <option th:each="w : ${warehouses}" th:value="${w.name()}" th:text="${w.name()}">Negozio</option>
+          </select>
+        </label>
+      </div>
+
+      <h2>Articoli</h2>
+      <table class="rows">
+        <thead><tr>
+          <th class="w-item">Articolo o codice a barre</th><th class="w-num">Quantità</th><th>Unità</th>
+          <th class="w-num">Prezzo netto (€)</th><th class="w-lot">Lotto</th><th class="w-date">Scadenza</th>
+          <th class="w-serial">Numeri di serie</th><th class="w-x"></th>
+        </tr></thead>
+        <tbody id="righe">
+        <tr th:each="r, i : *{rows}">
+          <td class="w-item"><input class="scan" list="articoli" th:field="*{rows[__${i.index}__].item}" aria-label="Articolo" autocomplete="off">
+            <input type="hidden" data-clear th:field="*{rows[__${i.index}__].orderItem}">
+            <input type="hidden" data-clear th:field="*{rows[__${i.index}__].info}">
+            <span class="row-info" th:text="*{rows[__${i.index}__].info}"></span></td>
+          <td class="w-num"><input class="qty" type="number" step="any" min="0" th:field="*{rows[__${i.index}__].qty}" aria-label="Quantità"></td>
+          <td><select th:field="*{rows[__${i.index}__].uom}" aria-label="Unità">
+            <option value="">D'acquisto</option>
+            <option th:each="u : ${uoms}" th:value="${u.name()}" th:text="${u.name()}">Pz</option>
+          </select></td>
+          <td class="w-num"><input type="number" step="any" min="0" th:field="*{rows[__${i.index}__].rate}" aria-label="Prezzo netto" placeholder="proposto"></td>
+          <td class="w-lot"><input th:field="*{rows[__${i.index}__].batchNo}" aria-label="Lotto" autocomplete="off" placeholder="nuovo o automatico"></td>
+          <td class="w-date"><input type="date" th:field="*{rows[__${i.index}__].expiryDate}" aria-label="Scadenza del lotto"></td>
+          <td class="w-serial"><textarea class="serials" rows="1" th:field="*{rows[__${i.index}__].serialNo}" aria-label="Numeri di serie"
+              placeholder="uno per riga, o automatici"></textarea></td>
+          <td class="w-x"><button class="row-x" type="button" aria-label="Togli la riga">×</button></td>
+        </tr>
+        </tbody>
+      </table>
+      <p><button class="btn btn-ghost" type="button" data-add-row="righe">+ Aggiungi una riga</button></p>
+      <datalist id="articoli">
+        <option th:each="it : ${itemOptions}" th:value="${it.itemCode()}" th:text="${it.itemName()}"></option>
+      </datalist>
+
+      <label>Note <textarea th:field="*{remarks}" rows="2"></textarea></label>
+
+      <div class="form-foot">
+        <button class="btn btn-primary" type="submit" name="azione" value="conferma"
+                data-confirm="Confermare il ricevimento? La merce entra in magazzino.">Conferma e carica il magazzino</button>
+        <button class="btn" type="submit" name="azione" value="bozza">Salva come bozza</button>
+        <span class="hint">Il prezzo è quello netto dell'ordine: diventa il costo della merce in magazzino.
+          Lotto e numeri di serie servono solo per gli articoli che li gestiscono.</span>
+      </div>
+    </form>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('ricevimenti')}"></aside>
+</div>
+</body>
+</html>

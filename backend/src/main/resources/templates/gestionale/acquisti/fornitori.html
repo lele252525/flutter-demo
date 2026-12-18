@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Fornitori')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Fornitori</h1>
+        <p class="muted">Chi ci vende la merce: dati fiscali, termini di pagamento, articoli e prezzi concordati.</p>
+      </div>
+      <div class="doc-actions"><a class="btn btn-primary" th:href="@{/gestionale/fornitori/nuovo}">Nuovo fornitore</a></div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <form class="filters" method="get" th:action="@{/gestionale/fornitori}">
+      <label>Cerca <input type="search" name="q" th:value="${q}" placeholder="Nome, codice, partita IVA, città"></label>
+      <label class="check"><input type="checkbox" name="tutti" value="true" th:checked="${tutti}"> Anche i disattivati</label>
+      <button class="btn" type="submit">Cerca</button>
+    </form>
+
+    <p class="muted" th:if="${rows.isEmpty()}">Nessun fornitore. Aggiungi il primo con «Nuovo fornitore».</p>
+    <div class="table-wrap" th:unless="${rows.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Fornitore</th><th>Partita IVA</th><th>Città</th><th>Contatti</th>
+          <th class="num">Ordini aperti</th><th class="num" th:if="${user.isOwner()}">Da pagare</th>
+          <th class="num" th:if="${user.isOwner()}">Scaduto</th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${rows}">
+          <td><a th:href="@{/gestionale/fornitori/{n}(n=${r.name()})}" th:text="${r.supplierName()}">fornitore</a>
+            <span class="muted small" th:text="${r.name()}">FOR-00001</span>
+            <span class="badge badge-off" th:if="${r.disabled()}">Disattivato</span></td>
+          <td th:text="${r.taxId()}"></td>
+          <td th:text="${r.city()}"></td>
+          <td class="small"><span th:text="${r.phone()}"></span> <span class="muted" th:text="${r.email()}"></span></td>
+          <td class="num" th:text="${r.openOrders() > 0} ? ${r.openOrders()} : ''"></td>
+          <td class="num" th:if="${user.isOwner()}" th:text="${r.outstanding() > 0} ? ${@fmt.money(r.outstanding())} : ''"></td>
+          <td class="num minus" th:if="${user.isOwner()}" th:text="${r.overdue() > 0} ? ${@fmt.money(r.overdue())} : ''"></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('fornitori')}"></aside>
+</div>
+</body>
+</html>

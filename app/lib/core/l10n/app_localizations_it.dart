@@ -655,4 +655,262 @@ class AppLocalizationsIt extends AppLocalizations {
   String productionOf(String quantity, String item) {
     return '$quantity di $item';
   }
+
+  @override
+  String get purchasing => 'Acquisti';
+
+  @override
+  String get purchaseOrdersTab => 'Ordini';
+
+  @override
+  String get toOrderTab => 'Da ordinare';
+
+  @override
+  String get suppliersTab => 'Fornitori';
+
+  @override
+  String get filterOpenOrders => 'Da ricevere';
+
+  @override
+  String get filterLateOrders => 'In ritardo';
+
+  @override
+  String get filterDraftOrders => 'Bozze';
+
+  @override
+  String get noPurchaseOrders => 'Nessun ordine';
+
+  @override
+  String get poStatusDraft => 'Bozza';
+
+  @override
+  String get poStatusToReceive => 'Da ricevere';
+
+  @override
+  String get poStatusCompleted => 'Ricevuto';
+
+  @override
+  String get poStatusClosed => 'Chiuso';
+
+  @override
+  String get poStatusCancelled => 'Annullato';
+
+  @override
+  String get poLate => 'In ritardo';
+
+  @override
+  String receivedPercent(String pct) {
+    return '$pct % ricevuto';
+  }
+
+  @override
+  String deliveryOn(String date) {
+    return 'consegna $date';
+  }
+
+  @override
+  String get confirmPurchaseOrder => 'Conferma l\'ordine';
+
+  @override
+  String get confirmPurchaseOrderMessage =>
+      'Confermato, l\'ordine fa risultare la merce in arrivo. Confermare?';
+
+  @override
+  String purchaseOrderConfirmed(String name) {
+    return 'Ordine $name confermato';
+  }
+
+  @override
+  String get receiveGoodsFromOrder => 'Ricevi merce';
+
+  @override
+  String get draftPurchaseOrderNote =>
+      'È una bozza: confermala quando mandi l\'ordine al fornitore.';
+
+  @override
+  String get lateOrderNote =>
+      'La consegna prevista è passata e manca ancora della merce.';
+
+  @override
+  String get orderTotal => 'Totale';
+
+  @override
+  String get netTotalLabel => 'Imponibile';
+
+  @override
+  String get scheduleDateLabel => 'Consegna prevista';
+
+  @override
+  String get receivedLabel => 'Ricevuto';
+
+  @override
+  String get supplierReference => 'Riferimento del fornitore';
+
+  @override
+  String get supplierLabel => 'Fornitore';
+
+  @override
+  String get orderLines => 'Articoli ordinati';
+
+  @override
+  String receivedOf(String received, String qty) {
+    return 'ricevuti $received di $qty';
+  }
+
+  @override
+  String supplierCode(String code) {
+    return 'cod. fornitore $code';
+  }
+
+  @override
+  String get deliveryNoteLabel => 'DDT del fornitore (facoltativo)';
+
+  @override
+  String get allArrived => 'Arrivato tutto';
+
+  @override
+  String get resetQuantities => 'Azzera e conta';
+
+  @override
+  String pendingQty(String qty) {
+    return 'da ricevere $qty';
+  }
+
+  @override
+  String get confirmGoodsReceipt => 'Conferma il ricevimento';
+
+  @override
+  String get confirmGoodsReceiptMessage =>
+      'La merce entra in magazzino al prezzo dell\'ordine. Confermare?';
+
+  @override
+  String goodsReceived(String name) {
+    return 'Merce ricevuta: $name';
+  }
+
+  @override
+  String get nothingToReceive =>
+      'Non c\'è niente da ricevere per quest\'ordine.';
+
+  @override
+  String notInOrder(String name) {
+    return '$name non è in quest\'ordine';
+  }
+
+  @override
+  String scannedCount(String name, String qty, String pending) {
+    return '$name · $qty su $pending';
+  }
+
+  @override
+  String get receiveHint =>
+      'Lo scanner aggiunge un\'unità della riga a ogni lettura: per contare la merce, prima «Azzera e conta». Lotti e numeri di serie scelti a mano si indicano dal gestionale web.';
+
+  @override
+  String get decrease => 'Diminuisci';
+
+  @override
+  String get increase => 'Aumenta';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get proposalsEmpty =>
+      'Niente da ordinare: nessun articolo da comprare è sotto il livello di riordino.';
+
+  @override
+  String get noSupplierYet =>
+      'Nessun fornitore abituale: sceglilo dal gestionale web';
+
+  @override
+  String stockNowShort(String qty) {
+    return 'in magazzino $qty';
+  }
+
+  @override
+  String missingQty(String qty) {
+    return 'mancano $qty';
+  }
+
+  @override
+  String get orderQuantity => 'Quantità da ordinare';
+
+  @override
+  String createOrdersButton(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Crea gli ordini in bozza ($count articoli)',
+      one: 'Crea l\'ordine in bozza (1 articolo)',
+      zero: 'Scegli cosa ordinare',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ordersCreated(String names) {
+    return 'Ordini in bozza creati: $names';
+  }
+
+  @override
+  String get searchSuppliers => 'Cerca un fornitore';
+
+  @override
+  String get noSuppliers =>
+      'Nessun fornitore. Si aggiungono dal gestionale web.';
+
+  @override
+  String openOrdersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ordini aperti',
+      one: '1 ordine aperto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get taxIdLabel => 'P. IVA';
+
+  @override
+  String get paymentTermsLabel => 'Pagamento';
+
+  @override
+  String leadTimeDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Consegna in $days giorni',
+      one: 'Consegna in 1 giorno',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get contactLabel => 'Referente';
+
+  @override
+  String get supplierItemsTitle => 'Articoli e prezzi';
+
+  @override
+  String get supplierOrdersTitle => 'Ordini';
+
+  @override
+  String get noSupplierItems => 'Nessun articolo con prezzi concordati.';
+
+  @override
+  String lastPaid(String price) {
+    return 'ultimo pagato $price';
+  }
+
+  @override
+  String missingBatch(String name) {
+    return 'Manca il lotto di $name';
+  }
+
+  @override
+  String get serialsOnWeb =>
+      'Ha numeri di serie da scrivere: ricevilo dal gestionale web.';
 }

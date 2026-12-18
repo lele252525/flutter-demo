@@ -140,6 +140,18 @@ public class StockEntryRepository {
                 .param("n", name).update();
     }
 
+    /** Carico (o scarico di un reso) nato da un ricevimento merce. */
+    public void setPurchaseReceipt(String name, String purchaseReceipt) {
+        jdbc.sql("update stock_entry set purchase_receipt = :pr where name = :n")
+                .param("pr", purchaseReceipt).param("n", name).update();
+    }
+
+    /** Il ricevimento merce da cui è nato il movimento, se c'è. */
+    public Optional<String> purchaseReceiptOf(String name) {
+        return jdbc.sql("select purchase_receipt from stock_entry where name = :n and purchase_receipt is not null")
+                .param("n", name).query(String.class).optional();
+    }
+
     /** Valore con cui una riga è entrata in magazzino secondo il registro. */
     public double incomingValue(String name, java.util.UUID detail) {
         return jdbc.sql("""

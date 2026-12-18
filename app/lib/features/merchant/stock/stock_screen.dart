@@ -150,6 +150,12 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                   onPressed: _scan,
                 ),
                 IconButton(
+                  key: const Key('open-purchasing'),
+                  tooltip: l10n.purchasing,
+                  icon: const Icon(Icons.local_shipping_outlined),
+                  onPressed: () => context.push(Routes.managePurchasing),
+                ),
+                IconButton(
                   key: const Key('open-production'),
                   tooltip: l10n.production,
                   icon: const Icon(Icons.precision_manufacturing_outlined),

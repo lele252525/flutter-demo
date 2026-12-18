@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Analisi acquisti')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Analisi degli acquisti</h1>
+        <p class="muted">Quanto si è comprato, da chi e a che prezzo nel periodo.</p>
+      </div>
+      <div class="doc-actions"><button class="btn" type="button" data-print>Stampa</button></div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <form class="filters" method="get" th:action="@{/gestionale/analisi-acquisti}">
+      <label>Dal <input type="date" name="dal" th:value="${dal}"></label>
+      <label>Al <input type="date" name="al" th:value="${al}"></label>
+      <label>Fornitore (per gli articoli)
+        <select name="fornitore">
+          <option value="">Tutti</option>
+          <option th:each="f : ${supplierOptions}" th:value="${f.name()}" th:text="${f.supplierName()}"
+                  th:selected="${f.name() == fornitore}">fornitore</option>
+        </select>
+      </label>
+      <button class="btn" type="submit">Aggiorna</button>
+    </form>
+
+    <div class="stats">
+      <div class="stat"><span class="stat-value" th:text="${@fmt.money(totOrdered)}">0</span><span class="stat-label">Ordinato (imponibile)</span></div>
+      <div class="stat"><span class="stat-value" th:text="${@fmt.money(totReceived)}">0</span><span class="stat-label">Ricevuto</span></div>
+      <div class="stat"><span class="stat-value" th:text="${@fmt.money(totInvoiced)}">0</span><span class="stat-label">Fatturato (IVA compresa)</span></div>
+      <div class="stat"><span class="stat-value" th:text="${@fmt.money(totPaid)}">0</span><span class="stat-label">Pagato</span></div>
+    </div>
+
+    <section class="card">
+      <h2>Per fornitore</h2>
+      <p class="muted" th:if="${bySupplier.isEmpty()}">Nessun acquisto nel periodo.</p>
+      <div class="table-wrap" th:unless="${bySupplier.isEmpty()}">
+        <table class="table">
+          <thead><tr><th>Fornitore</th><th class="num">Ordinato</th><th class="num">Ricevuto</th><th class="num">Fatturato</th>
+            <th class="num">Pagato</th><th class="num">Da pagare</th></tr></thead>
+          <tbody>
+          <tr th:each="r : ${bySupplier}">
+            <td><a th:href="@{/gestionale/fornitori/{n}(n=${r.supplier()})}" th:text="${r.supplierName()}">fornitore</a></td>
+            <td class="num" th:text="${@fmt.money(r.ordered())}">0</td>
+            <td class="num" th:text="${@fmt.money(r.received())}">0</td>
+            <td class="num" th:text="${@fmt.money(r.invoiced())}">0</td>
+            <td class="num" th:text="${@fmt.money(r.paid())}">0</td>
+            <td class="num" th:text="${r.outstanding() > 0} ? ${@fmt.money(r.outstanding())} : ''"></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Per articolo (merce ricevuta)</h2>
+      <p class="muted" th:if="${byItem.isEmpty()}">Nessuna merce ricevuta nel periodo.</p>
+      <div class="table-wrap" th:unless="${byItem.isEmpty()}">
+        <table class="table">
+          <thead><tr><th>Articolo</th><th class="num">Quantità</th><th class="num">Spesa</th><th class="num">Prezzo medio</th>
+            <th class="num">Ultimo prezzo</th><th>Ultimo fornitore</th></tr></thead>
+          <tbody>
+          <tr th:each="r : ${byItem}">
+            <td><a th:href="@{/gestionale/articoli/{c}(c=${r.itemCode()})}" th:text="${r.itemName()}">articolo</a>
+              <span class="muted small" th:text="${r.itemCode()}"></span></td>
+            <td class="num" th:text="${@fmt.qty(r.qty())} + ' ' + ${r.stockUom()}">0</td>
+            <td class="num" th:text="${@fmt.money(r.amount())}">0</td>
+            <td class="num" th:text="${@fmt.rate(r.averageRate())}">0</td>
+            <td class="num" th:classappend="${r.lastRate() != null and r.lastRate() > r.averageRate() * 1.0001} ? 'minus'"
+                th:text="${r.lastRate() != null} ? ${@fmt.rate(r.lastRate())} : ''">0</td>
+            <td><span th:text="${r.lastSupplier()}"></span> <span class="muted small" th:text="${@fmt.date(r.lastDate())}"></span></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hint">In rosso l'ultimo prezzo più alto della media del periodo. I prezzi sono per unità di magazzino.</p>
+    </section>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('analisi-acquisti')}"></aside>
+</div>
+</body>
+</html>

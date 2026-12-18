@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${pi} ? ${pi.name()} : 'Fattura del fornitore')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="${pi} ? @{/gestionale/fatture-fornitori/{n}(n=${pi.name()})} : @{/gestionale/fatture-fornitori}"
+              th:text="${pi} ? '← ' + ${pi.name()} : '← Fatture dei fornitori'">← Fatture dei fornitori</a></p>
+        <h1 th:text="${pi} ? 'Modifica ' + ${pi.name()} : 'Fattura del fornitore'">Fattura del fornitore</h1>
+        <p class="muted">Ricopia i dati dalla fattura ricevuta. Le righe senza articolo vanno bene per spese
+          (trasporto, imballo, bollo); a IVA zero serve la natura dell'operazione.</p>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <form class="form" method="post" th:object="${form}"
+          th:action="${pi} ? @{/gestionale/fatture-fornitori/{n}/modifica(n=${pi.name()})} : @{/gestionale/fatture-fornitori/nuova}">
+      <div class="grid-3">
+        <label>Fornitore
+          <select th:field="*{supplier}" required>
+            <option value="">—</option>
+            <option th:each="f : ${supplierOptions}" th:value="${f.name()}" th:text="${f.supplierName()}">fornitore</option>
+          </select>
+        </label>
+        <label>Numero della fattura <input th:field="*{reference}" maxlength="40" required></label>
+        <label>Data della fattura <input type="date" th:field="*{date}" required></label>
+        <label>Data di registrazione <input type="date" th:field="*{secondDate}">
+          <span class="hint">Vuota: oggi. Non può precedere la data della fattura.</span></label>
+        <label>Scadenza <input type="date" th:field="*{dueDate}">
+          <span class="hint">Vuota: dai termini di pagamento del fornitore</span></label>
+      </div>
+
+      <h2>Righe</h2>
+      <table class="rows">
+        <thead><tr>
+          <th class="w-item">Articolo</th><th>Descrizione</th><th class="w-num">Quantità</th><th>Unità</th>
+          <th class="w-num">Prezzo (€)</th><th class="w-pct">IVA %</th><th>Natura (a IVA 0)</th><th class="w-x"></th>
+        </tr></thead>
+        <tbody id="righe">
+        <tr th:each="r, i : *{rows}">
+          <td class="w-item"><input list="articoli" th:field="*{rows[__${i.index}__].item}" aria-label="Articolo" autocomplete="off"
+              placeholder="facoltativo">
+            <input type="hidden" data-clear th:field="*{rows[__${i.index}__].orderItem}">
+            <input type="hidden" data-clear th:field="*{rows[__${i.index}__].receiptItem}">
+            <input type="hidden" data-clear th:field="*{rows[__${i.index}__].info}">
+            <span class="row-info" th:text="*{rows[__${i.index}__].info}"></span></td>
+          <td><input th:field="*{rows[__${i.index}__].description}" maxlength="500" aria-label="Descrizione"></td>
+          <td class="w-num"><input type="number" step="any" min="0" th:field="*{rows[__${i.index}__].qty}" aria-label="Quantità" placeholder="1"></td>
+          <td><select th:field="*{rows[__${i.index}__].uom}" aria-label="Unità">
+            <option value="">—</option>
+            <option th:each="u : ${uoms}" th:value="${u.name()}" th:text="${u.name()}">Pz</option>
+          </select></td>
+          <td class="w-num"><input type="number" step="any" th:field="*{rows[__${i.index}__].rate}" aria-label="Prezzo"></td>
+          <td class="w-pct"><input type="number" step="any" min="0" max="100" th:field="*{rows[__${i.index}__].vatRate}"
+              aria-label="Aliquota IVA" th:placeholder="${@fmt.qty(defaultVat)}"></td>
+          <td><select th:field="*{rows[__${i.index}__].vatNature}" aria-label="Natura IVA">
+            <option value="">—</option>
+            <option th:each="n : ${natures}" th:value="${n[0]}" th:text="${n[0]} + ' ' + ${n[1]}">N1</option>
+          </select></td>
+          <td class="w-x"><button class="row-x" type="button" aria-label="Togli la riga">×</button></td>
+        </tr>
+        </tbody>
+      </table>
+      <p><button class="btn btn-ghost" type="button" data-add-row="righe">+ Aggiungi una riga</button></p>
+      <datalist id="articoli">
+        <option th:each="it : ${itemOptions}" th:value="${it.itemCode()}" th:text="${it.itemName()}"></option>
+      </datalist>
+
+      <label>Note <textarea th:field="*{remarks}" rows="2"></textarea></label>
+
+      <div class="form-foot">
+        <button class="btn btn-primary" type="submit" name="azione" value="registra"
+                data-confirm="Registrare la fattura? Entra nello scadenzario.">Registra la fattura</button>
+        <button class="btn" type="submit" name="azione" value="bozza">Salva come bozza</button>
+        <span class="hint">Un abbuono o uno sconto in fattura si scrive come riga con prezzo negativo;
+          il totale della fattura dev'essere positivo (le note di credito non sono ancora gestite).</span>
+      </div>
+    </form>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('fatture-fornitori')}"></aside>
+</div>
+</body>
+</html>

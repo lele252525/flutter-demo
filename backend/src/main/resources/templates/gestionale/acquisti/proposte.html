@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Proposte d\'ordine')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Proposte d'ordine</h1>
+        <p class="muted" th:if="${origine == 'riordino'}">Gli articoli da comprare scesi sotto il livello di riordino
+          (contando la merce già ordinata), con il fornitore abituale e il suo prezzo.</p>
+        <p class="muted" th:if="${origine == 'piano'}">I materiali da acquistare del piano dei fabbisogni,
+          con il fornitore abituale e il suo prezzo.</p>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <form class="filters" method="get" th:action="@{/gestionale/proposte-ordine}" th:if="${origine == 'riordino'}">
+      <label>Categoria
+        <select name="gruppo" data-autosubmit>
+          <option value="">Tutte</option>
+          <option th:each="g : ${groups}" th:value="${g.name()}" th:text="${g.label()}" th:selected="${g.name() == gruppo}">categoria</option>
+        </select>
+      </label>
+      <label>Magazzino
+        <select name="magazzino" data-autosubmit>
+          <option value="">Tutti</option>
+          <option th:each="w : ${warehouses}" th:value="${w.name()}" th:text="${w.name()}" th:selected="${w.name() == magazzino}">Negozio</option>
+        </select>
+      </label>
+      <button class="btn" type="submit">Filtra</button>
+    </form>
+
+    <p class="muted" th:if="${proposals.isEmpty()}">Niente da ordinare: nessun articolo da comprare è sotto il livello di riordino.
+      Il livello si imposta nella scheda dell'articolo (Scorte e riordino).</p>
+
+    <form class="form" method="post" th:action="@{/gestionale/proposte-ordine/crea}" th:unless="${proposals.isEmpty()}">
+      <table class="rows">
+        <thead><tr><th><button class="btn btn-ghost btn-small" type="button" data-check-all="prop">Tutte</button></th>
+          <th class="w-item">Articolo</th><th class="w-num">Giacenza</th><th class="w-num">Prevista</th><th class="w-num">Serve</th>
+          <th class="w-sup">Fornitore</th><th class="w-num">Da ordinare</th><th>Unità</th><th class="w-num">Prezzo</th>
+          <th class="w-num">Importo</th></tr></thead>
+        <tbody>
+        <tr th:each="p, i : ${proposals}">
+          <td><input type="checkbox" data-check="prop" th:name="'rows[' + ${i.index} + '].selected'" value="true"
+                     th:checked="${p.supplier() != null}" th:aria-label="'Ordina ' + ${p.itemCode()}"></td>
+          <td class="w-item"><a th:href="@{/gestionale/articoli/{c}(c=${p.itemCode()})}" th:text="${p.itemName()}">articolo</a>
+            <span class="muted small" th:text="${p.itemCode()}">codice</span>
+            <span class="row-info" th:text="${p.warehouse()}">Negozio</span>
+            <input type="hidden" th:name="'rows[' + ${i.index} + '].item'" th:value="${p.itemCode()}">
+            <input type="hidden" th:name="'rows[' + ${i.index} + '].warehouse'" th:value="${p.warehouse()}"></td>
+          <td class="w-num num" th:text="${@fmt.qty(p.actualQty())} + ' ' + ${p.stockUom()}">0</td>
+          <td class="w-num num" th:classappend="${p.projectedQty() < 0} ? 'minus'" th:text="${@fmt.qty(p.projectedQty())}">0</td>
+          <td class="w-num num" th:text="${@fmt.qty(p.neededStockQty())} + ' ' + ${p.stockUom()}">0</td>
+          <td class="w-sup"><select th:name="'rows[' + ${i.index} + '].supplier'" aria-label="Fornitore">
+            <option value="">— scegli —</option>
+            <option th:each="f : ${supplierOptions}" th:value="${f.name()}" th:text="${f.supplierName()}"
+                    th:selected="${f.name() == p.supplier()}">fornitore</option>
+          </select></td>
+          <td class="w-num"><input type="number" step="any" min="0" th:name="'rows[' + ${i.index} + '].qty'"
+              th:value="${@fmt.input(p.qty())}" aria-label="Quantità da ordinare"></td>
+          <td><select th:name="'rows[' + ${i.index} + '].uom'" aria-label="Unità">
+            <option th:each="u : ${uoms}" th:value="${u.name()}" th:text="${u.name()}" th:selected="${u.name() == p.uom()}">Pz</option>
+          </select></td>
+          <td class="w-num num"><span th:text="${@fmt.rate(p.rate())}">0</span>
+            <span class="row-info" th:text="${p.priceSource()}"></span></td>
+          <td class="w-num num" th:text="${@fmt.money(p.amount())}">0</td>
+        </tr>
+        </tbody>
+      </table>
+      <div class="form-foot">
+        <button class="btn btn-primary" type="submit">Crea gli ordini in bozza</button>
+        <span class="hint">Un ordine per fornitore e magazzino, con i prezzi proposti: li controlli e li confermi.
+          Totale stimato degli articoli con fornitore: <strong th:text="${@fmt.money(total)}">0</strong>.</span>
+      </div>
+    </form>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('proposte')}"></aside>
+</div>
+</body>
+</html>

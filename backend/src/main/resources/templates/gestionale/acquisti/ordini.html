@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Ordini ai fornitori')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Ordini ai fornitori</h1>
+        <p class="muted">Confermato, un ordine fa risultare la merce «in arrivo»: la disponibilità prevista la conta già.
+          La merce entra in magazzino con il ricevimento.</p>
+      </div>
+      <div class="doc-actions">
+        <a class="btn btn-primary" th:href="@{/gestionale/ordini-fornitori/nuovo}">Nuovo ordine</a>
+        <a class="btn" th:href="@{/gestionale/proposte-ordine}">Cosa ordinare?</a>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <nav class="tabs" aria-label="Vista">
+      <a th:href="@{/gestionale/ordini-fornitori}" th:classappend="${vista != 'righe'} ? 'active'">Ordini</a>
+      <a th:href="@{/gestionale/ordini-fornitori(vista='righe')}" th:classappend="${vista == 'righe'} ? 'active'">Merce in arrivo, riga per riga</a>
+    </nav>
+
+    <form class="filters" method="get" th:action="@{/gestionale/ordini-fornitori}">
+      <input type="hidden" name="vista" th:value="${vista}">
+      <label>Fornitore
+        <select name="fornitore" data-autosubmit>
+          <option value="">Tutti</option>
+          <option th:each="f : ${supplierOptions}" th:value="${f.name()}" th:text="${f.supplierName()}"
+                  th:selected="${f.name() == fornitore}">fornitore</option>
+        </select>
+      </label>
+      <label>Articolo <input type="search" name="articolo" th:value="${articolo}" placeholder="Codice dell'articolo"></label>
+      <label>Stato
+        <select name="stato" data-autosubmit>
+          <option value="">Tutti</option>
+          <th:block th:if="${vista != 'righe'}">
+            <option value="Draft" th:selected="${stato == 'Draft'}">Bozze</option>
+            <option value="open" th:selected="${stato == 'open'}">Aperti (da ricevere)</option>
+          </th:block>
+          <option value="late" th:selected="${stato == 'late'}">In ritardo</option>
+          <th:block th:if="${vista != 'righe'}">
+            <option value="Completed" th:selected="${stato == 'Completed'}">Ricevuti</option>
+            <option value="Closed" th:selected="${stato == 'Closed'}">Chiusi</option>
+            <option value="Cancelled" th:selected="${stato == 'Cancelled'}">Annullati</option>
+          </th:block>
+        </select>
+      </label>
+      <button class="btn" type="submit">Filtra</button>
+    </form>
+
+    <th:block th:if="${vista != 'righe'}">
+      <p class="muted" th:if="${rows.isEmpty()}">Nessun ordine.</p>
+      <div class="table-wrap" th:unless="${rows.isEmpty()}">
+        <table class="table">
+          <thead><tr><th>Ordine</th><th>Data</th><th>Fornitore</th><th>Consegna</th><th>Stato</th>
+            <th class="num">Righe</th><th class="num">Ricevuto</th><th class="num" th:if="${user.isOwner()}">Fatturato</th>
+            <th class="num">Totale</th></tr></thead>
+          <tbody>
+          <tr th:each="o : ${rows}">
+            <td><a th:href="@{/gestionale/ordini-fornitori/{n}(n=${o.name()})}" th:text="${o.name()}">PUR-ORD</a></td>
+            <td th:text="${@fmt.date(o.transactionDate())}">data</td>
+            <td><a th:href="@{/gestionale/fornitori/{n}(n=${o.supplier()})}" th:text="${o.supplierName()}">fornitore</a></td>
+            <td th:classappend="${o.late()} ? 'late'"><span th:text="${@fmt.date(o.scheduleDate())}">data</span>
+              <span class="small" th:if="${o.late()}">in ritardo</span></td>
+            <td><span th:class="${@fmt.poStatusClass(o.status())}" th:text="${@fmt.poStatus(o.status())}">stato</span></td>
+            <td class="num" th:text="${o.items()}">1</td>
+            <td class="num" th:text="${o.status() == 'Draft'} ? '' : ${@fmt.pct(o.perReceived())}">0 %</td>
+            <td class="num" th:if="${user.isOwner()}" th:text="${o.status() == 'Draft'} ? '' : ${@fmt.pct(o.perBilled())}">0 %</td>
+            <td class="num" th:text="${@fmt.money(o.grandTotal())}">0</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </th:block>
+
+    <th:block th:if="${vista == 'righe'}">
+      <p class="muted" th:if="${pending.isEmpty()}">Nessuna merce in arrivo.</p>
+      <div class="table-wrap" th:unless="${pending.isEmpty()}">
+        <table class="table">
+          <thead><tr><th>Consegna prevista</th><th>Articolo</th><th>Fornitore</th><th>Ordine</th><th>Magazzino</th>
+            <th class="num">Ordinato</th><th class="num">Ricevuto</th><th class="num">Da ricevere</th><th></th></tr></thead>
+          <tbody>
+          <tr th:each="r : ${pending}">
+            <td th:classappend="${r.daysLate() > 0} ? 'late'"><span th:text="${@fmt.date(r.scheduleDate())}">data</span>
+              <div class="small" th:if="${r.daysLate() > 0}" th:text="'in ritardo di ' + ${r.daysLate()} + ' gg'"></div></td>
+            <td><a th:href="@{/gestionale/articoli/{c}(c=${r.itemCode()})}" th:text="${r.itemName()}">articolo</a>
+              <span class="muted small" th:text="${r.itemCode()}"></span></td>
+            <td th:text="${r.supplierName()}">fornitore</td>
+            <td><a th:href="@{/gestionale/ordini-fornitori/{n}(n=${r.purchaseOrder()})}" th:text="${r.purchaseOrder()}">PUR-ORD</a></td>
+            <td th:text="${r.warehouse()}">Negozio</td>
+            <td class="num" th:text="${@fmt.qty(r.qty())} + ' ' + ${r.uom()}">1</td>
+            <td class="num" th:text="${@fmt.qty(r.receivedQty())}">0</td>
+            <td class="num"><strong th:text="${@fmt.qty(r.pendingQty())} + ' ' + ${r.uom()}">1</strong>
+              <div class="muted small" th:if="${r.uom() != r.stockUom()}" th:text="'= ' + ${@fmt.qty(r.pendingStockQty())} + ' ' + ${r.stockUom()}"></div></td>
+            <td><a class="btn btn-small" th:href="@{/gestionale/ricevimenti/nuovo(ordine=${r.purchaseOrder()})}">Ricevi</a></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </th:block>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('ordini-fornitori')}"></aside>
+</div>
+</body>
+</html>

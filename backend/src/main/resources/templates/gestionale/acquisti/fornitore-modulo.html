@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${s} ? ${s.supplierName()} : 'Nuovo fornitore')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="${s} ? @{/gestionale/fornitori/{n}(n=${s.name()})} : @{/gestionale/fornitori}"
+              th:text="${s} ? '← ' + ${s.supplierName()} : '← Fornitori'">← Fornitori</a></p>
+        <h1 th:text="${s} ? 'Modifica ' + ${s.supplierName()} : 'Nuovo fornitore'">Nuovo fornitore</h1>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <form class="form" method="post"
+          th:action="${s} ? @{/gestionale/fornitori/{n}/modifica(n=${s.name()})} : @{/gestionale/fornitori/nuovo}">
+      <section class="card">
+        <h2>Anagrafica</h2>
+        <div class="grid-2">
+          <label>Ragione sociale o nome e cognome <input name="supplierName" th:value="${form.supplierName()}" maxlength="140" required></label>
+          <label>Codice <input name="name" th:value="${form.name()}" maxlength="40" th:readonly="${s != null}"
+                 placeholder="automatico (FOR-00001)">
+            <span class="hint" th:unless="${s}">Lascialo vuoto per numerarlo da solo.</span></label>
+        </div>
+        <label class="check"><input type="checkbox" name="individual" value="true" th:checked="${form.individual()}">
+          Persona fisica (senza partita IVA basta il codice fiscale)</label>
+        <div class="grid-3">
+          <label>Nazione <input name="country" th:value="${form.country()}" maxlength="2" placeholder="IT"></label>
+          <label>Partita IVA <input name="taxId" th:value="${form.taxId()}" maxlength="30" autocomplete="off"></label>
+          <label>Codice fiscale <input name="fiscalCode" th:value="${form.fiscalCode()}" maxlength="16" autocomplete="off"></label>
+        </div>
+        <p class="hint">Per i fornitori italiani serve almeno uno dei due: la partita IVA si controlla con la cifra di controllo.</p>
+        <div class="grid-3">
+          <label>Indirizzo <input name="addressLine" th:value="${form.addressLine()}" maxlength="140"></label>
+          <label>CAP <input name="pincode" th:value="${form.pincode()}" maxlength="10"></label>
+          <label>Città <input name="city" th:value="${form.city()}" maxlength="80"></label>
+          <label>Provincia <input name="province" th:value="${form.province()}" maxlength="2" placeholder="MI"></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Contatti</h2>
+        <div class="grid-3">
+          <label>Telefono <input type="tel" name="phone" th:value="${form.phone()}" maxlength="40"></label>
+          <label>Email <input type="email" name="email" th:value="${form.email()}" maxlength="140"></label>
+          <label>PEC <input type="email" name="pec" th:value="${form.pec()}" maxlength="140"></label>
+          <label>Referente <input name="contactPerson" th:value="${form.contactPerson()}" maxlength="140"></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Pagamento e consegna</h2>
+        <div class="grid-3">
+          <label>Giorni di pagamento <input type="number" name="paymentDays" min="0" max="365" th:value="${form.paymentDays()}">
+            <span class="hint">0 = rimessa diretta</span></label>
+          <label>IBAN <input name="iban" th:value="${form.iban()}" maxlength="40" autocomplete="off"></label>
+          <label>Giorni di consegna <input type="number" name="leadTimeDays" min="0" max="365" th:value="${form.leadTimeDays()}">
+            <span class="hint">Per la data di consegna prevista negli ordini</span></label>
+        </div>
+        <label class="check"><input type="checkbox" name="paymentEndOfMonth" value="true" th:checked="${form.paymentEndOfMonth()}">
+          Fine mese (es. 30 gg data fattura fine mese)</label>
+        <label>Note <textarea name="notes" rows="3" th:text="${form.notes()}"></textarea></label>
+        <label class="check" th:if="${s}"><input type="checkbox" name="disabled" value="true" th:checked="${form.disabled()}">
+          Disattivato: non compare più nei documenti nuovi</label>
+      </section>
+
+      <div class="form-foot">
+        <button class="btn btn-primary" type="submit">Salva</button>
+      </div>
+    </form>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('fornitori')}"></aside>
+</div>
+</body>
+</html>

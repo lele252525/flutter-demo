@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa(${s.supplierName()})}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="@{/gestionale/fornitori}">← Fornitori</a></p>
+        <h1 th:text="${s.supplierName()}">Fornitore</h1>
+        <p><span class="muted" th:text="${s.name()}">FOR-00001</span>
+          <span class="badge badge-off" th:if="${s.disabled()}">Disattivato</span></p>
+      </div>
+      <div class="doc-actions">
+        <a class="btn btn-primary" th:unless="${s.disabled()}" th:href="@{/gestionale/ordini-fornitori/nuovo(fornitore=${s.name()})}">Nuovo ordine</a>
+        <a class="btn" th:unless="${s.disabled()}" th:href="@{/gestionale/ricevimenti/nuovo(fornitore=${s.name()})}">Ricevi merce senza ordine</a>
+        <a class="btn" th:if="${user.isOwner()}" th:href="@{/gestionale/fatture-fornitori/nuova(fornitore=${s.name()})}">Registra una fattura</a>
+        <a class="btn" th:href="@{/gestionale/fornitori/{n}/modifica(n=${s.name()})}">Modifica</a>
+        <form th:if="${user.isOwner()}" th:action="@{/gestionale/fornitori/{n}/elimina(n=${s.name()})}" method="post"
+              data-confirm="Eliminare il fornitore? Si può solo se non è mai stato usato.">
+          <button class="btn btn-danger" type="submit">Elimina</button>
+        </form>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <dl class="facts">
+      <div><dt>Partita IVA</dt><dd th:text="${s.taxId() ?: '—'}">IVA</dd></div>
+      <div><dt>Codice fiscale</dt><dd th:text="${s.fiscalCode() ?: '—'}">CF</dd></div>
+      <div><dt>Pagamento</dt><dd th:text="${s.paymentTerms()}">30 gg</dd></div>
+      <div><dt>Consegna</dt><dd th:text="${s.leadTimeDays() > 0} ? ${s.leadTimeDays()} + ' giorni' : '—'">giorni</dd></div>
+      <div><dt>Indirizzo</dt><dd><span th:text="${s.addressLine()}"></span>
+        <span th:text="${#strings.trim((s.pincode() ?: '') + ' ' + (s.city() ?: '') + (s.province() != null ? ' (' + s.province() + ')' : ''))}"></span></dd></div>
+      <div><dt>Contatti</dt><dd><span th:text="${s.phone()}"></span> <span th:text="${s.email()}"></span>
+        <span class="muted small" th:if="${s.pec()}" th:text="'PEC ' + ${s.pec()}"></span></dd></div>
+      <div><dt>Referente</dt><dd th:text="${s.contactPerson() ?: '—'}">nome</dd></div>
+      <div><dt>IBAN</dt><dd class="small" th:text="${s.iban() ?: '—'}">IBAN</dd></div>
+    </dl>
+    <p class="muted" th:if="${s.notes()}" th:text="${s.notes()}"></p>
+
+    <div class="stats" th:if="${payables != null and payables.total() > 0}">
+      <div class="stat stat-warn" th:if="${payables.overdue() > 0}"><span class="stat-value" th:text="${@fmt.money(payables.overdue())}">0</span><span class="stat-label">Scaduto</span></div>
+      <div class="stat"><span class="stat-value" th:text="${@fmt.money(payables.total())}">0</span><span class="stat-label">Da pagare in tutto</span></div>
+      <div class="stat"><span class="stat-value" th:text="${@fmt.money(payables.week())}">0</span><span class="stat-label">Entro 7 giorni</span></div>
+    </div>
+
+    <section class="card" id="articoli">
+      <h2>Articoli e prezzi</h2>
+      <p class="muted small">Il prezzo concordato (per l'unità indicata, es. la confezione) è quello proposto negli ordini;
+        senza prezzo si usa il «Listino acquisto», poi l'ultimo prezzo pagato.</p>
+      <div class="table-wrap" th:unless="${itemRows.isEmpty()}">
+        <table class="table">
+          <thead><tr><th>Articolo</th><th>Codice del fornitore</th><th>Unità</th><th class="num">Prezzo concordato</th>
+            <th class="num">Minimo</th><th class="num">Consegna</th><th class="num">Ultimo pagato</th><th></th></tr></thead>
+          <tbody>
+          <tr th:each="r : ${itemRows}">
+            <td><a th:href="@{/gestionale/articoli/{c}(c=${r.itemCode()})}" th:text="${r.itemName()}">articolo</a>
+              <span class="muted small" th:text="${r.itemCode()}">codice</span>
+              <span class="badge badge-ok" th:if="${r.isDefault()}" title="Fornitore abituale dell'articolo">abituale</span></td>
+            <td th:text="${r.supplierPartNo()}"></td>
+            <td th:text="${r.uom() ?: r.stockUom()}">Pz</td>
+            <td class="num" th:text="${r.price() != null} ? ${@fmt.rate(r.price())} : '—'">0</td>
+            <td class="num" th:text="${r.minOrderQty() > 0} ? ${@fmt.qty(r.minOrderQty())} + ' ' + ${r.stockUom()} : ''"></td>
+            <td class="num" th:text="${r.leadTimeDays() != null} ? ${r.leadTimeDays()} + ' gg' : ''"></td>
+            <td class="num"><span th:if="${r.lastPurchaseRate() != null}" th:text="${@fmt.rate(r.lastPurchaseRate())} + '/' + ${r.stockUom()}">0</span>
+              <div class="muted small" th:if="${r.lastPurchaseDate() != null}" th:text="${@fmt.date(r.lastPurchaseDate())}"></div></td>
+            <td><form th:action="@{/gestionale/fornitori/{n}/articoli/{c}/elimina(n=${s.name()},c=${r.itemCode()})}" method="post"
+                      data-confirm="Togliere l'articolo da questo fornitore?">
+              <button class="btn btn-ghost btn-small" type="submit">Togli</button></form></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <form class="form" method="post" th:action="@{/gestionale/fornitori/{n}/articoli(n=${s.name()})}">
+        <h3 class="sub-title">Aggiungi o aggiorna un articolo</h3>
+        <div class="grid-3">
+          <label>Articolo <input name="articolo" list="articoli" required autocomplete="off"></label>
+          <label>Codice del fornitore <input name="codiceFornitore" maxlength="140"></label>
+          <label>Unità d'acquisto
+            <select name="unita"><option value="">Quella dell'articolo</option>
+              <option th:each="u : ${uoms}" th:value="${u.name()}" th:text="${u.name()}">Conf</option></select></label>
+          <label>Prezzo concordato (€) <input type="number" name="prezzo" step="any" min="0"></label>
+          <label>Ordine minimo (unità di magazzino) <input type="number" name="minimo" step="any" min="0"></label>
+          <label>Giorni di consegna <input type="number" name="giorni" min="0" max="365"
+                 th:placeholder="${s.leadTimeDays()}"></label>
+        </div>
+        <label class="check"><input type="checkbox" name="abituale" value="true"> Fornitore abituale dell'articolo (proposto nel riordino)</label>
+        <div class="form-foot"><button class="btn" type="submit">Salva l'articolo</button>
+          <span class="hint">L'unità d'acquisto dev'essere una confezione dell'articolo (es. Conf da 6 Pz).</span></div>
+        <datalist id="articoli">
+          <option th:each="it : ${itemOptions}" th:value="${it.itemCode()}" th:text="${it.itemName()}"></option>
+        </datalist>
+      </form>
+    </section>
+
+    <section class="card" th:unless="${pending.isEmpty()}">
+      <h2>Merce in arrivo</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Ordine</th><th>Articolo</th><th class="num">Da ricevere</th><th>Consegna prevista</th></tr></thead>
+          <tbody>
+          <tr th:each="r : ${pending}">
+            <td><a th:href="@{/gestionale/ordini-fornitori/{n}(n=${r.purchaseOrder()})}" th:text="${r.purchaseOrder()}">PUR-ORD</a></td>
+            <td><span th:text="${r.itemName()}">articolo</span> <span class="muted small" th:text="${r.itemCode()}"></span></td>
+            <td class="num" th:text="${@fmt.qty(r.pendingQty())} + ' ' + ${r.uom()}">1</td>
+            <td th:classappend="${r.daysLate() > 0} ? 'late'"><span th:text="${@fmt.date(r.scheduleDate())}">data</span>
+              <span class="small" th:if="${r.daysLate() > 0}" th:text="'in ritardo di ' + ${r.daysLate()} + ' gg'"></span></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Ultimi ordini</h2>
+      <p class="muted" th:if="${recentOrders.isEmpty()}">Nessun ordine a questo fornitore.</p>
+      <div class="table-wrap" th:unless="${recentOrders.isEmpty()}">
+        <table class="table">
+          <thead><tr><th>Ordine</th><th>Data</th><th>Stato</th><th class="num">Ricevuto</th><th class="num">Totale</th></tr></thead>
+          <tbody>
+          <tr th:each="o : ${recentOrders}">
+            <td><a th:href="@{/gestionale/ordini-fornitori/{n}(n=${o.name()})}" th:text="${o.name()}">PUR-ORD</a></td>
+            <td th:text="${@fmt.date(o.transactionDate())}">data</td>
+            <td><span th:class="${@fmt.poStatusClass(o.status())}" th:text="${@fmt.poStatus(o.status())}">stato</span>
+              <span class="small late" th:if="${o.late()}">in ritardo</span></td>
+            <td class="num" th:text="${@fmt.pct(o.perReceived())}">0 %</td>
+            <td class="num" th:text="${@fmt.money(o.grandTotal())}">0</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <p><a th:href="@{/gestionale/ordini-fornitori(fornitore=${s.name()})}">Tutti gli ordini →</a></p>
+    </section>
+
+    <section class="card" th:unless="${receiptRows.isEmpty()}">
+      <h2>Ultimi ricevimenti</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Documento</th><th>Data</th><th>DDT</th><th>Stato</th><th class="num">Importo</th></tr></thead>
+          <tbody>
+          <tr th:each="r : ${receiptRows}">
+            <td><a th:href="@{/gestionale/ricevimenti/{n}(n=${r.name()})}" th:text="${r.name()}">MAT-PRE</a>
+              <span class="badge badge-warn" th:if="${r.isReturn()}">reso</span></td>
+            <td th:text="${@fmt.date(r.postingDate())}">data</td>
+            <td th:text="${r.supplierDeliveryNote()}"></td>
+            <td><span th:class="${@fmt.prStatusClass(r.status())}" th:text="${@fmt.prStatus(r.status())}">stato</span></td>
+            <td class="num" th:text="${@fmt.money(r.netTotal())}">0</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" th:if="${invoiceRows != null and !invoiceRows.isEmpty()}">
+      <h2>Fatture</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Fattura</th><th>Data</th><th>Scadenza</th><th>Stato</th><th class="num">Totale</th><th class="num">Residuo</th></tr></thead>
+          <tbody>
+          <tr th:each="i : ${invoiceRows}">
+            <td><a th:href="@{/gestionale/fatture-fornitori/{n}(n=${i.name()})}" th:text="'n. ' + ${i.billNo()}">n. 1</a>
+              <span class="muted small" th:text="${i.name()}"></span></td>
+            <td th:text="${@fmt.date(i.billDate())}">data</td>
+            <td th:text="${@fmt.date(i.dueDate())}">data</td>
+            <td><span th:class="${@fmt.piStatusClass(i.paymentStatus())}" th:text="${@fmt.piStatus(i.paymentStatus())}">stato</span></td>
+            <td class="num" th:text="${@fmt.money(i.grandTotal())}">0</td>
+            <td class="num" th:text="${i.outstandingAmount() > 0} ? ${@fmt.money(i.outstandingAmount())} : ''"></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('fornitori')}"></aside>
+</div>
+</body>
+</html>

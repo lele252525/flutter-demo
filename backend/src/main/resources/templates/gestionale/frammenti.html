@@ -31,6 +31,16 @@
     <a class="sub" th:href="@{/gestionale/produzione}" th:classappend="${attivo == 'produzione'} ? 'active'">Ordini di produzione</a>
     <a class="sub" th:href="@{/gestionale/piano}" th:classappend="${attivo == 'piano'} ? 'active'">Piano dei fabbisogni</a>
     <a class="sub" th:href="@{/gestionale/centri-lavoro}" th:classappend="${attivo == 'centri'} ? 'active'">Centri di lavoro</a>
+    <span class="nav-head">Acquisti</span>
+    <a class="sub" th:href="@{/gestionale/fornitori}" th:classappend="${attivo == 'fornitori'} ? 'active'">Fornitori</a>
+    <a class="sub" th:href="@{/gestionale/ordini-fornitori}" th:classappend="${attivo == 'ordini-fornitori'} ? 'active'">Ordini ai fornitori</a>
+    <a class="sub" th:href="@{/gestionale/ricevimenti}" th:classappend="${attivo == 'ricevimenti'} ? 'active'">Ricevimenti merce</a>
+    <a class="sub" th:href="@{/gestionale/proposte-ordine}" th:classappend="${attivo == 'proposte'} ? 'active'">Proposte d'ordine</a>
+    <th:block th:if="${user.isOwner()}">
+      <a class="sub" th:href="@{/gestionale/fatture-fornitori}" th:classappend="${attivo == 'fatture-fornitori'} ? 'active'">Fatture fornitori</a>
+      <a class="sub" th:href="@{/gestionale/scadenzario}" th:classappend="${attivo == 'scadenzario'} ? 'active'">Scadenzario</a>
+      <a class="sub" th:href="@{/gestionale/analisi-acquisti}" th:classappend="${attivo == 'analisi-acquisti'} ? 'active'">Analisi acquisti</a>
+    </th:block>
     <span class="nav-head">Negozio</span>
     <a class="sub" th:href="@{/gestionale/impostazioni}"
        th:classappend="${attivo == 'impostazioni'} ? 'active'">Impostazioni</a>

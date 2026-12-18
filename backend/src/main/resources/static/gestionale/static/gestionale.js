@@ -12,8 +12,11 @@
         if (v) el.setAttribute(attr, v.replace(/\[\d+\]/, '[' + index + ']').replace(/^([a-zA-Z]+)\d+/, '$1' + index));
       });
       if (el.matches('input:not([type=hidden]):not([type=checkbox]), textarea')) el.value = '';
+      // collegamenti nascosti (riga d'ordine, riga del ricevimento): la riga nuova non li eredita
+      if (el.matches('input[data-clear]')) el.value = '';
       if (el.matches('select')) el.selectedIndex = 0;
     });
+    row.querySelectorAll('.row-info').forEach(function (el) { el.textContent = ''; });
   }
 
   function addRow(tbody) {
@@ -37,6 +40,19 @@
       var row = addRow(document.getElementById(add.getAttribute('data-add-row')));
       var first = row.querySelector('input:not([type=hidden])');
       if (first) first.focus();
+      return;
+    }
+    if (e.target.closest('[data-print]')) {
+      e.preventDefault();
+      window.print();
+      return;
+    }
+    // "tutte / nessuna" nelle tabelle con le caselle da spuntare
+    var all = e.target.closest('[data-check-all]');
+    if (all) {
+      var boxes = document.querySelectorAll('input[type=checkbox][data-check="' + all.getAttribute('data-check-all') + '"]');
+      var on = Array.prototype.some.call(boxes, function (b) { return !b.checked; });
+      boxes.forEach(function (b) { b.checked = on; });
       return;
     }
     var x = e.target.closest('.row-x');

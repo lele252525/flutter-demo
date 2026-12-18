@@ -370,4 +370,140 @@ class GestionaleWebTest {
                 .andExpect(redirectedUrl("/gestionale/impostazioni#produzione"));
         assertThat(page("/gestionale/impostazioni")).contains("Costo dei materiali nelle distinte");
     }
+
+    @Test
+    void acquistiDalGestionale() throws Exception {
+        newItem("ACQ-1", "8001234567898");
+        newItem("ACQ-2", null);
+
+        // fornitore dal modulo: la partita IVA sbagliata si rifiuta, poi si salva
+        mvc.perform(as("STAFF", post("/gestionale/fornitori/nuovo")).with(csrf())
+                        .param("supplierName", "Torrefazione Rossi").param("country", "IT").param("taxId", "12345678901"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("non valida")));
+        String sup = mvc.perform(as("STAFF", post("/gestionale/fornitori/nuovo")).with(csrf())
+                        .param("supplierName", "Torrefazione Rossi").param("country", "IT").param("taxId", "01234567897")
+                        .param("city", "Milano").param("province", "mi").param("paymentDays", "30")
+                        .param("paymentEndOfMonth", "true").param("leadTimeDays", "3"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(sup).startsWith("/gestionale/fornitori/FOR-");
+        String code = sup.substring(sup.lastIndexOf('/') + 1);
+        assertThat(page(sup)).contains("Torrefazione Rossi", "30 gg data fattura fine mese", "3 giorni");
+
+        // condizioni d'acquisto dalla scheda articolo: confezione da 6 a 12 €
+        mvc.perform(as("STAFF", post("/gestionale/articoli/ACQ-1/fornitori")).with(csrf())
+                        .param("fornitore", code).param("unita", "Conf").param("prezzo", "12").param("codiceFornitore", "TR-77"))
+                .andExpect(redirectedUrl("/gestionale/articoli/ACQ-1#fornitori"));
+        assertThat(page("/gestionale/articoli/ACQ-1")).contains("Fornitori e acquisti", "Torrefazione Rossi", "TR-77", "abituale");
+
+        // ordine: 2 confezioni al prezzo proposto, più un articolo letto dal codice a barre
+        String order = mvc.perform(as("STAFF", post("/gestionale/ordini-fornitori/nuovo")).with(csrf())
+                        .param("supplier", code)
+                        .param("rows[0].item", "ACQ-1").param("rows[0].qty", "2")
+                        .param("rows[1].item", "ACQ-2").param("rows[1].qty", "4").param("rows[1].rate", "1.5")
+                        .param("rows[2].item", "")
+                        .param("azione", "conferma"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(order).startsWith("/gestionale/ordini-fornitori/PUR-ORD-");
+        String po = order.substring(order.lastIndexOf('/') + 1);
+        assertThat(page(order)).contains("Da ricevere", "TR-77", "2 Conf", "12,00 €", "Ricevi la merce", "Stampa",
+                "30,00 €", "36,60 €");
+        assertThat(page("/gestionale/ordini-fornitori?vista=righe")).contains(po, "Da ricevere");
+
+        // ricevimento dall'ordine: il modulo è già compilato, arriva una confezione sola
+        String form = page("/gestionale/ricevimenti/nuovo?ordine=" + po);
+        assertThat(form).contains(po + " · ordinati 2 Conf");
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("name=\"rows\\[0\\]\\.orderItem\" value=\"([0-9a-f-]{36})\"").matcher(form);
+        assertThat(m.find()).isTrue();
+        java.util.regex.Matcher m2 = java.util.regex.Pattern
+                .compile("name=\"rows\\[1\\]\\.orderItem\" value=\"([0-9a-f-]{36})\"").matcher(form);
+        assertThat(m2.find()).isTrue();
+        String receipt = mvc.perform(as("STAFF", post("/gestionale/ricevimenti/nuovo")).with(csrf())
+                        .param("supplier", code).param("reference", "DDT 55")
+                        .param("rows[0].item", "ACQ-1").param("rows[0].qty", "1").param("rows[0].uom", "Conf")
+                        .param("rows[0].rate", "12").param("rows[0].orderItem", m.group(1))
+                        .param("rows[1].item", "ACQ-2").param("rows[1].qty", "4").param("rows[1].rate", "1.5")
+                        .param("rows[1].orderItem", m2.group(1))
+                        .param("azione", "conferma"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(receipt).startsWith("/gestionale/ricevimenti/MAT-PRE-");
+        assertThat(page(receipt)).contains("Confermato", "DDT 55", "MAT-STE-", "Reso al fornitore", "Registra la fattura");
+        assertThat(page(order)).contains("Da ricevere");
+
+        // reso di 2 pezzi di ACQ-2
+        String body = page(receipt);
+        java.util.regex.Matcher r = java.util.regex.Pattern.compile("name=\"(reso_[0-9a-f-]{36})\"").matcher(body);
+        assertThat(r.find()).isTrue();
+        String first = r.group(1);
+        assertThat(r.find()).isTrue();
+        String ret = mvc.perform(as("STAFF", post(receipt + "/reso")).with(csrf())
+                        .param(first, "").param(r.group(1), "2").param("motivo", "confezioni rotte"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(ret).startsWith("/gestionale/ricevimenti/MAT-PRE-RET-");
+        assertThat(page(ret)).contains("Reso ", "confezioni rotte");
+
+        // la fattura è del titolare
+        String receiptName = receipt.substring(receipt.lastIndexOf('/') + 1);
+        mvc.perform(as("STAFF", get("/gestionale/fatture-fornitori/nuova?ricevimento=" + receiptName)))
+                .andExpect(status().isForbidden());
+        String invForm = page("/gestionale/fatture-fornitori/nuova?ricevimento=" + receiptName);
+        assertThat(invForm).contains("ACQ-1", "ACQ-2");
+        String inv = mvc.perform(as("OWNER", post("/gestionale/fatture-fornitori/nuova")).with(csrf())
+                        .param("supplier", code).param("reference", "A/12").param("date", "2026-01-10")
+                        .param("rows[0].item", "ACQ-1").param("rows[0].qty", "1").param("rows[0].uom", "Conf")
+                        .param("rows[0].rate", "12.5").param("rows[0].vatRate", "22")
+                        .param("rows[1].description", "Trasporto").param("rows[1].rate", "5").param("rows[1].vatRate", "22")
+                        .param("azione", "registra"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(inv).startsWith("/gestionale/fatture-fornitori/ACC-PINV-");
+        // 12,5 + 5 = 17,5 + IVA 3,85 = 21,35; 30 gg fine mese dal 10/1: 28/2
+        assertThat(page(inv)).contains("Fattura n. A/12", "Scaduta", "21,35 €", "28/02/2026", "Riepilogo IVA",
+                "Registra il pagamento");
+        assertThat(page("/gestionale/scadenzario")).contains("Torrefazione Rossi", "21,35 €", "Scaduto");
+        mvc.perform(as("OWNER", post(inv + "/pagamenti")).with(csrf()).param("importo", "21.35").param("modo", "Bonifico"))
+                .andExpect(redirectedUrl(inv + "#pagamenti"));
+        assertThat(page(inv)).contains("Pagata", "Bonifico");
+        assertThat(page("/gestionale/scadenzario")).contains("Niente da pagare");
+
+        // il commesso non vede fatture, scadenzario e analisi
+        for (String url : List.of("/gestionale/fatture-fornitori", "/gestionale/scadenzario", "/gestionale/analisi-acquisti",
+                inv)) {
+            mvc.perform(as("STAFF", get(url))).andExpect(status().isForbidden());
+        }
+
+        // chiusura dell'ordine: quello che manca non è più atteso
+        mvc.perform(as("STAFF", post(order + "/chiudi")).with(csrf())).andExpect(redirectedUrl(order));
+        assertThat(page(order)).contains("Chiuso", "Riapri");
+
+        // impostazioni degli acquisti
+        mvc.perform(as("OWNER", post("/gestionale/impostazioni/acquisti")).with(csrf())
+                        .param("overReceiptAllowance", "5").param("defaultVatRate", "10"))
+                .andExpect(redirectedUrl("/gestionale/impostazioni#acquisti"));
+        assertThat(page("/gestionale/impostazioni")).contains("Tolleranza sul ricevuto", "value=\"5\"", "value=\"10\"");
+        mvc.perform(as("OWNER", post("/gestionale/impostazioni/acquisti")).with(csrf())
+                .param("overReceiptAllowance", "0").param("defaultVatRate", "22"));
+
+        // proposte: dal piano dei fabbisogni all'ordine in bozza
+        String props = mvc.perform(as("STAFF", post("/gestionale/proposte-ordine/piano")).with(csrf())
+                        .param("rows[0].item", "ACQ-1").param("rows[0].qty", "8"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(props).contains("Torrefazione Rossi", "Crea gli ordini in bozza", "prezzo concordato con il fornitore");
+        String created = mvc.perform(as("STAFF", post("/gestionale/proposte-ordine/crea")).with(csrf())
+                        .param("rows[0].selected", "true").param("rows[0].item", "ACQ-1").param("rows[0].supplier", code)
+                        .param("rows[0].qty", "2").param("rows[0].uom", "Conf").param("rows[0].warehouse", "Negozio"))
+                .andExpect(status().is3xxRedirection()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(created).startsWith("/gestionale/ordini-fornitori/PUR-ORD-");
+        assertThat(page(created)).contains("Bozza", "Creato dalle proposte d&#39;ordine");
+
+        for (String url : List.of("/gestionale/fornitori", "/gestionale/fornitori?tutti=true", "/gestionale/fornitori/nuovo",
+                sup + "/modifica", "/gestionale/ordini-fornitori", "/gestionale/ordini-fornitori?stato=late",
+                "/gestionale/ordini-fornitori/nuovo", created + "/modifica", "/gestionale/ricevimenti",
+                "/gestionale/ricevimenti?tipo=resi", "/gestionale/ricevimenti/nuovo", "/gestionale/fatture-fornitori",
+                "/gestionale/fatture-fornitori?stato=paid", "/gestionale/fatture-fornitori/nuova", inv + "/modifica",
+                "/gestionale/proposte-ordine", "/gestionale/analisi-acquisti?dal=2026-01-01")) {
+            assertThat(page(url)).as(url).contains("Bottega di prova", "Ordini ai fornitori");
+        }
+        assertThat(page("/gestionale/analisi-acquisti?dal=2020-01-01&al=2030-12-31")).contains("Torrefazione Rossi", "ACQ-1");
+    }
 }

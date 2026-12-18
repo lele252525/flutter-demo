@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Ricevimenti merce')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Ricevimenti merce</h1>
+        <p class="muted">La merce che arriva dai fornitori entra in magazzino al prezzo d'acquisto, ed evade gli ordini.
+          Da un ricevimento si fa anche il reso al fornitore.</p>
+      </div>
+      <div class="doc-actions"><a class="btn" th:href="@{/gestionale/ricevimenti/nuovo}">Ricevi senza ordine</a></div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <section class="card" th:unless="${openOrders.isEmpty()}">
+      <h2>Ricevi da un ordine</h2>
+      <form class="inline-form" method="get" th:action="@{/gestionale/ricevimenti/nuovo}">
+        <label>Ordine
+          <select name="ordine">
+            <option th:each="o : ${openOrders}" th:value="${o.name()}"
+                    th:text="${o.name()} + ' · ' + ${o.supplierName()} + ' · consegna ' + ${@fmt.date(o.scheduleDate())} + (${o.late()} ? ' (in ritardo)' : '')">ordine</option>
+          </select>
+        </label>
+        <button class="btn btn-primary" type="submit">Prepara il ricevimento</button>
+      </form>
+      <p class="hint">Si apre il modulo già compilato con quello che manca: correggi le quantità arrivate davvero.</p>
+    </section>
+
+    <form class="filters" method="get" th:action="@{/gestionale/ricevimenti}">
+      <label>Fornitore
+        <select name="fornitore" data-autosubmit>
+          <option value="">Tutti</option>
+          <option th:each="f : ${supplierOptions}" th:value="${f.name()}" th:text="${f.supplierName()}"
+                  th:selected="${f.name() == fornitore}">fornitore</option>
+        </select>
+      </label>
+      <label>Tipo
+        <select name="tipo" data-autosubmit>
+          <option value="">Ricevimenti e resi</option>
+          <option value="ricevimenti" th:selected="${tipo == 'ricevimenti'}">Solo ricevimenti</option>
+          <option value="resi" th:selected="${tipo == 'resi'}">Solo resi</option>
+        </select>
+      </label>
+      <label>Stato
+        <select name="stato" data-autosubmit>
+          <option value="">Tutti</option>
+          <option value="Draft" th:selected="${stato == 'Draft'}">Bozze</option>
+          <option value="Completed" th:selected="${stato == 'Completed'}">Confermati</option>
+          <option value="Cancelled" th:selected="${stato == 'Cancelled'}">Annullati</option>
+        </select>
+      </label>
+      <button class="btn" type="submit">Filtra</button>
+    </form>
+
+    <p class="muted" th:if="${rows.isEmpty()}">Nessun ricevimento.</p>
+    <div class="table-wrap" th:unless="${rows.isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Documento</th><th>Data</th><th>Fornitore</th><th>DDT</th><th>Ordini</th><th>Stato</th>
+          <th class="num">Quantità</th><th class="num">Importo</th><th class="num" th:if="${user.isOwner()}">Fatturato</th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${rows}">
+          <td><a th:href="@{/gestionale/ricevimenti/{n}(n=${r.name()})}" th:text="${r.name()}">MAT-PRE</a>
+            <span class="badge badge-warn" th:if="${r.isReturn()}">reso</span></td>
+          <td th:text="${@fmt.date(r.postingDate())}">data</td>
+          <td th:text="${r.supplierName()}">fornitore</td>
+          <td th:text="${r.supplierDeliveryNote()}"></td>
+          <td class="small" th:text="${r.isReturn()} ? ${r.returnAgainst()} : ${r.orders()}"></td>
+          <td><span th:class="${@fmt.prStatusClass(r.status())}" th:text="${@fmt.prStatus(r.status())}">stato</span></td>
+          <td class="num" th:text="${@fmt.qty(r.totalQty())}">0</td>
+          <td class="num" th:text="${@fmt.money(r.netTotal())}">0</td>
+          <td class="num" th:if="${user.isOwner()}" th:text="${r.isReturn() or r.status() != 'Completed'} ? '' : ${@fmt.pct(r.perBilled())}"></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('ricevimenti')}"></aside>
+</div>
+</body>
+</html>

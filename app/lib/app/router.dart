@@ -17,6 +17,10 @@ import 'package:app_negozi/features/merchant/profile/profile_screen.dart';
 import 'package:app_negozi/features/merchant/production/bom_screen.dart';
 import 'package:app_negozi/features/merchant/production/production_screen.dart';
 import 'package:app_negozi/features/merchant/production/work_order_screen.dart';
+import 'package:app_negozi/features/merchant/purchasing/purchase_order_screen.dart';
+import 'package:app_negozi/features/merchant/purchasing/purchasing_screen.dart';
+import 'package:app_negozi/features/merchant/purchasing/receive_goods_screen.dart';
+import 'package:app_negozi/features/merchant/purchasing/supplier_screen.dart';
 import 'package:app_negozi/features/merchant/promotions/promotions_screen.dart';
 import 'package:app_negozi/features/merchant/shell/merchant_shell.dart';
 import 'package:app_negozi/features/merchant/stock/item_detail_screen.dart';
@@ -162,6 +166,31 @@ final routerProvider = Provider<GoRouter>((ref) {
                       path: 'order/:name',
                       parentNavigatorKey: _rootNavigatorKey,
                       builder: (_, state) => WorkOrderScreen(name: state.pathParameters['name']!),
+                    ),
+                  ],
+                ),
+                // Acquisti: ordini, proposte e fornitori, poi le schede e il ricevimento
+                GoRoute(
+                  path: 'purchasing',
+                  parentNavigatorKey: _rootNavigatorKey,
+                  builder: (_, _) => const PurchasingScreen(),
+                  routes: [
+                    GoRoute(
+                      path: 'order/:name',
+                      parentNavigatorKey: _rootNavigatorKey,
+                      builder: (_, state) => PurchaseOrderScreen(name: state.pathParameters['name']!),
+                      routes: [
+                        GoRoute(
+                          path: 'receive',
+                          parentNavigatorKey: _rootNavigatorKey,
+                          builder: (_, state) => ReceiveGoodsScreen(order: state.pathParameters['name']!),
+                        ),
+                      ],
+                    ),
+                    GoRoute(
+                      path: 'supplier/:name',
+                      parentNavigatorKey: _rootNavigatorKey,
+                      builder: (_, state) => SupplierScreen(name: state.pathParameters['name']!),
                     ),
                   ],
                 ),

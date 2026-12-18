@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Scadenzario')}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <h1>Scadenzario fornitori</h1>
+        <p class="muted">Le fatture registrate e non ancora pagate, per data di scadenza.</p>
+      </div>
+      <div class="doc-actions"><button class="btn" type="button" data-print>Stampa</button></div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+
+    <div class="stats">
+      <div class="stat" th:classappend="${pay.overdue() > 0} ? 'stat-warn'"><span class="stat-value" th:text="${@fmt.money(pay.overdue())}">0</span><span class="stat-label">Scaduto</span></div>
+      <div class="stat"><span class="stat-value" th:text="${@fmt.money(pay.week())}">0</span><span class="stat-label">Entro 7 giorni</span></div>
+      <div class="stat"><span class="stat-value" th:text="${@fmt.money(pay.month())}">0</span><span class="stat-label">Entro 30 giorni</span></div>
+      <div class="stat"><span class="stat-value" th:text="${@fmt.money(pay.total())}">0</span><span class="stat-label">Da pagare in tutto</span></div>
+    </div>
+
+    <form class="filters" method="get" th:action="@{/gestionale/scadenzario}">
+      <label>Fornitore
+        <select name="fornitore" data-autosubmit>
+          <option value="">Tutti</option>
+          <option th:each="f : ${supplierOptions}" th:value="${f.name()}" th:text="${f.supplierName()}"
+                  th:selected="${f.name() == fornitore}">fornitore</option>
+        </select>
+      </label>
+      <button class="btn" type="submit">Filtra</button>
+    </form>
+
+    <p class="muted" th:if="${pay.rows().isEmpty()}">Niente da pagare.</p>
+    <div class="table-wrap" th:unless="${pay.rows().isEmpty()}">
+      <table class="table">
+        <thead><tr><th>Scadenza</th><th>Fornitore</th><th>Fattura</th><th class="num">Totale</th><th class="num">Da pagare</th><th></th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${pay.rows()}">
+          <td th:classappend="${r.bucket() == 'overdue'} ? 'late'"><span th:text="${@fmt.date(r.dueDate())}">data</span>
+            <div class="small" th:text="${r.daysToDue() < 0} ? 'scaduta ' + ${@fmt.daysFrom(r.daysToDue())} : ${@fmt.daysFrom(r.daysToDue())}"></div></td>
+          <td><a th:href="@{/gestionale/fornitori/{n}(n=${r.supplier()})}" th:text="${r.supplierName()}">fornitore</a></td>
+          <td><a th:href="@{/gestionale/fatture-fornitori/{n}(n=${r.invoice()})}" th:text="'n. ' + ${r.billNo()} + ' del ' + ${@fmt.date(r.billDate())}">fattura</a></td>
+          <td class="num" th:text="${@fmt.money(r.grandTotal())}">0</td>
+          <td class="num"><strong th:text="${@fmt.money(r.outstanding())}">0</strong></td>
+          <td><a class="btn btn-small" th:href="@{/gestionale/fatture-fornitori/{n}(n=${r.invoice()})} + '#pagamenti'">Paga</a></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <section class="card" th:if="${pay.bySupplier().size() > 1}">
+      <h2>Per fornitore</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Fornitore</th><th class="num">Fatture</th><th class="num">Scaduto</th><th class="num">Da pagare</th></tr></thead>
+          <tbody>
+          <tr th:each="d : ${pay.bySupplier()}">
+            <td><a th:href="@{/gestionale/scadenzario(fornitore=${d.supplier()})}" th:text="${d.supplierName()}">fornitore</a></td>
+            <td class="num" th:text="${d.invoices()}">1</td>
+            <td class="num minus" th:text="${d.overdue() > 0} ? ${@fmt.money(d.overdue())} : ''"></td>
+            <td class="num" th:text="${@fmt.money(d.outstanding())}">0</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('scadenzario')}"></aside>
+</div>
+</body>
+</html>

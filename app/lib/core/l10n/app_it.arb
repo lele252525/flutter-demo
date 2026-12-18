@@ -418,5 +418,198 @@
         "type": "String"
       }
     }
-  }
+  },
+  "purchasing": "Acquisti",
+  "purchaseOrdersTab": "Ordini",
+  "toOrderTab": "Da ordinare",
+  "suppliersTab": "Fornitori",
+  "filterOpenOrders": "Da ricevere",
+  "filterLateOrders": "In ritardo",
+  "filterDraftOrders": "Bozze",
+  "noPurchaseOrders": "Nessun ordine",
+  "poStatusDraft": "Bozza",
+  "poStatusToReceive": "Da ricevere",
+  "poStatusCompleted": "Ricevuto",
+  "poStatusClosed": "Chiuso",
+  "poStatusCancelled": "Annullato",
+  "poLate": "In ritardo",
+  "receivedPercent": "{pct} % ricevuto",
+  "@receivedPercent": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryOn": "consegna {date}",
+  "@deliveryOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmPurchaseOrder": "Conferma l'ordine",
+  "confirmPurchaseOrderMessage": "Confermato, l'ordine fa risultare la merce in arrivo. Confermare?",
+  "purchaseOrderConfirmed": "Ordine {name} confermato",
+  "@purchaseOrderConfirmed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "receiveGoodsFromOrder": "Ricevi merce",
+  "draftPurchaseOrderNote": "È una bozza: confermala quando mandi l'ordine al fornitore.",
+  "lateOrderNote": "La consegna prevista è passata e manca ancora della merce.",
+  "orderTotal": "Totale",
+  "netTotalLabel": "Imponibile",
+  "scheduleDateLabel": "Consegna prevista",
+  "receivedLabel": "Ricevuto",
+  "supplierReference": "Riferimento del fornitore",
+  "supplierLabel": "Fornitore",
+  "orderLines": "Articoli ordinati",
+  "receivedOf": "ricevuti {received} di {qty}",
+  "@receivedOf": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "supplierCode": "cod. fornitore {code}",
+  "@supplierCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "deliveryNoteLabel": "DDT del fornitore (facoltativo)",
+  "allArrived": "Arrivato tutto",
+  "resetQuantities": "Azzera e conta",
+  "pendingQty": "da ricevere {qty}",
+  "@pendingQty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmGoodsReceipt": "Conferma il ricevimento",
+  "confirmGoodsReceiptMessage": "La merce entra in magazzino al prezzo dell'ordine. Confermare?",
+  "goodsReceived": "Merce ricevuta: {name}",
+  "@goodsReceived": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingToReceive": "Non c'è niente da ricevere per quest'ordine.",
+  "notInOrder": "{name} non è in quest'ordine",
+  "@notInOrder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "scannedCount": "{name} · {qty} su {pending}",
+  "@scannedCount": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "qty": {
+        "type": "String"
+      },
+      "pending": {
+        "type": "String"
+      }
+    }
+  },
+  "receiveHint": "Lo scanner aggiunge un'unità della riga a ogni lettura: per contare la merce, prima «Azzera e conta». Lotti e numeri di serie scelti a mano si indicano dal gestionale web.",
+  "decrease": "Diminuisci",
+  "increase": "Aumenta",
+  "ok": "OK",
+  "proposalsEmpty": "Niente da ordinare: nessun articolo da comprare è sotto il livello di riordino.",
+  "noSupplierYet": "Nessun fornitore abituale: sceglilo dal gestionale web",
+  "stockNowShort": "in magazzino {qty}",
+  "@stockNowShort": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "missingQty": "mancano {qty}",
+  "@missingQty": {
+    "placeholders": {
+      "qty": {
+        "type": "String"
+      }
+    }
+  },
+  "orderQuantity": "Quantità da ordinare",
+  "createOrdersButton": "{count, plural, =0{Scegli cosa ordinare} =1{Crea l'ordine in bozza (1 articolo)} other{Crea gli ordini in bozza ({count} articoli)}}",
+  "@createOrdersButton": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ordersCreated": "Ordini in bozza creati: {names}",
+  "@ordersCreated": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "searchSuppliers": "Cerca un fornitore",
+  "noSuppliers": "Nessun fornitore. Si aggiungono dal gestionale web.",
+  "openOrdersCount": "{count, plural, =1{1 ordine aperto} other{{count} ordini aperti}}",
+  "@openOrdersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "taxIdLabel": "P. IVA",
+  "paymentTermsLabel": "Pagamento",
+  "leadTimeDays": "{days, plural, =1{Consegna in 1 giorno} other{Consegna in {days} giorni}}",
+  "@leadTimeDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "contactLabel": "Referente",
+  "supplierItemsTitle": "Articoli e prezzi",
+  "supplierOrdersTitle": "Ordini",
+  "noSupplierItems": "Nessun articolo con prezzi concordati.",
+  "lastPaid": "ultimo pagato {price}",
+  "@lastPaid": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "missingBatch": "Manca il lotto di {name}",
+  "@missingBatch": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "serialsOnWeb": "Ha numeri di serie da scrivere: ricevilo dal gestionale web."
 }

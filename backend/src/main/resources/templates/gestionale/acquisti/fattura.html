@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{gestionale/frammenti :: testa('Fattura ' + ${pi.billNo()})}"></head>
+<body>
+<div class="shell">
+  <main class="content">
+    <header class="page-head">
+      <div>
+        <p><a class="back" th:href="@{/gestionale/fatture-fornitori}">← Fatture dei fornitori</a></p>
+        <h1 th:text="'Fattura n. ' + ${pi.billNo()} + ' del ' + ${@fmt.date(pi.billDate())}">Fattura</h1>
+        <p><span th:class="${@fmt.piStatusClass(pi.paymentStatus())}" th:text="${@fmt.piStatus(pi.paymentStatus())}">stato</span>
+          <a th:href="@{/gestionale/fornitori/{n}(n=${pi.supplier()})}" th:text="${pi.supplierName()}">fornitore</a>
+          <span class="muted small" th:text="${pi.name()}">ACC-PINV</span></p>
+      </div>
+      <div class="doc-actions">
+        <th:block th:if="${pi.draft()}">
+          <a class="btn" th:href="@{/gestionale/fatture-fornitori/{n}/modifica(n=${pi.name()})}">Modifica</a>
+          <form th:action="@{/gestionale/fatture-fornitori/{n}/registra(n=${pi.name()})}" method="post"
+                data-confirm="Registrare la fattura? Entra nello scadenzario.">
+            <button class="btn btn-primary" type="submit">Registra</button>
+          </form>
+          <form th:action="@{/gestionale/fatture-fornitori/{n}/elimina(n=${pi.name()})}" method="post" data-confirm="Eliminare la bozza?">
+            <button class="btn btn-danger" type="submit">Elimina</button>
+          </form>
+        </th:block>
+        <form th:if="${pi.status() == 'Submitted'}" th:action="@{/gestionale/fatture-fornitori/{n}/annulla(n=${pi.name()})}" method="post"
+              data-confirm="Annullare la fattura? Si può solo senza pagamenti.">
+          <button class="btn btn-danger" type="submit">Annulla</button>
+        </form>
+      </div>
+    </header>
+    <th:block th:replace="~{gestionale/frammenti :: messaggi}"></th:block>
+    <p class="alert" th:if="${pi.draft()}">È una bozza: registrala perché entri nello scadenzario.</p>
+
+    <dl class="facts">
+      <div><dt>Data di registrazione</dt><dd th:text="${@fmt.date(pi.postingDate())}">data</dd></div>
+      <div><dt>Scadenza</dt><dd th:classappend="${pi.paymentStatus() == 'Overdue'} ? 'late'" th:text="${@fmt.date(pi.dueDate())}">data</dd></div>
+      <div><dt>Totale</dt><dd th:text="${@fmt.money(pi.grandTotal())}">0</dd></div>
+      <div th:if="${pi.status() == 'Submitted'}"><dt>Da pagare</dt><dd><strong th:text="${@fmt.money(pi.outstandingAmount())}">0</strong></dd></div>
+    </dl>
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Descrizione</th><th class="num">Quantità</th><th class="num">Prezzo</th><th class="num">IVA</th>
+          <th class="num">Importo</th><th>Da</th></tr></thead>
+        <tbody>
+        <tr th:each="i : ${pi.items()}">
+          <td><span th:text="${i.description()}">descrizione</span>
+            <a class="muted small" th:if="${i.itemCode()}" th:href="@{/gestionale/articoli/{c}(c=${i.itemCode()})}" th:text="${i.itemCode()}">codice</a></td>
+          <td class="num" th:text="${@fmt.qty(i.qty())} + ' ' + ${i.uom() ?: ''}">1</td>
+          <td class="num"><span th:text="${@fmt.rate(i.rate())}">0</span>
+            <div class="small late" th:if="${diffs.contains(i.name())}"
+                 th:text="'atteso ' + ${@fmt.rate(i.expectedRate())}"></div></td>
+          <td class="num" th:text="${i.vatNature() != null} ? ${@fmt.pct(i.vatRate())} + ' ' + ${i.vatNature()} : ${@fmt.pct(i.vatRate())}">22 %</td>
+          <td class="num" th:text="${@fmt.money(i.amount())}">0</td>
+          <td class="small"><a th:if="${i.purchaseReceipt()}" th:href="@{/gestionale/ricevimenti/{n}(n=${i.purchaseReceipt()})}" th:text="${i.purchaseReceipt()}">MAT-PRE</a>
+            <a th:if="${i.purchaseReceipt() == null and i.purchaseOrder() != null}" th:href="@{/gestionale/ordini-fornitori/{n}(n=${i.purchaseOrder()})}" th:text="${i.purchaseOrder()}">PUR-ORD</a></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid-2 align-start">
+      <section>
+        <h2 class="sub-title">Riepilogo IVA</h2>
+        <table class="table">
+          <thead><tr><th>Aliquota</th><th class="num">Imponibile</th><th class="num">Imposta</th></tr></thead>
+          <tbody>
+          <tr th:each="v : ${pi.vat()}">
+            <td th:text="${v.vatNature() != null} ? ${@fmt.pct(v.vatRate())} + ' ' + ${v.vatNature()} : ${@fmt.pct(v.vatRate())}">22 %</td>
+            <td class="num" th:text="${@fmt.money(v.taxable())}">0</td>
+            <td class="num" th:text="${@fmt.money(v.tax())}">0</td>
+          </tr>
+          </tbody>
+        </table>
+      </section>
+      <table class="totals">
+        <tr><th>Imponibile</th><td th:text="${@fmt.money(pi.netTotal())}">0</td></tr>
+        <tr><th>IVA</th><td th:text="${@fmt.money(pi.totalTaxes())}">0</td></tr>
+        <tr class="grand"><th>Totale fattura</th><td th:text="${@fmt.money(pi.grandTotal())}">0</td></tr>
+      </table>
+    </div>
+    <p class="muted small" th:unless="${diffs.isEmpty()}">
+      In rosso i prezzi diversi da quelli del ricevimento o dell'ordine: controlla con il fornitore.
+      Il costo della merce in magazzino resta quello del ricevimento.</p>
+    <p th:if="${pi.remarks()}" th:text="${pi.remarks()}"></p>
+
+    <section class="card" id="pagamenti" th:if="${pi.status() == 'Submitted'}">
+      <h2>Pagamenti</h2>
+      <p class="muted" th:if="${pi.payments().isEmpty()}">Nessun pagamento registrato.</p>
+      <div class="table-wrap" th:unless="${pi.payments().isEmpty()}">
+        <table class="table">
+          <thead><tr><th>Data</th><th>Modo</th><th>Riferimento</th><th class="num">Importo</th><th></th></tr></thead>
+          <tbody>
+          <tr th:each="p : ${pi.payments()}">
+            <td th:text="${@fmt.date(p.paymentDate())}">data</td>
+            <td th:text="${p.modeOfPayment()}">Bonifico</td>
+            <td><span th:text="${p.reference()}"></span> <span class="muted small" th:text="${p.remarks()}"></span></td>
+            <td class="num" th:text="${@fmt.money(p.amount())}">0</td>
+            <td><form th:action="@{/gestionale/pagamenti-fornitori/{p}/elimina(p=${p.name()},fattura=${pi.name()})}" method="post"
+                      data-confirm="Eliminare il pagamento? L'importo torna da pagare.">
+              <button class="btn btn-ghost btn-small" type="submit">Elimina</button></form></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <form class="inline-form" method="post" th:if="${pi.outstandingAmount() > 0.005}"
+            th:action="@{/gestionale/fatture-fornitori/{n}/pagamenti(n=${pi.name()})}">
+        <label>Data <input type="date" name="data" th:value="${today}"></label>
+        <label>Importo (€) <input type="number" name="importo" step="0.01" min="0.01" th:max="${pi.outstandingAmount()}"
+               th:placeholder="${@fmt.input(pi.outstandingAmount())}"></label>
+        <label>Modo
+          <select name="modo"><option th:each="m : ${paymentModes}" th:value="${m}" th:text="${m}">Bonifico</option></select></label>
+        <label>Riferimento <input name="riferimento" maxlength="140" placeholder="es. CRO del bonifico"></label>
+        <button class="btn btn-primary" type="submit">Registra il pagamento</button>
+      </form>
+      <p class="hint" th:if="${pi.outstandingAmount() > 0.005}">Senza importo si paga tutto il residuo.</p>
+    </section>
+  </main>
+  <aside th:replace="~{gestionale/frammenti :: menu('fatture-fornitori')}"></aside>
+</div>
+</body>
+</html>
